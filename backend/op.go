@@ -63,7 +63,13 @@ func opSchema(db *sql.DB) error {
   "CREATE TABLE IF NOT EXISTS op_group_members (group_key VARCHAR(128) NOT NULL,account_id BIGINT UNSIGNED NOT NULL,member_index INT NOT NULL,member_name VARCHAR(128) NOT NULL,done TINYINT(1) NOT NULL DEFAULT 0,claimed TINYINT(1) NOT NULL DEFAULT 0,picks JSON NOT NULL,PRIMARY KEY(group_key,account_id),UNIQUE KEY(group_key,member_index),FOREIGN KEY(group_key) REFERENCES op_groups(group_key) ON DELETE CASCADE,FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE) ENGINE=InnoDB",
   "CREATE TABLE IF NOT EXISTS op_claims (account_id BIGINT UNSIGNED NOT NULL,run_key VARCHAR(128) NOT NULL,granted JSON NOT NULL,PRIMARY KEY(account_id,run_key),FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE) ENGINE=InnoDB",
  }
- for _,s:=range schemas {if _,err:=db.Exec(s);err!=nil{return fmt.Errorf("建立副本資料表失敗: %w",err)}}
+ tables:=[]string{"op_runs","op_groups","op_group_members","op_claims"}
+ for i,stmt:=range schemas {
+  var count int
+  if err:=db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?",tables[i]).Scan(&count);err!=nil{return err}
+  if count!=0{continue}
+  if _,err:=db.Exec(stmt);err!=nil{return fmt.Errorf("建立副本資料表 %s 失敗: %w",tables[i],err)}
+ }
  return nil
 }
 // /api/run only registers a group run after validating membership of the room.
