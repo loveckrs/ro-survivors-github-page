@@ -243,6 +243,7 @@ func arenaGroupPrize(ctx context.Context, db *sql.DB, group string, owner uint64
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	got := 0
+	var mailRecipients []uint64
 	for _, id := range ids {
 		var present uint64
 		if err = tx.QueryRowContext(ctx, "SELECT id FROM accounts WHERE id=? FOR UPDATE", id).Scan(&present); errors.Is(err, sql.ErrNoRows) && id != owner {
@@ -262,6 +263,7 @@ func arenaGroupPrize(ctx context.Context, db *sql.DB, group string, owner uint64
 			if _, err = tx.ExecContext(ctx, "INSERT INTO arena_prizes(account_id,run_key,mail_id) VALUES(?,?,?)", id, prizeRun, mail); err != nil {
 				return arenaReply{}, fmt.Errorf("group arena prize: %w", err)
 			}
+			mailRecipients = append(mailRecipients, id)
 		} else if err != nil {
 			return arenaReply{}, err
 		}
@@ -269,5 +271,5 @@ func arenaGroupPrize(ctx context.Context, db *sql.DB, group string, owner uint64
 			got = 1
 		}
 	}
-	return arenaGot(got), tx.Commit()
+	return arenaGot(got), mailCommitDelivered(tx, mailRecipients...)
 }

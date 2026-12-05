@@ -113,7 +113,7 @@ func opRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub){
   case "towerReset":endlessResetUpgrades(w,r,db,id,req.Char)
   case "sell":
    out,err:=tradeSell(r.Context(),db,id,req.UIDs,req.Cards);if errors.Is(err,errTradeMissing){opFail(w,"missing",400);return};if err!=nil{logTradeFailure("merchant",err);opFail(w,"internal",500);return};reply(w,200,out)
-  case "runstate":opRunState(w,r,db,id,req)
+  case "runstate":if req.GK!="" {opGroupResume(w,r,db,runs,id,req)} else {opRunState(w,r,db,id,req)}
   case "tick":opTick(w,r,db,id,req)
   case "loot":if req.GS==1 {opGroupFestivalLoot(w,r,db,runs,id,req)} else {opSoloLoot(w,r,db,id,req)}
   case "gloot":opGroupLoot(w,r,db,runs,id,req)

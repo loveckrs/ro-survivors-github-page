@@ -61,6 +61,8 @@ func main() {
  if err:=endlessSchema(db);err!=nil {log.Fatal(err)}
  if err:=arenaSchema(db);err!=nil {log.Fatal(err)}
  if err:=arenaGroupSchema(db);err!=nil {log.Printf("組隊競技場發獎暫停；請由 MariaDB 管理員執行 backend/arena_group_schema.sql: %v",err)}
+ if err:=adminModerationSchema(db);err!=nil {log.Printf("管理處置暫停；請由 MariaDB 管理員執行 backend/admin_moderation_schema.sql: %v",err)}
+ mux.HandleFunc("GET /status.json",publicNotice(db))
  runs:=newRunHub(db)
  accountRoutes(mux, db)
  gameRoutes(mux, db,runs)
@@ -82,7 +84,7 @@ func main() {
   json.NewEncoder(w).Encode(map[string]string{"error":"not_implemented"})
  })
  mux.Handle("/",http.FileServer(http.Dir(root)))
- server := &http.Server{Addr:":8080",Handler:mux,ReadHeaderTimeout:5*time.Second,ReadTimeout:30*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
+ server := &http.Server{Addr:":8080",Handler:publicGameGate(db,mux),ReadHeaderTimeout:5*time.Second,ReadTimeout:30*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
  stop,release := signal.NotifyContext(context.Background(),os.Interrupt)
  defer release()
  if err:=adminReportsSchema(db);err!=nil {log.Printf("玩家檢舉暫停；請由 MariaDB 管理員執行 backend/admin_schema.sql: %v",err)}

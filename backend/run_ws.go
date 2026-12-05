@@ -9,9 +9,9 @@ import (
  "time"
  "github.com/gorilla/websocket"
 )
-type runPeer struct {id uint64; name string; look json.RawMessage; c *websocket.Conn; send chan any}
-type runRoom struct {key string; host uint64; allowed map[uint64]bool; peers map[uint64]*runPeer; expires time.Time; dropPlan groupDropPlan; dropProof groupDropWitness; arena arenaGroupWitness}
-type runHub struct {mu sync.Mutex; db *sql.DB; rooms map[string]*runRoom}
+type runPeer struct {id uint64; name,key string; look json.RawMessage; c *websocket.Conn; send chan any}
+type runRoom struct {key string; host uint64; allowed map[uint64]bool; peers map[uint64]*runPeer; expires,endedAt time.Time; everJoined bool; dropPlan groupDropPlan; dropProof groupDropWitness; arena arenaGroupWitness}
+type runHub struct {mu sync.Mutex; db *sql.DB; rooms map[string]*runRoom; onPresence func([]uint64)}
 func newRunHub(db *sql.DB)*runHub{return &runHub{db:db,rooms:map[string]*runRoom{}}}
 func(h *runHub)members(key string)map[uint64]bool{
  h.mu.Lock();defer h.mu.Unlock()
@@ -38,23 +38,65 @@ func runMate(p *runPeer)map[string]any{return map[string]any{"mid":p.id,"name":p
 func(h *runHub)serve(w http.ResponseWriter,r *http.Request){
  up:=websocket.Upgrader{HandshakeTimeout:5*time.Second};c,e:=up.Upgrade(w,r,nil);if e!=nil{return};defer c.Close()
  c.SetReadLimit(512*1024);c.SetReadDeadline(time.Now().Add(10*time.Second))
- var a struct{T,Token,Name string;Look json.RawMessage;Run bool}
+ var a struct{T,Token,Name,Party,Key string;Look json.RawMessage;Run bool}
  if c.ReadJSON(&a)!=nil||a.T!="hello"||!a.Run||a.Token==""||len(a.Look)==0{return}
- p:=&runPeer{c:c,send:make(chan any,128),look:a.Look}
+ if len(a.Key)>64||len(a.Party)>128{return}
+ p:=&runPeer{c:c,send:make(chan any,128),look:a.Look,key:a.Key}
  hash:=sha256.Sum256([]byte(a.Token))
  if h.db.QueryRowContext(r.Context(),"SELECT a.id,a.name FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()",hash[:]).Scan(&p.id,&p.name)!=nil{return}
+ policy:=newPublicSocketPolicy(r.Context(),h.db,p.id)
+ if _,ok:=policy.allowed(c);!ok{return}
+ mailNotice,unsubscribeMail:=mailPushSubscribe(p.id)
+ defer unsubscribeMail()
  var name string;if h.db.QueryRowContext(r.Context(),"SELECT name FROM character_names WHERE owner_key=CONCAT('a:',?) AND name=?",p.id,a.Name).Scan(&name)==nil{p.name=name}
  h.mu.Lock();var room *runRoom
- for _,v:=range h.rooms {if v.allowed[p.id]&&(len(v.peers)>0||time.Now().Before(v.expires))&&(room==nil||v.expires.After(room.expires)){room=v}}
- if room==nil||room.peers[p.id]!=nil{h.mu.Unlock();return}
+ now:=time.Now()
+ eligible:=func(v *runRoom)bool{return v!=nil&&v.allowed[p.id]&&v.endedAt.IsZero()&&(len(v.peers)>0||now.Before(v.expires))}
+ if a.Party!="" {
+  if v:=h.rooms[a.Party];eligible(v){room=v}
+ }else{
+  // Old clients without a group key may only join an unambiguous room.
+  for _,v:=range h.rooms{if eligible(v){if room!=nil{h.mu.Unlock();return};room=v}}
+ }
+ if room==nil{h.mu.Unlock();return}
+ if old:=room.peers[p.id]; old!=nil{
+  if p.key==""||p.key!=old.key{h.mu.Unlock();return}
+  delete(room.peers,p.id)
+  old.c.Close()
+ }
+ if room.everJoined&&len(room.peers)==0&&room.host!=p.id{
+  room.host=p.id;room.dropProof.newHost();room.arena.hostChanged()
+ }
+ room.everJoined=true
  mates:=[]any{};for _,q:=range room.peers{mates=append(mates,runMate(q))}
  runSend(p,map[string]any{"t":"runWelcome","me":p.id,"host":room.host,"mates":mates})
- for _,q:=range room.peers{runSend(q,map[string]any{"t":"runJoin","m":runMate(p)})};room.peers[p.id]=p;h.mu.Unlock()
- defer func(){h.mu.Lock();defer h.mu.Unlock();delete(room.peers,p.id);for _,q:=range room.peers{runSend(q,map[string]any{"t":"runLeave","mid":p.id})};if len(room.peers)==0{room.expires=time.Now().Add(time.Minute)}else if room.host==p.id{room.dropProof.newHost();room.arena.hostChanged();for id:=range room.peers{room.host=id;break};for _,q:=range room.peers{runSend(q,map[string]any{"t":"runHost","mid":room.host})}};close(p.send)}()
- go func(){defer c.Close();tick:=time.NewTicker(20*time.Second);defer tick.Stop();for{select{case v,ok:=<-p.send:if !ok{return};c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(v)!=nil{return};case <-tick.C:if c.WriteControl(websocket.PingMessage,nil,time.Now().Add(5*time.Second))!=nil{return}}}}()
+ for _,q:=range room.peers{runSend(q,map[string]any{"t":"runJoin","m":runMate(p)})};room.peers[p.id]=p
+ presence:=runPresenceIDs(room)
+ h.mu.Unlock()
+ h.announcePresence(presence)
+ defer func(){
+  h.mu.Lock()
+  if room.peers[p.id]!=p {close(p.send);h.mu.Unlock();return}
+  delete(room.peers,p.id)
+  for _,q:=range room.peers{runSend(q,map[string]any{"t":"runLeave","mid":p.id})}
+  if len(room.peers)==0{room.expires=time.Now().Add(groupReconnectGrace)
+  }else if room.host==p.id&&room.endedAt.IsZero(){room.dropProof.newHost();room.arena.hostChanged();for id:=range room.peers{room.host=id;break};for _,q:=range room.peers{runSend(q,map[string]any{"t":"runHost","mid":room.host})}}
+  ids:=runPresenceIDs(room)
+  close(p.send)
+  h.mu.Unlock()
+  h.announcePresence(ids)
+ }()
+ go func(){defer c.Close();tick:=time.NewTicker(20*time.Second);defer tick.Stop();policyTick:=time.NewTicker(3*time.Second);defer policyTick.Stop();for{select{case <-policyTick.C:if _,ok:=policy.allowed(c);!ok{return};case _,ok:=<-mailNotice:
+ if !ok {mailNotice=nil;continue}
+ if _,allowed:=policy.allowed(c);!allowed{return}
+ c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(map[string]any{"t":"mail"})!=nil{return}
+ case v,ok:=<-p.send:if !ok{return};c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(v)!=nil{return};case <-tick.C:if c.WriteControl(websocket.PingMessage,nil,time.Now().Add(5*time.Second))!=nil{return}}}}()
  c.SetReadDeadline(time.Now().Add(60*time.Second));c.SetPongHandler(func(string)error{return c.SetReadDeadline(time.Now().Add(60*time.Second))})
- for{var m struct{T,Text string;D json.RawMessage};if c.ReadJSON(&m)!=nil{return};var arenaFinish *arenaGroupFinish;h.mu.Lock()
+ for{var m struct{T,Text string;D json.RawMessage};if c.ReadJSON(&m)!=nil{return};state,allowed:=policy.allowed(c);if !allowed{return};var arenaFinish *arenaGroupFinish;var presence []uint64;h.mu.Lock()
+ if room.peers[p.id]!=p {h.mu.Unlock();return}
+ if m.T=="chat"&&state.Muted {runSend(p,publicChatMuted(state));h.mu.Unlock();continue}
  if m.T=="run"{var d struct{K string;Secs *float64;Win *bool};if json.Unmarshal(m.D,&d)==nil{allowed:=false;switch d.K{case "me","skills","hits","take","help","rollPick","acts","inc":allowed=true;case "mobs","t3","cast","got","chest","bank","win","go","roll","rolled","over","bye":allowed=p.id==room.host};if allowed{
+ if d.K=="over"&&d.Win!=nil&&room.endedAt.IsZero(){room.endedAt=time.Now();presence=runPresenceIDs(room)}
  if room.dropPlan.stage==arenaStage {
   now:=time.Now()
   if d.K=="me" {room.arena.playedAt(p.id,now)}
@@ -75,5 +117,5 @@ func(h *runHub)serve(w http.ResponseWriter,r *http.Request){
   }
  }
  if d.K=="win" {ids:=make([]uint64,0,len(room.peers));for id:=range room.peers{ids=append(ids,id)};awardFriendAffinity(h.db,room.key,ids)};for _,q:=range room.peers{if q!=p{runSend(q,map[string]any{"t":"run","from":p.id,"d":m.D})}}}}}else if m.T=="chat"&&len(m.Text)>0&&len(m.Text)<=500{for _,q:=range room.peers{runSend(q,map[string]any{"t":"chat","ch":"party","name":p.name,"text":m.Text})}}
- h.mu.Unlock();if arenaFinish!=nil {persistGroupArena(h.db,arenaFinish)}}
+ h.mu.Unlock();h.announcePresence(presence);if arenaFinish!=nil {persistGroupArena(h.db,arenaFinish)}}
 }

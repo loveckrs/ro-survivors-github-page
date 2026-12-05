@@ -59,6 +59,17 @@ func endlessSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		sendErr(endlessRule("auth"))
 		return
 	}
+	policy := newPublicSocketPolicy(r.Context(), db, owner)
+	state, allowed := policy.allowed(c)
+	if !allowed {
+		cancel()
+		return
+	}
+	if state.Maintenance && m.T == "start" {
+		cancel()
+		sendErr(endlessRule("maintenance"))
+		return
+	}
 	token := m.Token
 	var s towerRun
 	if m.T == "start" {
@@ -91,6 +102,9 @@ func endlessSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		_ = c.SetReadDeadline(time.Now().Add(70 * time.Second))
 		m = towerMessage{}
 		if e = c.ReadJSON(&m); e != nil {
+			return
+		}
+		if _, allowed := policy.allowed(c); !allowed {
 			return
 		}
 		ctx, cancel = context.WithTimeout(r.Context(), 6*time.Second)

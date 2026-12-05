@@ -24,6 +24,8 @@ type lobbyPeer struct {
  key string
  langChat map[string]bool
  lastHop time.Time
+ runGroup string
+ lobbyClosed bool
 }
 func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
  mux.HandleFunc("GET /ws-run",runs.serve)
@@ -38,6 +40,22 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
  })
   requests:=map[uint64]map[uint64]bool{}
   parties:=map[*lobbyPeer]*lobbyPeer{}
+  detached:=map[uint64]*lobbyPeer{}
+  partyView:=func(leader *lobbyPeer){
+   if leader==nil{return}
+   members:=lobbyPartyMembers(parties,active,leader,runs)
+   for q,l:=range parties {
+    if l==leader&&active[q.id]==q {lobbySend(q,map[string]any{"t":"party","p":map[string]any{"leader":leader.id,"me":q.id,"gk":q.runGroup,"members":members}})}
+   }
+  }
+  runs.onPresence=func(ids []uint64){
+   mu.Lock();defer mu.Unlock()
+   seen:=map[*lobbyPeer]bool{}
+   for _,id:=range ids{
+    q:=active[id];if q==nil{q=detached[id]}
+    if l:=parties[q];l!=nil&&!seen[l]{seen[l]=true;partyView(l)}
+   }
+  }
   invites:=map[*lobbyPeer]*lobbyPeer{}
   type readyCheck struct {trip map[string]any; ready map[*lobbyPeer]bool; members map[*lobbyPeer]bool; expires time.Time}
   checks:=map[*lobbyPeer]*readyCheck{}
@@ -52,19 +70,23 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   c.SetReadLimit(16384);c.SetReadDeadline(time.Now().Add(10*time.Second))
   var hello struct {
    T string `json:"t"`;Token string `json:"token"`;Name string `json:"name"`;Look json.RawMessage `json:"look"`
-   X float64 `json:"x"`;Y float64 `json:"y"`;F float64 `json:"f"`;Key string `json:"key"`;ChatLang []string `json:"chl"`
+   X float64 `json:"x"`;Y float64 `json:"y"`;F float64 `json:"f"`;Key string `json:"key"`;ChatLang []string `json:"chl"`;Run bool `json:"run"`
   }
-  if c.ReadJSON(&hello)!=nil||hello.T!="hello"||hello.Token=="" {return}
+  if c.ReadJSON(&hello)!=nil||hello.T!="hello"||hello.Token==""||hello.Run{return}
   h:=sha256.Sum256([]byte(hello.Token))
   p:=&lobbyPeer{conn:c,send:make(chan any,64),langChat:map[string]bool{}}
   if len(hello.Key)<=64 {p.key=hello.Key}
   for _,ch:=range hello.ChatLang{if localeLobbyChat(ch){p.langChat[ch]=true}}
   if db.QueryRowContext(r.Context(),"SELECT a.id,a.name FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()",h[:]).Scan(&p.id,&p.name)!=nil{return}
+  policy:=newPublicSocketPolicy(r.Context(),db,p.id)
+  if _,ok:=policy.allowed(c);!ok{return}
+  mailNotice,unsubscribeMail:=mailPushSubscribe(p.id)
+  defer unsubscribeMail()
   var character string
   if db.QueryRowContext(r.Context(),"SELECT name FROM character_names WHERE owner_key=CONCAT('a:',?) AND name=?",p.id,hello.Name).Scan(&character)==nil {p.name=character}
   if hello.X < -100000 || hello.X > 100000 || hello.Y < -100000 || hello.Y > 100000 || hello.F < -100000 || hello.F > 100000 {return}
   p.state=map[string]any{"id":p.id,"name":p.name,"x":hello.X,"y":hello.Y,"f":hello.F,"look":hello.Look}
-  enqueue:=func(q *lobbyPeer,v any){select{case q.send<-v:default:q.conn.Close()}}
+  enqueue:=lobbySend
   friendView:=func(q *lobbyPeer){
    list:=[]any{};asks:=[]string{}
    if err:=decayFriendAffinity(db,q.id);err!=nil{log.Printf("friend affinity decay: %v",err)}
@@ -86,10 +108,6 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    for _,v:=range active {if requests[q.id][v.id] {asks=append(asks,v.name)}}
    enqueue(q,map[string]any{"t":"friends","list":list,"asks":asks})
   }
-  partyView:=func(leader *lobbyPeer){
-   members:=[]any{};for q,l:=range parties {if l!=leader {continue};look:=map[string]any{};if raw,ok:=q.state["look"].(json.RawMessage);ok {json.Unmarshal(raw,&look)} else if v,ok:=q.state["look"].(map[string]any);ok {look=v};job:=look["job"];if job==nil {job="swordsman"};gender:=look["gender"];if gender==nil {gender="male"};ch:=q.room.channel;members=append(members,map[string]any{"mid":q.id,"id":q.id,"name":q.name,"job":job,"gender":gender,"promotion":look["promotion"],"level":1,"gs":0,"online":true,"channel":ch})}
-   for q,l:=range parties {if l==leader {enqueue(q,map[string]any{"t":"party","p":map[string]any{"leader":leader.id,"me":q.id,"members":members}})}}
-  }
   endCheck:=func(l *lobbyPeer,why,name string){if ck:=checks[l];ck!=nil {delete(checks,l);for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheckEnd","why":why,"name":name})}}}
   clearTrade:=func(q,v *lobbyPeer){delete(trades,q);delete(trades,v);delete(tradeSides,q);delete(tradeSides,v)}
   endTrade:=func(q *lobbyPeer,why string){
@@ -108,8 +126,41 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    a,b:=tradeSides[q],tradeSides[v]
    enqueue(q,map[string]any{"t":"tradeState","me":map[string]bool{"lock":a.Lock,"ok":a.OK},"them":map[string]bool{"lock":b.Lock,"ok":b.OK},"mv":float64(a.Quote.Value)/10,"tv":float64(b.Quote.Value)/10,"v":a.Pair.Version,"tid":a.Pair.Key})
   }
-  leaveParty:=func(q *lobbyPeer){l:=parties[q];if l==nil{return};endCheck(l,"gone",q.name);delete(parties,q);enqueue(q,map[string]any{"t":"party","p":nil});var next *lobbyPeer;count:=0;for v,k:=range parties {if k==l {next=v;count++}};if count<=1 {if next!=nil {delete(parties,next);enqueue(next,map[string]any{"t":"party","p":nil})};return};if l==q {for v,k:=range parties {if k==l {parties[v]=next}};l=next};partyView(l)}
+  leaveParty:=func(q *lobbyPeer){
+   l:=parties[q];if l==nil{return}
+   endCheck(l,"gone",q.name);delete(parties,q);q.runGroup=""
+   if detached[q.id]==q{delete(detached,q.id)}
+   enqueue(q,map[string]any{"t":"party","p":nil})
+   var next *lobbyPeer;count:=0
+   for v,k:=range parties {if k==l {if next==nil||active[v.id]==v&&active[next.id]!=next{next=v};count++}}
+   if count<=1 {
+    if next!=nil{delete(parties,next);next.runGroup="";if detached[next.id]==next{delete(detached,next.id)};enqueue(next,map[string]any{"t":"party","p":nil})}
+    return
+   }
+   if l==q {for v,k:=range parties {if k==l {parties[v]=next}};l=next}
+   partyView(l)
+  }
   refreshFriends:=func(){for _,q:=range active{friendView(q)}}
+  var scheduleDetached func(*lobbyPeer)
+  scheduleDetached=func(q *lobbyPeer){
+   time.AfterFunc(groupReconnectGrace,func(){
+    mu.Lock();defer mu.Unlock()
+    if detached[q.id]!=q{return}
+    if runs.presence(q.runGroup).keep{scheduleDetached(q);return}
+    delete(detached,q.id);leaveParty(q);refreshFriends()
+   })
+  }
+  replacePartyPeer:=func(old,next *lobbyPeer) {
+   leader:=parties[old];if leader==nil{return}
+   endCheck(leader,"gone",old.name)
+   delete(parties,old)
+   if leader==old {
+    leader=next
+    for v,k:=range parties{if k==old{parties[v]=next}}
+   }
+   parties[next]=leader;next.runGroup=old.runGroup;next.profile=old.profile
+   if detached[old.id]==old{delete(detached,old.id)}
+  }
   enterChannel:=func(q *lobbyPeer,dest lobbyRoom){
    q.room=dest
    if rooms[dest]==nil{rooms[dest]=map[*lobbyPeer]bool{}}
@@ -138,7 +189,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   old:=active[p.id]
   // The same tab opens the destination socket immediately when changing worlds.
   // Do not allow a different tab or session to take over an existing connection.
-  if old!=nil&&(p.key==""||p.key!=old.key||old.room.world==world){mu.Unlock();return}
+  if old!=nil&&(p.key==""||p.key!=old.key){mu.Unlock();return}
   ch:=firstLobbyChannel(rooms,world)
   if ch==0{
    mu.Unlock()
@@ -147,31 +198,60 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   }
   if old!=nil{
    // Remove stale routing immediately; its deferred handler closes its queue.
-   endTrade(old,"gone");leaveParty(old);exitChannel(old);old.conn.Close()
+   endTrade(old,"gone")
+   if old.room.world==world&&strings.EqualFold(old.name,p.name){replacePartyPeer(old,p)}else{leaveParty(old)}
+   exitChannel(old);old.conn.Close()
+  }else if former:=detached[p.id];former!=nil&&p.key!=""&&p.key==former.key&&former.room.world==world&&strings.EqualFold(former.name,p.name)&&runs.presence(former.runGroup).keep {
+   replacePartyPeer(former,p)
   }
   active[p.id]=p
   enterChannel(p,lobbyRoom{world,ch})
+  partyView(parties[p])
   if _,err:=db.Exec("UPDATE friends SET user_name=IF(user_id=?, ?, user_name), friend_name=IF(friend_id=?, ?, friend_name) WHERE user_id=? OR friend_id=?",p.id,p.name,p.id,p.name,p.id,p.id);err!=nil{log.Printf("friend name update: %v",err)}
   refreshFriends()
   mu.Unlock()
   defer func(){
    mu.Lock();defer mu.Unlock()
-   endTrade(p,"gone");leaveParty(p);delete(invites,p)
+   endTrade(p,"gone");delete(invites,p)
    for q,v:=range invites {if v==p {delete(invites,q)}}
    exitChannel(p)
    if active[p.id]==p{
     delete(active,p.id)
     delete(requests,p.id)
     for _,pending:=range requests {delete(pending,p.id)}
+    if p.key!=""&&parties[p]!=nil&&runs.presence(p.runGroup).keep {
+     detached[p.id]=p;scheduleDetached(p);partyView(parties[p])
+    }else{leaveParty(p)}
    }
    refreshFriends()
+   p.lobbyClosed=true
    close(p.send)
   }()
-  go func(){ticker:=time.NewTicker(20*time.Second);defer ticker.Stop();defer c.Close();for{select{case v,ok:=<-p.send:if !ok{return};c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(v)!=nil{return};case <-ticker.C:if c.WriteControl(websocket.PingMessage,nil,time.Now().Add(5*time.Second))!=nil{return}}}}()
+  go func(){
+   ticker:=time.NewTicker(20*time.Second);defer ticker.Stop()
+   policyTick:=time.NewTicker(3*time.Second);defer policyTick.Stop()
+   defer c.Close()
+   for{select{
+   case v,ok:=<-p.send:if !ok{return};c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(v)!=nil{return}
+   case _,ok:=<-mailNotice:
+    if !ok {mailNotice=nil;continue}
+    if _,allowed:=policy.allowed(c);!allowed{return}
+    c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(map[string]any{"t":"mail"})!=nil{return}
+   case <-policyTick.C:if _,ok:=policy.allowed(c);!ok{return}
+   case <-ticker.C:if c.WriteControl(websocket.PingMessage,nil,time.Now().Add(5*time.Second))!=nil{return}
+   }}
+  }()
   c.SetReadDeadline(time.Now().Add(60*time.Second));c.SetPongHandler(func(string)error{return c.SetReadDeadline(time.Now().Add(60*time.Second))})
   for {
    var m map[string]any;if c.ReadJSON(&m)!=nil{return}
    t,_:=m["t"].(string)
+   state,allowed:=policy.allowed(c);if !allowed{return}
+   if state.Muted&&(t=="chat"||t=="whisper"||t=="tradeChat") {
+    mu.Lock()
+    if active[p.id]==p {enqueue(p,publicChatMuted(state))}
+    mu.Unlock()
+    continue
+   }
    var chatLinks []*lobbyChatLink
    if t=="chat"||t=="whisper" {
     if message,ok:=m["text"].(string);ok&&len(message)>0&&len(message)<=500 {
@@ -305,13 +385,15 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
     trip,ok:=m["trip"].(map[string]any);stage,_:=trip["stage"].(string)
     if parties[p]==p&&ok&&stage!=""&&len(stage)<=128&&checks[p]==nil {
      ck:=&readyCheck{trip:trip,ready:map[*lobbyPeer]bool{p:true},members:map[*lobbyPeer]bool{},expires:time.Now().Add(30*time.Second)}
-     for q,l:=range parties {if l==p {ck.members[q]=true}}
+     blocked:=false
+     for q,l:=range parties {if l==p {if active[q.id]!=q||runs.presence(q.runGroup).live[q.id]{partyErr(p,"busy",q.name);blocked=true;break};ck.members[q]=true}}
+     if blocked{mu.Unlock();continue}
      if len(ck.members)>1 {checks[p]=ck;for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheck","trip":trip,"ready":[]uint64{p.id}})}
       time.AfterFunc(30*time.Second,func(){mu.Lock();defer mu.Unlock();if checks[p]==ck {endCheck(p,"timeout","")}})
      }
     };mu.Unlock();continue
    case "partyReady":
-    l:=parties[p];if ck:=checks[l];ck!=nil&&ck.members[p] {if m["ok"]!=true {endCheck(l,"declined",p.name)}else if time.Now().After(ck.expires){endCheck(l,"timeout","")}else{ck.ready[p]=true;ids:=[]uint64{};for q:=range ck.ready {ids=append(ids,q.id)};for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheck","trip":ck.trip,"ready":ids})};if len(ck.ready)==len(ck.members){var key [16]byte;if _,err:=rand.Read(key[:]);err!=nil {endCheck(l,"full","")}else{gk:=hex.EncodeToString(key[:]);ids:=map[uint64]bool{};for q:=range ck.members {ids[q.id]=true};if runs.create(gk,l.id,ids,ck.trip){ck.trip["gk"]=gk;delete(checks,l);for q:=range ck.members {enqueue(q,map[string]any{"t":"partyStart","trip":ck.trip})}}else{endCheck(l,"full","")}}}}};mu.Unlock();continue
+    l:=parties[p];if ck:=checks[l];ck!=nil&&ck.members[p] {if m["ok"]!=true {endCheck(l,"declined",p.name)}else if time.Now().After(ck.expires){endCheck(l,"timeout","")}else{ck.ready[p]=true;ids:=[]uint64{};for q:=range ck.ready {ids=append(ids,q.id)};for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheck","trip":ck.trip,"ready":ids})};if len(ck.ready)==len(ck.members){var key [16]byte;if _,err:=rand.Read(key[:]);err!=nil {endCheck(l,"full","")}else{gk:=hex.EncodeToString(key[:]);ids:=map[uint64]bool{};for q:=range ck.members {ids[q.id]=true};if runs.create(gk,l.id,ids,ck.trip){trip:=map[string]any{};for k,v:=range ck.trip{trip[k]=v};trip["gk"]=gk;delete(checks,l);for q:=range ck.members {q.runGroup=gk;enqueue(q,map[string]any{"t":"partyStart","trip":trip})}}else{endCheck(l,"full","")}}}}};mu.Unlock();continue
    case "tradeReq":
     if want,ok:=m["id"].(float64);ok&&want==float64(p.id){tradeErr(p,tradeDenial{"same",p.id})
     }else if target==nil{tradeErr(p,tradeDenial{"gone",0})
@@ -378,7 +460,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
      }
      tradeState(p,v);tradeState(v,p)
     };mu.Unlock();continue
-   case "profile":p.profile=m["p"];mu.Unlock();continue
+   case "profile":p.profile=m["p"];partyView(parties[p]);mu.Unlock();continue
    case "inspect":if target!=nil&&target.profile!=nil {enqueue(p,map[string]any{"t":"profile","id":target.id,"p":target.profile,"name":target.name,"look":target.state["look"]})};mu.Unlock();continue
    case "whisper":
     to,_:=m["to"].(string);target=findLobbyPlayer(active,p.id,to)

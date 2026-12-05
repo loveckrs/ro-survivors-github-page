@@ -94,7 +94,8 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
               <Button x:Name="ReviewedButton" Content="標記已審閱" IsEnabled="False"/>
               <Button x:Name="DismissButton" Content="駁回" IsEnabled="False"/>
-              <Button x:Name="ReopenButton" Content="重新開啟" IsEnabled="False" Margin="0"/>
+              <Button x:Name="ReopenButton" Content="重新開啟" IsEnabled="False"/>
+              <Button x:Name="ModerateReportButton" Content="管理此帳號" IsEnabled="False" Margin="0"/>
             </StackPanel>
             <ScrollViewer MaxHeight="72" VerticalScrollBarVisibility="Auto" Margin="0,0,10,0">
               <TextBlock x:Name="ReportDetail" Text="選擇一筆檢舉來看詳細資料。" TextWrapping="Wrap" Foreground="#526984"/>
@@ -121,6 +122,98 @@
             <Button x:Name="ViewButton" Content="在瀏覽器播放原版重播" IsEnabled="False"/>
             <Button x:Name="RetryButton" Content="重新驗證" IsEnabled="False" Margin="0"/>
           </StackPanel>
+        </Grid>
+      </TabItem>
+      <TabItem x:Name="ModerationTab" Header="帳號管理">
+        <Grid Margin="12">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <Button x:Name="SearchAccountButton" DockPanel.Dock="Right" Content="搜尋" Margin="8,0,0,0" />
+            <TextBlock DockPanel.Dock="Left" Text="帳號、角色名或 ID：" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox x:Name="AccountSearch" MaxLength="64" Padding="6,4" VerticalContentAlignment="Center"/>
+          </DockPanel>
+          <DataGrid x:Name="AccountGrid" Grid.Row="1">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="帳號 ID" Binding="{Binding Id}" Width="90"/>
+              <DataGridTextColumn Header="帳號" Binding="{Binding Name}" Width="160"/>
+              <DataGridTextColumn Header="封鎖" Binding="{Binding BanText}" Width="130"/>
+              <DataGridTextColumn Header="禁言" Binding="{Binding MuteText}" Width="130"/>
+              <DataGridTextColumn Header="建立時間" Binding="{Binding Created}" Width="*"/>
+            </DataGrid.Columns>
+          </DataGrid>
+          <StackPanel Grid.Row="2" Margin="0,8,0,0">
+            <ScrollViewer MaxHeight="54" VerticalScrollBarVisibility="Auto">
+              <TextBlock x:Name="AccountDetail" Text="選擇帳號後才可管理。" TextWrapping="Wrap" Foreground="#526984"/>
+            </ScrollViewer>
+            <DockPanel Margin="0,6,0,6">
+              <TextBlock DockPanel.Dock="Left" Text="操作原因（必填）：" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <TextBox x:Name="ModerationReason" MaxLength="300" Padding="6,4"/>
+            </DockPanel>
+            <WrapPanel>
+              <TextBlock Text="分鐘（0＝永久）：" VerticalAlignment="Center" Margin="0,0,4,0"/>
+              <TextBox x:Name="ModerationMinutes" Text="60" Width="63" Padding="6,4" MaxLength="6" Margin="0,0,12,0"/>
+              <Button x:Name="BanButton" Content="封鎖帳號" IsEnabled="False"/>
+              <Button x:Name="UnbanButton" Content="解除封鎖" IsEnabled="False"/>
+              <Button x:Name="MuteButton" Content="禁言" IsEnabled="False"/>
+              <Button x:Name="UnmuteButton" Content="解除禁言" IsEnabled="False"/>
+            </WrapPanel>
+          </StackPanel>
+        </Grid>
+      </TabItem>
+      <TabItem x:Name="NoticeTab" Header="公告與稽核">
+        <Grid Margin="12">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <StackPanel Margin="0,0,0,10">
+            <TextBlock x:Name="ActiveNoticeLabel" Text="讀取目前伺服器狀態…" TextWrapping="Wrap" Foreground="#526984"/>
+            <WrapPanel Margin="0,8,0,6">
+              <TextBlock Text="狀態：" VerticalAlignment="Center" Margin="0,0,6,0"/>
+              <ComboBox x:Name="NoticeMode" SelectedIndex="0" Width="130" Margin="0,0,16,0">
+                <ComboBoxItem Tag="ok">正常／清除公告</ComboBoxItem><ComboBoxItem Tag="info">公告</ComboBoxItem>
+                <ComboBoxItem Tag="warn">維護預告</ComboBoxItem><ComboBoxItem Tag="maintenance">進入維護</ComboBoxItem>
+              </ComboBox>
+              <TextBlock Text="預告倒數分鐘：" VerticalAlignment="Center" Margin="0,0,4,0"/>
+              <TextBox x:Name="NoticeMinutes" Width="64" Padding="6,4" MaxLength="5" Text="30"/>
+            </WrapPanel>
+            <DockPanel Margin="0,0,0,6">
+              <TextBlock DockPanel.Dock="Left" Text="公告內容：" VerticalAlignment="Center" Margin="0,0,6,0"/>
+              <TextBox x:Name="NoticeMessage" MaxLength="750" Padding="6,4" Height="50" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+            </DockPanel>
+            <DockPanel Margin="0,0,0,6">
+              <Button x:Name="PublishNoticeButton" DockPanel.Dock="Right" Content="套用狀態" IsEnabled="False" Margin="8,0,0,0"/>
+              <TextBlock DockPanel.Dock="Left" Text="操作原因（必填）：" VerticalAlignment="Center" Margin="0,0,6,0"/>
+              <TextBox x:Name="NoticeReason" MaxLength="300" Padding="6,4"/>
+            </DockPanel>
+            <TextBlock Text="以下為最近 100 筆管理操作。公告留在遊戲狀態頁，直到清除。" TextWrapping="Wrap" Foreground="#526984"/>
+          </StackPanel>
+          <DataGrid x:Name="AuditGrid" Grid.Row="1">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="時間" Binding="{Binding Created}" Width="135"/>
+              <DataGridTextColumn Header="操作" Binding="{Binding ActionText}" Width="120"/>
+              <DataGridTextColumn Header="帳號" Binding="{Binding Target}" Width="130"/>
+              <DataGridTextColumn Header="有效期限／預告" Binding="{Binding Until}" Width="135"/>
+              <DataGridTextColumn Header="原因或公告" Binding="{Binding Details}" Width="*"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </Grid>
+      </TabItem>
+      <TabItem x:Name="ArenaTab" Header="競技場紀錄">
+        <Grid Margin="12">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <ComboBox x:Name="ArenaFilter" DockPanel.Dock="Right" Width="135" SelectedIndex="0" Margin="8,0,0,0">
+              <ComboBoxItem Tag="solo">單人驗證</ComboBoxItem><ComboBoxItem Tag="group">組隊結算</ComboBoxItem><ComboBoxItem Tag="mail">獎勵郵件</ComboBoxItem>
+            </ComboBox>
+            <TextBlock Text="每類顯示最近 100 筆；紀錄僅供查閱，不補寄、不改名次。" TextWrapping="Wrap" Foreground="#526984" VerticalAlignment="Center"/>
+          </DockPanel>
+          <DataGrid x:Name="ArenaGrid" Grid.Row="1">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="帳號／隊長" Binding="{Binding Name}" Width="165"/>
+              <DataGridTextColumn Header="狀態" Binding="{Binding StateText}" Width="138"/>
+              <DataGridTextColumn Header="詳細資料" Binding="{Binding Details}" Width="*"/>
+              <DataGridTextColumn Header="時間" Binding="{Binding Created}" Width="130"/>
+            </DataGrid.Columns>
+          </DataGrid>
+          <TextBlock x:Name="ArenaDetail" Grid.Row="2" Margin="0,8,0,0" TextWrapping="Wrap" Text="選擇一筆紀錄可查看場次或郵件編號。" Foreground="#526984"/>
         </Grid>
       </TabItem>
     </TabControl>

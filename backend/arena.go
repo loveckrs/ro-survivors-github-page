@@ -404,6 +404,7 @@ func arenaFinishJob(ctx context.Context, db *sql.DB, j arenaJob, out arenaPlayba
 	defer tx.Rollback()
 	var owner, lease uint64
 	var state string
+	var mailRecipients []uint64
 	if e = tx.QueryRowContext(ctx, "SELECT id FROM accounts WHERE id=? FOR UPDATE", j.Owner).Scan(&owner); e != nil {
 		return e
 	}
@@ -436,6 +437,7 @@ func arenaFinishJob(ctx context.Context, db *sql.DB, j arenaJob, out arenaPlayba
 			if _, e = tx.ExecContext(ctx, "INSERT INTO arena_prizes(account_id,run_key,mail_id) VALUES(?,?,?)", j.Owner, j.Key, id); e != nil {
 				return e
 			}
+			mailRecipients = append(mailRecipients, j.Owner)
 		}
 		state = "verified"
 	}
@@ -443,7 +445,7 @@ func arenaFinishJob(ctx context.Context, db *sql.DB, j arenaJob, out arenaPlayba
 	if e != nil {
 		return e
 	}
-	return tx.Commit()
+	return mailCommitDelivered(tx, mailRecipients...)
 }
 
 func arenaEnqueuePrize(ctx context.Context, tx *sql.Tx, id uint64) (int64, error) {

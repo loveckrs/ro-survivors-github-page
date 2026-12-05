@@ -94,6 +94,11 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
   var id uint64;var name,hash string
   err:=db.QueryRowContext(r.Context(),"SELECT id,name,password_hash FROM accounts WHERE name=?",strings.TrimSpace(a.Name)).Scan(&id,&name,&hash)
   if err!=nil||bcrypt.CompareHashAndPassword([]byte(hash),[]byte(a.Password))!=nil {failure(w,401,"wrong");return}
+  state,err:=publicPolicy(r.Context(),db,id)
+  if err!=nil {failure(w,503,"unavailable");return}
+  if state.Banned {publicWriteBan(w,state);return}
+  if state.Maintenance {failure(w,503,"maintenance");return}
+
   tx,err:=db.BeginTx(r.Context(),nil);if err!=nil {failure(w,500,"internal");return};defer tx.Rollback()
   // A password reset must not be followed by issuing a session from a
   // concurrently authenticated, already-replaced password.
