@@ -125,12 +125,14 @@ function roArenaApply(game,kind,index) {
   }
 }
 async function roArenaPrize(game,gameKey){
-  const info=game.roArena;
-  if(!info||info.invalid||!gameKey||!Uc())return null;
-  const replay={ticks:game.ticks,moves:roArenaMoves(game.moves),checks:game.checks,actions:info.actions};
+  const info=game.roArena, groupKey=game.roArenaGroup;
+  if(!Uc()||(!groupKey&&(!info||info.invalid||!gameKey)))return null;
+  const proof=groupKey?{kills:Object.fromEntries(game.killsBy)}:
+    {replay:{ticks:game.ticks,moves:roArenaMoves(game.moves),checks:game.checks,actions:info.actions}};
+  const key=groupKey||gameKey;
   let upload=true;
   for(let i=0;i<60&&Uc();i++)try{
-    const response=await et("POST","arena-prize",{key:gameKey,...upload?{replay}:{}});
+    const response=await et("POST","arena-prize",{key,...upload?proof:{}});
     if(response.got===1)return "sent";
     if(response.got===0)return "had";
     if(!response.queued)return null;

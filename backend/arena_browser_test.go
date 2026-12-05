@@ -27,7 +27,11 @@ func TestArenaBrowserReplay(t *testing.T) {
 	}
 	type fixtureOut struct {
 		arenaPlayback
-		Recorded arenaReplay `json:"recorded"`
+		Recorded  arenaReplay `json:"recorded"`
+		GroupWire []struct {
+			At     int64           `json:"at"`
+			Packet json.RawMessage `json:"packet"`
+		} `json:"groupWire"`
 	}
 	full := os.Getenv("RO_ARENA_TEST_VICTORY") == "1"
 	ticks := 3900
@@ -62,6 +66,22 @@ func TestArenaBrowserReplay(t *testing.T) {
 		t.Fatalf("deterministic Arena replay mismatch at %d: %s", result.Ticks, result.Error)
 	}
 	if full {
+		// Test the original FU.sendMobs packet stream as emitted by the
+		// game engine, not just hand-written packet fixtures.
+		witness := arenaGroupWitness{started: time.Unix(1, 0)}
+		for _, event := range capture.GroupWire {
+			witness.observe(witness.started.Add(time.Duration(event.At)*time.Millisecond), event.Packet)
+		}
+		if len(witness.dead) != len(arenaBosses) {
+			var missing []string
+			for _, id := range arenaBosses {
+				if !witness.dead[id] {
+					missing = append(missing, id)
+				}
+			}
+			t.Fatalf("original host packets didn't cover the full arena deck: %v", missing)
+		}
+		t.Logf("original group mob packets: observed all %d arena bosses", len(witness.dead))
 		if !result.Won || !arenaMatches(fixture.arenaEnvelope, result) {
 			missing := []string{}
 			for _, id := range arenaBosses {
@@ -119,7 +139,24 @@ func arenaFixtureFrontend(t *testing.T, original string) string {
 			t.Fatal("Arena replay driver anchor not found")
 		}
 		source = strings.Replace(source, anchor, `    if(spec.testCapture){
-      const actions=[];
+      const actions=[], groupWire=[];
+      const bossIDs=new Set(pt[roArenaID].bosses.map(e=>e.id)), knownIDs=new Set;
+      const hostWire={game,me:1,nextNid:1,resyncAt:0,prevPos:new Map,known:new Map,
+        knownPk:new Set,dropPk:new Set,link:{send(packet){
+          const n=packet.n.filter(e=>bossIDs.has(e[1]));
+          for(const e of n)knownIDs.add(e[0]);
+          const d=packet.d.filter(id=>knownIDs.has(id)),g=packet.g.filter(id=>knownIDs.has(id));
+          if(n.length||d.length||g.length)groupWire.push({at:Math.round(game.time*1000),packet:{n,d,g}});
+        }}};
+      const emit=()=>FU.prototype.sendMobs.call(hostWire);
+      if(spec.testChaseBosses){
+        const spawn=game.spawn;
+        game.spawn=function(...args){
+          const previous=game.nextBoss,result=spawn.apply(game,args);
+          if(game.nextBoss!==previous)emit();
+          return result;
+        };
+      }
       for(let n=0;game.ticks<trace.ticks&&n<trace.ticks*3;n++){
         if(game.state==="over")break;
         if(game.state==="levelup"){
@@ -141,11 +178,13 @@ func arenaFixtureFrontend(t *testing.T, original string) string {
           }
           game.tick(Is.STEP);
           if(old===game.ticks)throw Error("fixture stalled at "+old);
+          if(spec.testChaseBosses&&game.ticks%6===0)emit();
         }
         if(n%300===0)await new Promise(resolve=>setTimeout(resolve,0));
       }
+      if(spec.testChaseBosses)emit();
       const p={ticks:game.ticks,moves:roArenaMoves(game.moves),checks:game.checks,actions};
-      const out={ticks:game.ticks,checks:game.checks,won:game.roArena.won,kills:Object.fromEntries(game.killsBy),recorded:p};
+      const out={ticks:game.ticks,checks:game.checks,won:game.roArena.won,kills:Object.fromEntries(game.killsBy),recorded:p,groupWire};
       await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(out),credentials:"omit"});
       return;
     }

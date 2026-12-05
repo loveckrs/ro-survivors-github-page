@@ -60,6 +60,7 @@ func main() {
  if err:=recoverySchema(db);err!=nil {log.Fatal(err)}
  if err:=endlessSchema(db);err!=nil {log.Fatal(err)}
  if err:=arenaSchema(db);err!=nil {log.Fatal(err)}
+ if err:=arenaGroupSchema(db);err!=nil {log.Printf("組隊競技場發獎暫停；請由 MariaDB 管理員執行 backend/arena_group_schema.sql: %v",err)}
  runs:=newRunHub(db)
  accountRoutes(mux, db)
  gameRoutes(mux, db,runs)

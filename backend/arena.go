@@ -76,10 +76,11 @@ type arenaJob struct {
 	Data         arenaEnvelope
 }
 type arenaRequest struct {
-	Key    string       `json:"key"`
-	Char   string       `json:"char"`
-	Bank   uint8        `json:"bank"`
-	Replay *arenaReplay `json:"replay"`
+	Key    string         `json:"key"`
+	Char   string         `json:"char"`
+	Bank   uint8          `json:"bank"`
+	Replay *arenaReplay   `json:"replay"`
+	Kills  map[string]int `json:"kills"`
 }
 type arenaReply struct {
 	Got    *int `json:"got,omitempty"`
@@ -259,6 +260,17 @@ func arenaStart(ctx context.Context, db *sql.DB, id uint64, a arenaRequest) (are
 func arenaPrize(ctx context.Context, db *sql.DB, id uint64, a arenaRequest) (arenaReply, error) {
 	if !validOpKey(a.Key) {
 		return arenaReply{}, endlessRule("bad")
+	}
+	var group, stage string
+	e := db.QueryRowContext(ctx, "SELECT COALESCE(group_key,''),stage FROM op_runs WHERE account_id=? AND run_key=?", id, a.Key).Scan(&group, &stage)
+	if e != nil && !errors.Is(e, sql.ErrNoRows) {
+		return arenaReply{}, e
+	}
+	if group != "" {
+		if stage != arenaStage || a.Replay != nil {
+			return arenaReply{}, endlessRule("bad")
+		}
+		return arenaGroupPrize(ctx, db, group, id, a)
 	}
 	tx, e := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if e != nil {

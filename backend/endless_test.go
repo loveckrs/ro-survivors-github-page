@@ -132,6 +132,7 @@ func TestMariaDBEndlessHTTP(t *testing.T) {
 	if len(ladder["rows"].([]any)) != 1 {
 		t.Fatal(ladder)
 	}
-	call("POST", "/api/arena-prize", fmt.Sprintf(`{"key":%q,"kills":1000000}`, "unverified"), 501)
+	call("POST", "/api/arena-prize", fmt.Sprintf(`{"key":%q,"kills":{"baphomet":1000000}}`, "unverified"), 501)
+	call("POST", "/api/arena-prize", `{"key":"unverified","kills":1000000}`, 400)
 	call("GET", "/api/admin/endless-run/123", "", 403)
 }

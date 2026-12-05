@@ -103,7 +103,7 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
   if a.Skip {storySkip(w,r,db,id,a.Char,a.Stage);return}
   if a.Key==""||len(a.Key)>128||a.Stage==""||len(a.Stage)>128||len(a.Char)>128 {failure(w,400,"bad");return}
   if a.Party!="" {
-   if !a.SL||!validOpKey(a.Party) {failure(w,403,"unauthorized");return}
+   if (!a.SL&&a.Stage!=arenaStage)||!validOpKey(a.Party) {failure(w,403,"unauthorized");return}
    plan,ok:=runs.groupDropPlan(a.Party,id)
    if !ok {failure(w,403,"unauthorized");return}
    if plan.stage!=""&&plan.stage!=a.Stage {failure(w,409,"closed");return}
@@ -113,6 +113,9 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
   if err=registerOpRun(r.Context(),db,id,a.Key,a.Stage,a.Party,speed);err!=nil {log.Printf("[RUN] register op run: %v",err);failure(w,500,"internal");return}
   log.Printf("[RUN] account=%d stage=%q sl=%t accepted",id,a.Stage,a.SL)
   response:=map[string]any{"run":a.Key}
+  if a.Stage==arenaStage&&a.Party!="" {
+   if a.SL||a.Char==""||a.Char=="dev"||!runs.registerGroupArena(a.Party,id,a.Key) {failure(w,409,"closed");return}
+  }
   if a.SL&&a.Party!="" {
    cfg,cap,enabled,err:=groupRegisterDrops(r.Context(),db,runs,id,a.Party,a.Key,a.Stage)
    if errors.Is(err,errTradeMissing){failure(w,409,"closed");return}
