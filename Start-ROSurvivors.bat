@@ -1,29 +1,35 @@
 @echo off
 setlocal
-cd /d "%~dp0"
-title RO Survivors - TCP 8080
-set "WEBROOT=ro-survivors-frontend-2026-12-02"
-if not exist "%WEBROOT%\index.html" (
-    echo [ERROR] Game files not found.
-    pause
-    exit /b 1
-)
-set "PYTHON="
-python --version >nul 2>&1 && set "PYTHON=python"
-if not defined PYTHON (
-    py -3 --version >nul 2>&1 && set "PYTHON=py -3"
-)
-if not defined PYTHON (
-    echo [ERROR] Python 3 not found. Install Python 3 first.
-    pause
-    exit /b 1
-)
+chcp 65001 >nul
+cd /d "%~dp0backend"
+
+title RO Survivors 遊戲伺服器
+
 echo ==========================================
-echo RO Survivors - Test Web Server
-echo Local:  http://127.0.0.1:8080
-echo Public: http://114.32.114.14:8080
-echo Keep this window open. Ctrl+C to stop.
+echo       RO Survivors 遊戲伺服器
 echo ==========================================
-%PYTHON% -m http.server 8080 --bind 0.0.0.0 --directory "%WEBROOT%"
-echo Server stopped. Check the messages above.
+echo.
+
+echo [1/3] 正在更新 Go 依賴...
+go mod tidy
+if errorlevel 1 goto failed
+
+echo [2/3] 正在設定資料庫連線...
+set "RO_DB_PASSWORD=root"
+
+echo [3/3] 正在啟動遊戲伺服器...
+echo.
+echo 本機網址：http://localhost:8080
+echo.
+
+go run .
+if errorlevel 1 goto failed
+
 pause
+exit /b 0
+
+:failed
+echo.
+echo [錯誤] 伺服器啟動失敗！
+pause
+exit /b 1
