@@ -258,7 +258,7 @@ func economyFindGear(s tradeSave, uid string) (int, economyItem, map[string]json
 }
 func economyBindGear(tx *sql.Tx, p *tradePlayer, uid string, state int) error {
 	if g, ok := p.Ledger.Gear[uid]; ok {
-		if _, err := tx.Exec("UPDATE trade_gear SET state=GREATEST(state,?) WHERE uid=? AND account_id=?", state, uid, p.ID); err != nil {
+		if _, err := tx.Exec("UPDATE trade_gear SET state=IF(?=2,2,GREATEST(state,?)) WHERE uid=? AND account_id=?", state,state,uid,p.ID); err != nil {
 			return err
 		}
 		if state == 2 {

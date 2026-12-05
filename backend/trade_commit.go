@@ -468,14 +468,23 @@ func tradeSell(ctx context.Context, db *sql.DB, id uint64, uids []string, cards 
 	if err = takeTradeOffer(&p, q.Offer); err != nil {
 		return nil, err
 	}
+	tradableProceeds := q.Value
 	for _, g := range q.Offer.Gear {
+		uid := g["uid"].(string)
+		if rec := p.Ledger.Gear[uid]; rec.Status == 3 {
+			piece, e := pieceOf(rec.Raw)
+			if e != nil {
+				return nil, e
+			}
+			tradableProceeds -= gearSale(piece)
+		}
 		if _, err = tx.Exec("UPDATE trade_gear SET state=2 WHERE uid=? AND account_id=?", g["uid"], p.ID); err != nil {
 			return nil, err
 		}
 		delete(p.Ledger.Gear, g["uid"].(string))
 	}
 	p.Save.Kafra += q.Value
-	p.Ledger.Kafra += q.Value
+	p.Ledger.Kafra += tradableProceeds
 	if !validTradeAmount(p.Save.Kafra) || !validTradeAmount(p.Ledger.Kafra) {
 		return nil, errTradeMissing
 	}

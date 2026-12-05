@@ -21,6 +21,8 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
   Skip bool `json:"skip"`
   MailID int64 `json:"id"`
   Speed float64 `json:"speed"`
+  Mult float64 `json:"mult"`
+  Easy bool `json:"easy"`
   SL bool `json:"sl"`
   Op string `json:"op"`
   Party string `json:"party"`
@@ -79,6 +81,13 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
   _,err:=db.ExecContext(r.Context(),"INSERT INTO game_runs(account_id,run_key,stage,char_id) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE run_key=VALUES(run_key)",id,a.Key,a.Stage,a.Char);if err!=nil {log.Printf("[RUN] account=%d stage=%q error=%v",id,a.Stage,err);failure(w,500,"internal");return}
   if err=registerOpRun(r.Context(),db,id,a.Key,a.Stage,a.Party,a.Speed);err!=nil {log.Printf("[RUN] register op run: %v",err);failure(w,500,"internal");return}
   log.Printf("[RUN] account=%d stage=%q sl=%t accepted",id,a.Stage,a.SL)
-  reply(w,200,map[string]any{"run":a.Key,"inc":0})
+  response:=map[string]any{"run":a.Key,"inc":0}
+  if stage,ok:=soloDropData.Stages[a.Stage];ok&&a.SL&&a.Party=="" {
+   cfg,err:=soloRegister(r.Context(),db,id,a.Key,a.Stage,soloSettings(a.Mult,a.Speed,a.Easy))
+   if errors.Is(err,errTradeMissing){failure(w,409,"closed");return}
+   if err!=nil {log.Printf("[RUN] solo drop registration: %v",err);failure(w,500,"internal");return}
+   response["seed"],response["cap"]=cfg.Seed,soloMakeCap(stage)
+  }
+  reply(w,200,response)
  })
 }

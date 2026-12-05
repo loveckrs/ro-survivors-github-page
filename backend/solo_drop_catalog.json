@@ -1,0 +1,2250 @@
+{
+  "stages": {
+    "prontera": {
+      "waves": [
+        {
+          "from": 0,
+          "to": 90,
+          "pool": [
+            "poring",
+            "lunatic",
+            "fabre"
+          ],
+          "perSecond": 1.2
+        },
+        {
+          "from": 90,
+          "to": 180,
+          "pool": [
+            "poring",
+            "lunatic",
+            "drops",
+            "picky",
+            "roda_frog"
+          ],
+          "perSecond": 2
+        },
+        {
+          "from": 180,
+          "to": 300,
+          "pool": [
+            "drops",
+            "picky",
+            "roda_frog",
+            "condor",
+            "savage_babe"
+          ],
+          "perSecond": 2.8
+        },
+        {
+          "from": 300,
+          "to": 420,
+          "pool": [
+            "condor",
+            "savage_babe",
+            "creamy",
+            "hornet",
+            "mandragora"
+          ],
+          "perSecond": 3.5
+        },
+        {
+          "from": 420,
+          "to": 600,
+          "pool": [
+            "creamy",
+            "hornet",
+            "mandragora",
+            "baby_desert_wolf",
+            "rocker"
+          ],
+          "perSecond": 4.5
+        },
+        {
+          "from": 600,
+          "to": 720,
+          "pool": [
+            "hornet",
+            "creamy",
+            "baby_desert_wolf",
+            "rocker"
+          ],
+          "perSecond": 5.5
+        },
+        {
+          "from": 720,
+          "to": 900,
+          "pool": [
+            "creamy",
+            "baby_desert_wolf",
+            "rocker",
+            "hornet",
+            "mandragora"
+          ],
+          "perSecond": 7
+        }
+      ],
+      "bosses": [
+        {
+          "t": 150,
+          "id": "eclipse"
+        },
+        {
+          "t": 300,
+          "id": "toad"
+        },
+        {
+          "t": 450,
+          "id": "dragon_fly"
+        },
+        {
+          "t": 600,
+          "id": "vocal"
+        },
+        {
+          "t": 720,
+          "id": "mastering"
+        }
+      ],
+      "tier": 1,
+      "itemLevel": 8,
+      "runLength": 900
+    },
+    "sewer": {
+      "waves": [
+        {
+          "from": 0,
+          "to": 60,
+          "pool": [
+            "thief_bug",
+            "familiar",
+            "tarou"
+          ],
+          "perSecond": 1.2
+        },
+        {
+          "from": 60,
+          "to": 150,
+          "pool": [
+            "thief_bug",
+            "familiar",
+            "tarou",
+            "thief_bug_egg"
+          ],
+          "perSecond": 1.9
+        },
+        {
+          "from": 150,
+          "to": 270,
+          "pool": [
+            "tarou",
+            "plankton",
+            "drainliar",
+            "thief_bug"
+          ],
+          "perSecond": 2.6
+        },
+        {
+          "from": 270,
+          "to": 390,
+          "pool": [
+            "drainliar",
+            "thief_bug_female",
+            "plankton",
+            "tarou"
+          ],
+          "perSecond": 3.3
+        },
+        {
+          "from": 390,
+          "to": 660,
+          "pool": [
+            "thief_bug_female",
+            "cramp",
+            "drainliar",
+            "plankton"
+          ],
+          "perSecond": 4
+        }
+      ],
+      "bosses": [
+        {
+          "t": 180,
+          "id": "tarou_bite"
+        },
+        {
+          "t": 180,
+          "id": "tarou_plague"
+        },
+        {
+          "t": 180,
+          "id": "tarou_burrow"
+        },
+        {
+          "t": 480,
+          "id": "golden_thief_bug"
+        }
+      ],
+      "tier": 1,
+      "itemLevel": 12,
+      "runLength": 660
+    },
+    "sunken": {
+      "waves": [
+        {
+          "from": 0,
+          "to": 60,
+          "pool": [
+            "kukre",
+            "marina"
+          ],
+          "perSecond": 1.2
+        },
+        {
+          "from": 60,
+          "to": 150,
+          "pool": [
+            "kukre",
+            "marina",
+            "hydra",
+            "whisper"
+          ],
+          "perSecond": 1.8
+        },
+        {
+          "from": 150,
+          "to": 240,
+          "pool": [
+            "marina",
+            "hydra",
+            "whisper",
+            "sword_fish"
+          ],
+          "perSecond": 2.4
+        },
+        {
+          "from": 240,
+          "to": 330,
+          "pool": [
+            "whisper",
+            "sword_fish",
+            "pirate_skel"
+          ],
+          "perSecond": 3
+        },
+        {
+          "from": 330,
+          "to": 780,
+          "pool": [
+            "whisper",
+            "sword_fish",
+            "pirate_skel",
+            "hydra"
+          ],
+          "perSecond": 3.6
+        }
+      ],
+      "bosses": [
+        {
+          "t": 180,
+          "id": "ghostring"
+        },
+        {
+          "t": 360,
+          "id": "penomena"
+        },
+        {
+          "t": 600,
+          "id": "drake"
+        }
+      ],
+      "tier": 1,
+      "itemLevel": 15,
+      "runLength": 780
+    },
+    "byalan": {
+      "waves": [
+        {
+          "from": 0,
+          "to": 60,
+          "pool": [
+            "vadon",
+            "cornutus"
+          ],
+          "perSecond": 1.2
+        },
+        {
+          "from": 60,
+          "to": 150,
+          "pool": [
+            "vadon",
+            "cornutus",
+            "marse"
+          ],
+          "perSecond": 2
+        },
+        {
+          "from": 150,
+          "to": 270,
+          "pool": [
+            "cornutus",
+            "marse",
+            "obeaune",
+            "marine_sphere"
+          ],
+          "perSecond": 2.8
+        },
+        {
+          "from": 270,
+          "to": 420,
+          "pool": [
+            "marse",
+            "obeaune",
+            "phen",
+            "marine_sphere"
+          ],
+          "perSecond": 3.5
+        },
+        {
+          "from": 420,
+          "to": 600,
+          "pool": [
+            "obeaune",
+            "phen",
+            "merman",
+            "marine_sphere"
+          ],
+          "perSecond": 4.5
+        },
+        {
+          "from": 600,
+          "to": 900,
+          "pool": [
+            "phen",
+            "merman",
+            "obeaune",
+            "marse"
+          ],
+          "perSecond": 5.5
+        }
+      ],
+      "bosses": [
+        {
+          "t": 180,
+          "id": "deviace"
+        },
+        {
+          "t": 360,
+          "id": "strouf"
+        },
+        {
+          "t": 540,
+          "id": "king_dramoh"
+        },
+        {
+          "t": 720,
+          "id": "kraken"
+        }
+      ],
+      "tier": 2,
+      "itemLevel": 20,
+      "runLength": 900
+    },
+    "payon": {
+      "waves": [
+        {
+          "from": 0,
+          "to": 85,
+          "pool": [
+            "spore",
+            "willow",
+            "poporing"
+          ],
+          "perSecond": 1.2
+        },
+        {
+          "from": 85,
+          "to": 170,
+          "pool": [
+            "spore",
+            "willow",
+            "poporing",
+            "snake",
+            "worm_tail"
+          ],
+          "perSecond": 2
+        },
+        {
+          "from": 170,
+          "to": 285,
+          "pool": [
+            "poporing",
+            "snake",
+            "worm_tail",
+            "poison_spore",
+            "smokie"
+          ],
+          "perSecond": 2.8
+        },
+        {
+          "from": 285,
+          "to": 395,
+          "pool": [
+            "worm_tail",
+            "poison_spore",
+            "smokie",
+            "wolf",
+            "elder_willow"
+          ],
+          "perSecond": 3.5
+        },
+        {
+          "from": 395,
+          "to": 565,
+          "pool": [
+            "smokie",
+            "wolf",
+            "elder_willow",
+            "dragon_tail",
+            "bigfoot"
+          ],
+          "perSecond": 4.5
+        },
+        {
+          "from": 565,
+          "to": 735,
+          "pool": [
+            "wolf",
+            "dragon_tail",
+            "bigfoot",
+            "greatest_general",
+            "dokebi"
+          ],
+          "perSecond": 5.5
+        },
+        {
+          "from": 735,
+          "to": 1020,
+          "pool": [
+            "dragon_tail",
+            "bigfoot",
+            "greatest_general",
+            "dokebi",
+            "nine_tail"
+          ],
+          "perSecond": 7
+        }
+      ],
+      "bosses": [
+        {
+          "t": 180,
+          "id": "angeling"
+        },
+        {
+          "t": 360,
+          "id": "deviling"
+        },
+        {
+          "t": 600,
+          "id": "vagabond_wolf"
+        },
+        {
+          "t": 840,
+          "id": "eddga"
+        }
+      ],
+      "tier": 2,
+      "itemLevel": 25,
+      "runLength": 1020
+    },
+    "payon_cave": {
+      "waves": [
+        {
+          "from": 0,
+          "to": 90,
+          "pool": [
+            "zombie",
+            "skeleton",
+            "poporing"
+          ],
+          "perSecond": 1.2
+        },
+        {
+          "from": 90,
+          "to": 180,
+          "pool": [
+            "zombie",
+            "skeleton",
+            "poporing",
+            "skel_archer"
+          ],
+          "perSecond": 2
+        },
+        {
+          "from": 180,
+          "to": 330,
+          "pool": [
+            "skeleton",
+            "skel_archer",
+            "zombie",
+            "skel_soldier"
+          ],
+          "perSecond": 2.8
+        },
+        {
+          "from": 330,
+          "to": 540,
+          "pool": [
+            "skel_soldier",
+            "skel_archer",
+            "munak",
+            "bon_gun"
+          ],
+          "perSecond": 3.6
+        },
+        {
+          "from": 540,
+          "to": 720,
+          "pool": [
+            "munak",
+            "bon_gun",
+            "sohee",
+            "horong"
+          ],
+          "perSecond": 4.6
+        },
+        {
+          "from": 720,
+          "to": 1020,
+          "pool": [
+            "sohee",
+            "horong",
+            "nine_tail",
+            "bon_gun",
+            "munak"
+          ],
+          "perSecond": 7.7
+        }
+      ],
+      "bosses": [
+        {
+          "t": 180,
+          "id": "skeleton_general"
+        },
+        {
+          "t": 360,
+          "id": "cat_o_nine_tail"
+        },
+        {
+          "t": 600,
+          "id": "hyegun"
+        },
+        {
+          "t": 840,
+          "id": "moonlight"
+        }
+      ],
+      "tier": 2,
+      "itemLevel": 30,
+      "runLength": 1020
+    }
+  },
+  "enemies": {
+    "angeling": {
+      "card": 4054,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2254,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2324,
+          "rate": 60,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2282,
+          "rate": 1,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "baby_desert_wolf": {
+      "card": 4023,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2306,
+          "rate": 80,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 13011,
+          "rate": 5,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "bigfoot": {
+      "card": 4074,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2289,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "bon_gun": {
+      "card": 4212,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 5046,
+          "rate": 1,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "cat_o_nine_tail": {
+      "card": 4290,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1234,
+          "rate": 150,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 5008,
+          "rate": 1,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2603,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "condor": {
+      "card": 4015,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1702,
+          "rate": 150,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "cornutus": {
+      "card": 4061,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2102,
+          "rate": 15,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "cramp": {
+      "card": 4296,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2616,
+          "rate": 10,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "creamy": {
+      "card": 4040,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2321,
+          "rate": 10,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2207,
+          "rate": 2,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "deviace": {
+      "card": 4125,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2205,
+          "rate": 300,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2424,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2505,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "deviling": {
+      "card": 4174,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2255,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "dokebi": {
+      "card": 4098,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1517,
+          "rate": 2,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1613,
+          "rate": 1,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "dragon_fly": {
+      "card": 4179,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2245,
+          "rate": 200,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2607,
+          "rate": 3000,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "dragon_tail": {
+      "card": 4178,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2207,
+          "rate": 8,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2226,
+          "rate": 2,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "drainliar": {
+      "card": 4069,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2286,
+          "rate": 15,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "drake": {
+      "card": 4137,
+      "boss": "mvp",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1125,
+          "rate": 950,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1127,
+          "rate": 600,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1128,
+          "rate": 400,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 5019,
+          "rate": 350,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1135,
+          "rate": 150,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1189,
+          "rate": 100,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "drops": {
+      "card": 4004,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1602,
+          "rate": 80,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "eclipse": {
+      "card": 4266,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2250,
+          "rate": 200,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2355,
+          "rate": 1000,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "eddga": {
+      "card": 4123,
+      "boss": "mvp",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2268,
+          "rate": 250,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1258,
+          "rate": 500,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1133,
+          "rate": 150,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 13046,
+          "rate": 100,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "elder_willow": {
+      "card": 4052,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2329,
+          "rate": 30,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "fabre": {
+      "card": 4002,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1502,
+          "rate": 80,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "familiar": {
+      "card": 4020,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1105,
+          "rate": 20,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2209,
+          "rate": 15,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "ghostring": {
+      "card": 4047,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2274,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2336,
+          "rate": 50,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "golden_thief_bug": {
+      "card": 4128,
+      "boss": "mvp",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1524,
+          "rate": 150,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2246,
+          "rate": 250,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2610,
+          "rate": 2000,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "greatest_general": {
+      "card": 4283,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2272,
+          "rate": 1,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "hornet": {
+      "card": 4019,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1208,
+          "rate": 15,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "horong": {
+      "card": 4103,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1351,
+          "rate": 40,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 13151,
+          "rate": 30,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2107,
+          "rate": 20,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "hydra": {
+      "card": 4035,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1704,
+          "rate": 50,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 13104,
+          "rate": 30,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2201,
+          "rate": 30,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "hyegun": {
+      "card": 4328,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2406,
+          "rate": 1,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "king_dramoh": {
+      "card": 4524,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2235,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2104,
+          "rate": 300,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2603,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "kraken": {
+      "card": 4525,
+      "boss": "mvp",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2205,
+          "rate": 500,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2509,
+          "rate": 250,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1460,
+          "rate": 200,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2235,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "kukre": {
+      "card": 4027,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2503,
+          "rate": 80,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2405,
+          "rate": 40,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "lunatic": {
+      "card": 4006,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2262,
+          "rate": 4,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "mandragora": {
+      "card": 4030,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1405,
+          "rate": 30,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "marina": {
+      "card": 4055,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1604,
+          "rate": 60,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2607,
+          "rate": 30,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "marine_sphere": {
+      "card": 4084,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2605,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "marse": {
+      "card": 4095,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2205,
+          "rate": 20,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "mastering": {
+      "card": 4197,
+      "boss": "mvp",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 5035,
+          "rate": 500,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2257,
+          "rate": 200,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2116,
+          "rate": 1000,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "merman": {
+      "card": 4199,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1460,
+          "rate": 20,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2205,
+          "rate": 10,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "moonlight": {
+      "card": 4131,
+      "boss": "mvp",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1525,
+          "rate": 150,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1234,
+          "rate": 100,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1648,
+          "rate": 100,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1477,
+          "rate": 50,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "munak": {
+      "card": 4090,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2305,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2404,
+          "rate": 15,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2264,
+          "rate": 2,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2337,
+          "rate": 1,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "nine_tail": {
+      "card": 4159,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2505,
+          "rate": 50,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2605,
+          "rate": 30,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1711,
+          "rate": 40,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "obeaune": {
+      "card": 4093,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2607,
+          "rate": 20,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "penomena": {
+      "card": 4314,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2308,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2505,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2406,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "phen": {
+      "card": 4077,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2424,
+          "rate": 15,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "picky": {
+      "card": 4008,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2302,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "pirate_skel": {
+      "card": 4073,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2211,
+          "rate": 250,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1104,
+          "rate": 250,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2287,
+          "rate": 15,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "plankton": {
+      "card": 4024,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2615,
+          "rate": 10,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "poison_spore": {
+      "card": 4048,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2221,
+          "rate": 20,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "poporing": {
+      "card": 4033,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": []
+    },
+    "poring": {
+      "card": 4001,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1202,
+          "rate": 100,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2102,
+          "rate": 2,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "rocker": {
+      "card": 4021,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2298,
+          "rate": 4,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1402,
+          "rate": 80,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "roda_frog": {
+      "card": 4014,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2424,
+          "rate": 15,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "savage_babe": {
+      "card": 4017,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1302,
+          "rate": 100,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "skel_archer": {
+      "card": 4094,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1708,
+          "rate": 35,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2285,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "skel_soldier": {
+      "card": 4086,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1216,
+          "rate": 50,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1214,
+          "rate": 12,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "skeleton": {
+      "card": 4025,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1505,
+          "rate": 80,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2609,
+          "rate": 30,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "skeleton_general": {
+      "card": 4221,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1219,
+          "rate": 80,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1220,
+          "rate": 35,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2274,
+          "rate": 1,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "smokie": {
+      "card": 4044,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2213,
+          "rate": 1,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "snake": {
+      "card": 4037,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1117,
+          "rate": 15,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "sohee": {
+      "card": 4100,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2504,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2277,
+          "rate": 1,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "spore": {
+      "card": 4022,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2220,
+          "rate": 40,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "strouf": {
+      "card": 4111,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1460,
+          "rate": 200,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2424,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2603,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "sword_fish": {
+      "card": 4089,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1117,
+          "rate": 25,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2257,
+          "rate": 2,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "tarou": {
+      "card": 4028,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2288,
+          "rate": 20,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "tarou_bite": {
+      "card": 0,
+      "boss": "mini",
+      "group": "tarou",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2292,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2627,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2620,
+          "rate": 50,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "tarou_burrow": {
+      "card": 0,
+      "boss": "mini",
+      "group": "tarou",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2292,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2627,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2620,
+          "rate": 50,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "tarou_plague": {
+      "card": 0,
+      "boss": "mini",
+      "group": "tarou",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2292,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2627,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2620,
+          "rate": 50,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "thief_bug": {
+      "card": 4016,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2303,
+          "rate": 120,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2304,
+          "rate": 80,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "thief_bug_egg": {
+      "card": 4012,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2102,
+          "rate": 2,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "thief_bug_female": {
+      "card": 4026,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1108,
+          "rate": 15,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "toad": {
+      "card": 4306,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2244,
+          "rate": 50,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2424,
+          "rate": 30,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "vadon": {
+      "card": 4049,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2104,
+          "rate": 10,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "vagabond_wolf": {
+      "card": 4183,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2248,
+          "rate": 200,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "vocal": {
+      "card": 4211,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2247,
+          "rate": 50,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2420,
+          "rate": 1000,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "whisper": {
+      "card": 4102,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2333,
+          "rate": 10,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "willow": {
+      "card": 4010,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1610,
+          "rate": 50,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2103,
+          "rate": 60,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "wolf": {
+      "card": 4029,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2308,
+          "rate": 10,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "worm_tail": {
+      "card": 4034,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1408,
+          "rate": 30,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "zombie": {
+      "card": 4038,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2212,
+          "rate": 30,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2608,
+          "rate": 30,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    }
+  }
+}

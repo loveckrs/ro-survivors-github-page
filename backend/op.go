@@ -57,6 +57,7 @@ type opGrant struct {
  Gear []map[string]any `json:"gear"`
  Cards []int `json:"cards"`
  Eggs []int `json:"eggs"`
+ Bound bool `json:"-"`
 }
 func emptyGrant() opGrant {return opGrant{Gear:[]map[string]any{},Cards:[]int{},Eggs:[]int{}}}
 func validOpKey(s string) bool {return len(s)>0&&len(s)<=128}
@@ -67,9 +68,9 @@ func opSchema(db *sql.DB) error {
   "CREATE TABLE IF NOT EXISTS op_groups (group_key VARCHAR(128) PRIMARY KEY,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,deadline DATETIME NOT NULL,result JSON NULL) ENGINE=InnoDB",
   "CREATE TABLE IF NOT EXISTS op_group_members (group_key VARCHAR(128) NOT NULL,account_id BIGINT UNSIGNED NOT NULL,member_index INT NOT NULL,member_name VARCHAR(128) NOT NULL,done TINYINT(1) NOT NULL DEFAULT 0,claimed TINYINT(1) NOT NULL DEFAULT 0,picks JSON NOT NULL,PRIMARY KEY(group_key,account_id),UNIQUE KEY(group_key,member_index),FOREIGN KEY(group_key) REFERENCES op_groups(group_key) ON DELETE CASCADE,FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE) ENGINE=InnoDB",
   "CREATE TABLE IF NOT EXISTS op_claims (account_id BIGINT UNSIGNED NOT NULL,run_key VARCHAR(128) NOT NULL,granted JSON NOT NULL,PRIMARY KEY(account_id,run_key),FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE) ENGINE=InnoDB",
-  rareRollTable, groupReceiptTable, groupBallotTable,
+  rareRollTable, groupReceiptTable, groupBallotTable, soloDropDDL,
  }
- tables:=[]string{"op_runs","op_groups","op_group_members","op_claims","op_rare_rolls","op_group_receipts","op_group_ballots"}
+ tables:=[]string{"op_runs","op_groups","op_group_members","op_claims","op_rare_rolls","op_group_receipts","op_group_ballots","op_solo_drop_runs"}
  for i,stmt:=range schemas {
   var count int
   if err:=db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?",tables[i]).Scan(&count);err!=nil{return err}
@@ -205,8 +206,12 @@ func opSoloLoot(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a opR
  if group.Valid{opFail(w,"bad",400);return}
  g:=emptyGrant()
  if !done {
-  // A bounded, server-generated starter reward; never trust client-supplied item IDs.
-  if a.Secs>=10 && elapsed>=10 {g,err=opOneGear(a.Key,0);if err!=nil{opFail(w,"internal",500);return}}
+  var seeded bool
+  g,seeded,err=soloMaybeGrant(tx,id,stage,elapsed,a)
+  if errors.Is(err,errTradeMissing){opFail(w,"bad",400);return}
+  if err!=nil{opFail(w,"internal",500);return}
+  // Preserve settlement for pre-upgrade sessions and unsupported modes.
+  if !seeded&&a.Secs>=10&&elapsed>=10 {g,err=opOneGear(a.Key,0);if err!=nil{opFail(w,"internal",500);return};g.Bound=true}
   if _,err=tx.Exec("UPDATE op_runs SET finished=1,progress=? WHERE account_id=? AND run_key=?",opStats(a),id,a.Key);err!=nil{opFail(w,"internal",500);return}
  }
  rev,doc,granted,err:=opClaim(tx,id,a.Key,g,nil);if err!=nil{opFail(w,"internal",500);return}

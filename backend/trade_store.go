@@ -161,7 +161,7 @@ func canonicalTradeJSON(raw json.RawMessage) json.RawMessage {
 
 type ownedTradeGear struct {
 	Raw    json.RawMessage
-	Status int // 0 eligible, 1 bound, 2 consumed
+	Status int // 0 eligible, 1 bound, 2 consumed, 3 local simulated loot
 	Group  string
 	InHour bool
 }
@@ -186,7 +186,7 @@ func loadTradeLedger(tx *sql.Tx, id uint64) (tradeLedger, error) {
 	if l.Cards == nil {
 		l.Cards = map[int]int64{}
 	}
-	rows, err := tx.Query("SELECT uid,piece,state,COALESCE(group_key,''),created_at>=UTC_TIMESTAMP()-INTERVAL 1 HOUR FROM trade_gear WHERE account_id=? AND state<2", id)
+	rows, err := tx.Query("SELECT uid,piece,state,COALESCE(group_key,''),created_at>=UTC_TIMESTAMP()-INTERVAL 1 HOUR FROM trade_gear WHERE account_id=? AND state IN (0,1,3)", id)
 	if err != nil {
 		return l, err
 	}
@@ -358,11 +358,15 @@ func recordTradeGrant(tx *sql.Tx, id uint64, g opGrant, group *string) error {
 		if err != nil || !strings.HasPrefix(p.UID, tradePrefix) || gearSale(p) == 0 {
 			return fmt.Errorf("invalid server-issued gear")
 		}
-		if _, err = tx.Exec("INSERT INTO trade_gear(uid,account_id,piece,group_key) VALUES(?,?,?,?)", p.UID, id, raw, group); err != nil {
+		state := 0
+		if g.Bound {
+			state = 3
+		}
+		if _, err = tx.Exec("INSERT INTO trade_gear(uid,account_id,piece,group_key,state) VALUES(?,?,?,?,?)", p.UID, id, raw, group, state); err != nil {
 			return err
 		}
 	}
-	if len(g.Cards) == 0 {
+	if g.Bound || len(g.Cards) == 0 {
 		return nil
 	}
 	l, err := loadTradeLedger(tx, id)
