@@ -98,7 +98,7 @@ func opRunState(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a opR
  err:=db.QueryRowContext(r.Context(),"SELECT finished FROM op_runs WHERE account_id=? AND run_key=?",id,a.Key).Scan(&done)
  if errors.Is(err,sql.ErrNoRows){opFail(w,"missing",404);return}
  if err!=nil{opFail(w,"internal",500);return}
- state:="open";if done {state="done"}
+ state:="open";if done {state="ended"}
  reply(w,200,map[string]any{"s":state})
 }
 func opTick(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a opRequest){
@@ -188,6 +188,10 @@ func opGroupLoot(w http.ResponseWriter,r *http.Request,db *sql.DB,runs *runHub,i
  res,err:=db.ExecContext(r.Context(),"UPDATE op_runs SET finished=1,progress=? WHERE account_id=? AND run_key=? AND group_key=?",opStats(a),id,a.Key,gk)
  if err!=nil{opFail(w,"internal",500);return};n,_:=res.RowsAffected();if n==0{opFail(w,"missing",404);return}
  if _,err=db.ExecContext(r.Context(),"UPDATE op_group_members SET done=1 WHERE group_key=? AND account_id=?",gk,id);err!=nil{opFail(w,"internal",500);return}
+ // Once all members have submitted their results, start a short Need/Greed window.
+ var left int
+ if err=db.QueryRowContext(r.Context(),"SELECT COUNT(*) FROM op_group_members WHERE group_key=? AND done=0",gk).Scan(&left);err!=nil{opFail(w,"internal",500);return}
+ if left==0 {db.ExecContext(r.Context(),"UPDATE op_groups SET deadline=LEAST(deadline,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 20 SECOND)) WHERE group_key=?",gk)}
  opGroupView(w,r,db,id,gk)
 }
 func opEnsureGroup(ctx context.Context,db *sql.DB,runs *runHub,gk string) error {
