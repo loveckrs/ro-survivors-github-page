@@ -848,5 +848,18 @@
     <div id="loading" class="overlay hidden"><div class="loading-ring"></div><div class="loading-text">Cargando assets de Ragnarok…</div></div>
 
     <!--/email_off-->
-  </body>
+  <script>
+  (function () {
+    const el = document.getElementById("sp-version");
+    if (!el) return;
+    let version = "";
+    const apply = () => { if (version && el.textContent !== version) el.textContent = version; };
+    new MutationObserver(apply).observe(el, { childList: true, characterData: true, subtree: true });
+    fetch(new URL("api/version", document.baseURI), { cache: "no-store" })
+      .then(r => { if (!r.ok) throw new Error("version"); return r.json(); })
+      .then(v => { version = v.version; apply(); })
+      .catch(() => {});
+  })();
+</script>
+</body>
 </html>
