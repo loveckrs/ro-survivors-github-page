@@ -9,6 +9,7 @@ import (
  "os"
  "os/signal"
  "os/exec"
+ "runtime"
  "strings"
  "path/filepath"
  "time"
@@ -107,19 +108,24 @@ func main() {
  if err:=adminReportsSchema(db);err!=nil {log.Printf("玩家檢舉暫停；請由 MariaDB 管理員執行 backend/admin_schema.sql: %v",err)}
  var admin *http.Server
  if !onlinePilot && os.Getenv("RO_ADMIN_DISABLED")!="1" {
-  admin,err=adminServer(db,root,version,stop)
-  if err!=nil {log.Printf("遊戲仍會啟動，但本機管理台未啟動: %v",err)} else {defer admin.Close()}
+  admin,err=adminServer(db,root,version,stop,release)
+  if err!=nil {
+   if runtime.GOOS=="windows" && os.Getenv("RO_ADMIN_NO_OPEN")!="1" {log.Fatalf("本機管理台未能啟動，遊戲後端不會開始監聽：%v",err)}
+   log.Printf("遊戲仍會啟動，但本機管理台未啟動: %v",err)
+  } else {defer admin.Close()}
  }
  go maintainAdminReplayRetention(stop,db)
  if runs.durableEnabled {go maintainDurablePartyRetention(stop,db)}
  startTowerRanking(stop,db,root)
  startArenaRanking(stop,db,root)
  if onlinePilot {startNormalProof(stop,db,root)}
- go func(){ <-stop.Done(); ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second); defer cancel(); if admin!=nil {_=admin.Shutdown(ctx)}; _=server.Shutdown(ctx) }()
  if onlinePilot {
   log.Printf("測試用 HTTP listening on %s",server.Addr)
  } else {
   log.Println("HTTP listening on 0.0.0.0:8080")
  }
- if err:=server.ListenAndServe(); err!=nil && err!=http.ErrServerClosed { log.Fatal(err) }
+ if err:=serveGameUntilStopped(stop,server,server.ListenAndServe); err!=nil {
+  release()
+  log.Fatal(err)
+ }
 }

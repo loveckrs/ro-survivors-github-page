@@ -267,7 +267,7 @@ func TestAdminDesktopServerHasNoWebUI(t *testing.T) {
 	t.Setenv("RO_ADMIN_NO_OPEN", "1")
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	s, err := adminServer(nil, "", "", ctx)
+	s, err := adminServer(nil, "", "", ctx, cancel)
 	if err != nil {
 		t.Fatal(err)
 	}

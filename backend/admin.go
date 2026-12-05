@@ -37,7 +37,7 @@ func localRequest(r *http.Request, host string) bool {
 	return err == nil && net.ParseIP(ip).IsLoopback() && r.Host == host
 }
 
-func adminServer(db *sql.DB, root, version string, lifetime context.Context) (*http.Server, error) {
+func adminServer(db *sql.DB, root, version string, lifetime context.Context, requestStop context.CancelFunc) (*http.Server, error) {
 	started := time.Now()
 	secret, err := localSecret()
 	if err != nil {
@@ -60,7 +60,7 @@ func adminServer(db *sql.DB, root, version string, lifetime context.Context) (*h
 	// The desktop process receives its startup-only key via stdin. It is not
 	// shown to the operator or persisted in a file, URL, or process arguments.
 	if os.Getenv("RO_ADMIN_NO_OPEN") != "1" {
-		go launchAdminDesktop(lifetime, origin, secret)
+		go launchAdminDesktop(lifetime, requestStop, origin, secret)
 	}
 	return s, nil
 }

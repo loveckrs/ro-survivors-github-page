@@ -58,9 +58,12 @@ type gameplayState struct {
 
 func serverMaintenance(ctx context.Context, db *sql.DB) (maintenanceNotice, error) {
 	n := maintenanceNotice{State: "ok"}
+	// Expiry is an effective state, not a scheduled mutation. Retain the
+	// published notice and audit history, and use the database clock on every
+	// read so a restart cannot revive an expired warning.
 	e := db.QueryRowContext(ctx, `SELECT state,message,
   COALESCE(TIMESTAMPDIFF(MICROSECOND,'1970-01-01 00:00:00',announced_at) DIV 1000,0)
-  FROM moderation_notices WHERE id=1`).Scan(&n.State, &n.Message, &n.At)
+  FROM moderation_notices WHERE id=1 AND (state<>'warn' OR announced_at>UTC_TIMESTAMP(3))`).Scan(&n.State, &n.Message, &n.At)
 	if errors.Is(e, sql.ErrNoRows) {
 		return n, nil
 	}

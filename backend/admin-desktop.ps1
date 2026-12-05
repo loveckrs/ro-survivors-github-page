@@ -422,7 +422,7 @@ $timer.Add_Tick({
                 }
                 'reports' {
                     Set-Reports $data
-                    if ([DateTime]::UtcNow -gt $script:flashUntil) { Show-Notice '本機管理台已連線。關閉桌面視窗不會停止遊戲伺服器。' }
+                    if ([DateTime]::UtcNow -gt $script:flashUntil) { Show-Notice '本機管理台已連線。關閉桌面視窗會一併停止遊戲伺服器。' }
                 }
                 'tower' {
                     Set-Tower $data

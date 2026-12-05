@@ -112,6 +112,23 @@ func TestMariaDBDesktopModeration(t *testing.T) {
 	if json.Unmarshal(raw, &notice) != nil || notice.State != "warn" || notice.At != future {
 		t.Fatal(string(raw))
 	}
+	// Represent a previously published warning, e.g. one left in MariaDB
+	// while the backend was stopped. Neither HTTP surface may revive it.
+	testExec(t, db, "UPDATE moderation_notices SET announced_at=UTC_TIMESTAMP(3)-INTERVAL 1 SECOND WHERE id=1")
+	raw = call("GET", "/console/notice", "", 200)
+	notice = maintenanceNotice{}
+	if json.Unmarshal(raw, &notice) != nil || notice != (maintenanceNotice{State: "ok"}) {
+		t.Fatal(string(raw))
+	}
+	w := httptest.NewRecorder()
+	publicNotice(db).ServeHTTP(w, httptest.NewRequest("GET", "/status.json", nil))
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &notice) != nil || notice != (maintenanceNotice{State: "ok"}) {
+		t.Fatalf("expired warning in public response: %d %s", w.Code, w.Body.String())
+	}
+	var expiredAudit int
+	if e = db.QueryRow("SELECT COUNT(*) FROM moderation_audit WHERE action='notice_warn' AND reason='desktop moderation fixture' AND message='維護預告'").Scan(&expiredAudit); e != nil || expiredAudit != 1 {
+		t.Fatalf("expiry erased audit history: %d %v", expiredAudit, e)
+	}
 	call("POST", "/console/notice", `{"state":"maintenance","message":"維護中","reason":"desktop moderation fixture"}`, 200)
 	state, e = gameplayPolicy(ctx, db, user)
 	if e != nil || !state.Maintenance {
