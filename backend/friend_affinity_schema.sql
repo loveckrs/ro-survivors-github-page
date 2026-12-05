@@ -1,0 +1,1 @@
+ALTER TABLE friends ADD COLUMN IF NOT EXISTS last_affinity_day DATE NULL, ADD COLUMN IF NOT EXISTS affinity_decay_day DATE NULL;
