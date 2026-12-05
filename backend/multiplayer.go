@@ -51,7 +51,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB) {
    switch t {
    case "move":for _,k:=range []string{"x","y","f"}{if v,ok:=m[k].(float64);ok&&v>=-100000&&v<=100000{next[k]=v;out[k]=v}}
    case "look":next["look"]=m["look"];out["look"]=m["look"]
-   case "chat":s,ok:=m["text"].(string);if !ok||len(s)>500{mu.Unlock();continue};out["text"]=s
+   case "chat":s,ok:=m["text"].(string);ch,chOK:=m["ch"].(string);if !ok||len(s)>500||!chOK||ch==""||len(ch)>32||ch=="party"||ch=="system"||ch=="announce"||ch=="whisper"{mu.Unlock();continue};out["text"]=s;out["ch"]=ch
    }
    p.state=next
    for q:=range rooms[room]{enqueue(q,out)}
