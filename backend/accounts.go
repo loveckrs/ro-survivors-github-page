@@ -6,6 +6,7 @@ import (
  "database/sql"
  "encoding/hex"
  "encoding/json"
+ "errors"
  "net/http"
  "fmt"
  "unicode/utf8"
@@ -21,6 +22,7 @@ type accountRequest struct {
  Doc map[string]json.RawMessage `json:"doc"`
  Patch map[string]json.RawMessage `json:"patch"`
  Rev uint64 `json:"rev"`
+ Bound []string `json:"bound"`
 }
 func reply(w http.ResponseWriter,status int,v any) {
  w.Header().Set("Content-Type","application/json")
@@ -92,9 +94,11 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
  mux.HandleFunc("POST /api/logout",func(w http.ResponseWriter,r *http.Request){h:=sha256.Sum256([]byte(r.Header.Get("x-session")));if _,err:=db.ExecContext(r.Context(),"DELETE FROM sessions WHERE token_hash=?",h[:]);err!=nil {failure(w,500,"internal");return};reply(w,200,map[string]bool{"ok":true})})
  mux.HandleFunc("GET /api/save",func(w http.ResponseWriter,r *http.Request){
   id,err:=auth(r);if err!=nil {failure(w,401,"unauthorized");return}
-  var rev uint64;var doc []byte;var name string
-  if db.QueryRowContext(r.Context(),"SELECT s.rev,s.doc,a.name FROM account_saves s JOIN accounts a ON a.id=s.account_id WHERE a.id=?",id).Scan(&rev,&doc,&name)!=nil {failure(w,500,"internal");return}
-  reply(w,200,map[string]any{"rev":rev,"doc":json.RawMessage(doc),"name":name,"px":1,"pending":[]any{}})
+  var name string
+  if db.QueryRowContext(r.Context(),"SELECT name FROM accounts WHERE id=?",id).Scan(&name)!=nil {failure(w,500,"internal");return}
+  rev,doc,view,err:=tradeReadSave(r.Context(),db,id)
+  if err!=nil {logTradeFailure("read save",err);failure(w,500,"internal");return}
+  reply(w,200,map[string]any{"rev":rev,"doc":doc,"name":name,"px":1,"pending":[]any{},"trade":view})
  })
  mux.HandleFunc("PUT /api/save",func(w http.ResponseWriter,r *http.Request){
   id,err:=auth(r);if err!=nil {failure(w,401,"unauthorized");return}
@@ -106,8 +110,18 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
   doc:=a.Doc
   if doc==nil&&a.Patch!=nil {if json.Unmarshal(raw,&doc)!=nil||doc==nil {failure(w,500,"internal");return};for k,v:=range a.Patch {if string(v)=="null" {delete(doc,k)} else {doc[k]=v}}}
   if doc==nil {failure(w,400,"invalid");return}
-  raw,err=json.Marshal(doc);if err!=nil||len(raw)>4<<20 {failure(w,400,"invalid");return}
+  prev,e:=parseTradeSave(raw);if e!=nil {failure(w,400,"invalid");return}
+  save,e:=decodeTradeSave(doc);if e!=nil {failure(w,400,"invalid");return}
+  if len(a.Bound)>512 {failure(w,400,"invalid");return}
+  filtered,e:=tradeReconcileSave(tx,id,prev,&save,a.Bound)
+  if e!=nil {if errors.Is(e,errTradeMissing){failure(w,400,"invalid")}else{logTradeFailure("save",e);failure(w,500,"internal")};return}
+  if filtered {raw,e=save.encode()}else{raw,e=json.Marshal(doc)}
+  if e!=nil||len(raw)>tradeMaxSave {failure(w,400,"invalid");return}
+  view,e:=loadTradeLedger(tx,id);if e!=nil{failure(w,500,"internal");return}
   if _,err=tx.Exec("UPDATE account_saves SET rev=rev+1,doc=? WHERE account_id=?",raw,id);err!=nil {failure(w,500,"internal");return}
-  if tx.Commit()!=nil {failure(w,500,"internal");return};reply(w,200,map[string]any{"rev":rev+1,"px":1})
+  if tx.Commit()!=nil {failure(w,500,"internal");return}
+  result:=map[string]any{"rev":rev+1,"px":1,"trade":tradePublic(save,view)}
+  if filtered {result["doc"]=json.RawMessage(raw)}
+  reply(w,200,result)
  })
 }

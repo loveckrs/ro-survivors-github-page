@@ -54,6 +54,7 @@ func main() {
   json.NewEncoder(w).Encode(map[string]string{"version":version})
  })
  if err:=opSchema(db);err!=nil {log.Fatal(err)}
+ if err:=tradeSchema(db);err!=nil {log.Fatal(err)}
  runs:=newRunHub(db)
  accountRoutes(mux, db)
  gameRoutes(mux, db,runs)

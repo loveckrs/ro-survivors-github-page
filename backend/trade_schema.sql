@@ -1,0 +1,28 @@
+CREATE TABLE IF NOT EXISTS trade_wallets (
+ account_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+ cards JSON NOT NULL,
+ kafra BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS trade_gear (
+ uid VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+ account_id BIGINT UNSIGNED NOT NULL,
+ piece JSON NOT NULL,
+ state TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ group_key VARCHAR(128) NULL,
+ created_at DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
+ INDEX (account_id,state),
+ FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS trade_history (
+ trade_id CHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+ account_lo BIGINT UNSIGNED NOT NULL,
+ account_hi BIGINT UNSIGNED NOT NULL,
+ trade_day DATE NOT NULL,
+ INDEX (account_lo,trade_day),
+ INDEX (account_hi,trade_day),
+ FOREIGN KEY (account_lo) REFERENCES accounts(id) ON DELETE CASCADE,
+ FOREIGN KEY (account_hi) REFERENCES accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

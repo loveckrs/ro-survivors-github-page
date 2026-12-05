@@ -1,6 +1,7 @@
 package main
 import (
  "crypto/sha256"
+ "context"
  "crypto/rand"
  "encoding/hex"
  "database/sql"
@@ -65,7 +66,23 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    for q,l:=range parties {if l==leader {enqueue(q,map[string]any{"t":"party","p":map[string]any{"leader":leader.id,"me":q.id,"members":members}})}}
   }
   endCheck:=func(l *lobbyPeer,why,name string){if ck:=checks[l];ck!=nil {delete(checks,l);for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheckEnd","why":why,"name":name})}}}
-  endTrade:=func(q *lobbyPeer,why string){if v:=trades[q];v!=nil {delete(trades,q);delete(trades,v);delete(tradeSides,q);delete(tradeSides,v);enqueue(q,map[string]any{"t":"tradeEnd","why":why});enqueue(v,map[string]any{"t":"tradeEnd","why":why})};delete(tradeInvites,q);for v,k:=range tradeInvites {if k==q {delete(tradeInvites,v);enqueue(v,map[string]any{"t":"tradeEnd","why":why})}}}
+  clearTrade:=func(q,v *lobbyPeer){delete(trades,q);delete(trades,v);delete(tradeSides,q);delete(tradeSides,v)}
+  endTrade:=func(q *lobbyPeer,why string){
+   if v:=trades[q];v!=nil {clearTrade(q,v);enqueue(q,map[string]any{"t":"tradeEnd","why":why});enqueue(v,map[string]any{"t":"tradeEnd","why":why})}
+   if sender:=tradeInvites[q];sender!=nil{delete(tradeInvites,q);enqueue(sender,map[string]any{"t":"tradeEnd","why":why})}
+   for v,k:=range tradeInvites {if k==q {delete(tradeInvites,v);enqueue(v,map[string]any{"t":"tradeEnd","why":why})}}
+  }
+  tradeBusy:=func(id uint64)bool{
+   for q:=range trades{if q.id==id{return true}}
+   for q,v:=range tradeInvites{if q.id==id||v.id==id{return true}}
+   return false
+  }
+  tradeErr:=func(q *lobbyPeer,e error){enqueue(q,map[string]any{"t":"tradeEnd","why":tradeWhy(e,q.id)})}
+  tradeChecks:=func(a,b uint64)error{ctx,cancel:=context.WithTimeout(context.Background(),3*time.Second);defer cancel();return tradeAccountChecks(ctx,db,a,b)}
+  tradeState:=func(q,v *lobbyPeer){
+   a,b:=tradeSides[q],tradeSides[v]
+   enqueue(q,map[string]any{"t":"tradeState","me":map[string]bool{"lock":a.Lock,"ok":a.OK},"them":map[string]bool{"lock":b.Lock,"ok":b.OK},"mv":float64(a.Quote.Value)/10,"tv":float64(b.Quote.Value)/10,"v":a.Pair.Version,"tid":a.Pair.Key})
+  }
   leaveParty:=func(q *lobbyPeer){l:=parties[q];if l==nil{return};endCheck(l,"gone",q.name);delete(parties,q);enqueue(q,map[string]any{"t":"party","p":nil});var next *lobbyPeer;count:=0;for v,k:=range parties {if k==l {next=v;count++}};if count<=1 {if next!=nil {delete(parties,next);enqueue(next,map[string]any{"t":"party","p":nil})};return};if l==q {for v,k:=range parties {if k==l {parties[v]=next}};l=next};partyView(l)}
   mu.Lock()
   if rooms[room]==nil{rooms[room]=map[*lobbyPeer]bool{}}
@@ -130,24 +147,70 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    case "partyReady":
     l:=parties[p];if ck:=checks[l];ck!=nil&&ck.members[p] {if m["ok"]!=true {endCheck(l,"declined",p.name)}else if time.Now().After(ck.expires){endCheck(l,"timeout","")}else{ck.ready[p]=true;ids:=[]uint64{};for q:=range ck.ready {ids=append(ids,q.id)};for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheck","trip":ck.trip,"ready":ids})};if len(ck.ready)==len(ck.members){var key [16]byte;if _,err:=rand.Read(key[:]);err!=nil {endCheck(l,"full","")}else{gk:=hex.EncodeToString(key[:]);ids:=map[uint64]bool{};for q:=range ck.members {ids[q.id]=true};if runs.create(gk,l.id,ids){ck.trip["gk"]=gk;delete(checks,l);for q:=range ck.members {enqueue(q,map[string]any{"t":"partyStart","trip":ck.trip})}}else{endCheck(l,"full","")}}}}};mu.Unlock();continue
    case "tradeReq":
-    if target==nil {enqueue(p,map[string]any{"t":"tradeEnd","why":"gone"})}else if trades[p]!=nil||trades[target]!=nil||tradeInvites[target]!=nil||tradeInvites[p]!=nil {enqueue(p,map[string]any{"t":"tradeEnd","why":"busy"})}else {tradeInvites[target]=p;enqueue(target,map[string]any{"t":"tradeAsk","id":p.id,"name":p.name});v:=target;time.AfterFunc(30*time.Second,func(){mu.Lock();defer mu.Unlock();if tradeInvites[v]==p {delete(tradeInvites,v);enqueue(p,map[string]any{"t":"tradeEnd","why":"timeout"});enqueue(v,map[string]any{"t":"tradeEnd","why":"timeout"})}})};mu.Unlock();continue
+    if want,ok:=m["id"].(float64);ok&&want==float64(p.id){tradeErr(p,tradeDenial{"same",p.id})
+    }else if target==nil{tradeErr(p,tradeDenial{"gone",0})
+    }else if tradeBusy(p.id)||tradeBusy(target.id){tradeErr(p,tradeDenial{"busy",0})
+    }else if e:=tradeChecks(p.id,target.id);e!=nil{logTradeFailure("request",e);tradeErr(p,e)
+    }else{
+     tradeInvites[target]=p;enqueue(target,map[string]any{"t":"tradeAsk","id":p.id,"name":p.name});v:=target
+     time.AfterFunc(30*time.Second,func(){mu.Lock();defer mu.Unlock();if tradeInvites[v]==p {delete(tradeInvites,v);tradeErr(p,tradeDenial{"timeout",0});tradeErr(v,tradeDenial{"timeout",0})}})
+    };mu.Unlock();continue
    case "tradeReply":
-    if v:=tradeInvites[p];v!=nil&&v==target {delete(tradeInvites,p);if m["ok"]==true&&trades[p]==nil&&trades[v]==nil {trades[p]=v;trades[v]=p;tradeSides[p]=&tradeSide{Offer:emptyTradeOffer()};tradeSides[v]=&tradeSide{Offer:emptyTradeOffer()};aff,err:=tradePairAffinity(db,p.id,v.id);if err!=nil{log.Printf("trade affinity: %v",err);endTrade(p,"unavailable")}else{for _,q:=range []*lobbyPeer{p,v}{enqueue(q,map[string]any{"t":"tradeOpen","name":trades[q].name,"aff":aff,"allow":map[string]any{"uids":[]string{},"cards":[][]int{},"kafra":0,"free":[]string{},"cardMin":map[string]int{"normal":tradeCardAffinity("normal"),"miniboss":tradeCardAffinity("miniboss"),"mvp":tradeCardAffinity("mvp")}}})}}}else{enqueue(v,map[string]any{"t":"tradeEnd","why":"declined"})}};mu.Unlock();continue
-   case "tradeChat":if v:=trades[p];v!=nil {if msg,ok:=m["text"].(string);ok&&len(msg)<=500 {for _,q:=range []*lobbyPeer{p,v}{enqueue(q,map[string]any{"t":"tradeChat","id":p.id,"name":p.name,"text":msg})}}};mu.Unlock();continue
-   case "tradeCancel":endTrade(p,"cancel");mu.Unlock();continue
+    if v:=tradeInvites[p];v!=nil&&v==target{
+     delete(tradeInvites,p)
+     if m["ok"]!=true{tradeErr(v,tradeDenial{"declined",0})
+     }else if e:=tradeChecks(p.id,v.id);e!=nil{logTradeFailure("accept",e);tradeErr(p,e);tradeErr(v,e)
+     }else{
+      key,e:=opRandomUID()
+      if e==nil{
+       _,allow,aff,e2:=tradePreview(db,p.id,v.id,[2]tradeOfferData{},true);e=e2
+       if e==nil{
+        pair:=&tradePair{Key:key}
+        for i,q:=range []*lobbyPeer{p,v}{
+         other:=[]*lobbyPeer{v,p}[i];trades[q]=other;tradeSides[q]=&tradeSide{Offer:emptyTradeOffer(),Pair:pair}
+         enqueue(q,map[string]any{"t":"tradeOpen","name":other.name,"aff":aff,"allow":allow[i],"v":pair.Version,"tid":pair.Key})
+        }
+        time.AfterFunc(5*time.Minute,func(){mu.Lock();defer mu.Unlock();if a:=tradeSides[p];a!=nil&&a.Pair==pair{endTrade(p,"timeout")}})
+       }
+      }
+      if e!=nil{logTradeFailure("open",e);tradeErr(p,e);tradeErr(v,e)}
+     }
+    };mu.Unlock();continue
+   case "tradeChat":
+    if tid,ok:=m["tid"].(string);ok&&(tradeSides[p]==nil||tradeSides[p].Pair.Key!=tid){mu.Unlock();continue}
+    if v:=trades[p];v!=nil {if msg,ok:=m["text"].(string);ok&&len(msg)<=500 {for _,q:=range []*lobbyPeer{p,v}{enqueue(q,map[string]any{"t":"tradeChat","id":p.id,"name":p.name,"text":msg})}}};mu.Unlock();continue
+   case "tradeCancel":
+    if tid,ok:=m["tid"].(string);ok&&(tradeSides[p]==nil||tradeSides[p].Pair.Key!=tid){mu.Unlock();continue}
+    endTrade(p,"cancel");mu.Unlock();continue
    case "tradeOffer","tradeLock","tradeConfirm":
-    if v:=trades[p];v!=nil {
+    if tid,ok:=m["tid"].(string);ok&&(tradeSides[p]==nil||tradeSides[p].Pair.Key!=tid){mu.Unlock();continue}
+    if v:=trades[p];v!=nil{
      a,b:=tradeSides[p],tradeSides[v]
-     if a==nil||b==nil {endTrade(p,"unavailable");mu.Unlock();continue}
+     if a==nil||b==nil||a.Pair!=b.Pair{endTrade(p,"unavailable");mu.Unlock();continue}
+     if version,ok:=m["v"].(float64);t!="tradeOffer"&&ok&&version!=float64(a.Pair.Version){tradeState(p,v);mu.Unlock();continue}
      switch t {
      case "tradeOffer":
-      if !a.Lock {o,ok:=parseTradeOffer(m["o"]);if !ok||!tradeEmpty(o){endTrade(p,"missing");mu.Unlock();continue};a.Offer=o;b.Lock=false;b.OK=false;a.OK=false;enqueue(v,map[string]any{"t":"tradeOffer","o":o,"free":[]string{}})}
-     case "tradeLock":a.Lock=true
+      if !a.Lock{
+       offer,ok:=parseTradeOffer(m["o"]);if !ok{endTrade(p,"missing");mu.Unlock();continue}
+       quotes,_,_,e:=tradePreview(db,p.id,v.id,[2]tradeOfferData{offer,b.Offer},false)
+       if e!=nil{logTradeFailure("quote",e);endTrade(p,tradeWhy(e,p.id));mu.Unlock();continue}
+       a.Offer=quotes[0].Offer;a.Quote=quotes[0];b.Quote=quotes[1]
+       a.Pair.Version++;a.Lock=false;b.Lock=false;a.OK=false;b.OK=false
+       enqueue(v,map[string]any{"t":"tradeOffer","o":a.Offer,"free":a.Quote.Free})
+      }
+     case "tradeLock":
+      if !b.Lock||tradeBalanced(a.Quote.Value,b.Quote.Value){a.Lock=true}
      case "tradeConfirm":
-      if a.Lock&&b.Lock {a.OK=true}
-      if a.OK&&b.OK {endTrade(p,"unavailable");mu.Unlock();continue}
+      if a.Lock&&b.Lock&&tradeBalanced(a.Quote.Value,b.Quote.Value){a.OK=true}
+      if a.OK&&b.OK{
+       current,e:=commitTrade(db,a.Pair.Key,p.id,v.id,[2]tradeOfferData{a.Offer,b.Offer},[2]int64{a.Quote.Value,b.Quote.Value})
+       clearTrade(p,v)
+       if e!=nil{logTradeFailure("settlement",e);tradeErr(p,e);tradeErr(v,e)
+       }else{enqueue(p,map[string]any{"t":"tradeDone","give":current[0].Offer,"get":current[1].Offer});enqueue(v,map[string]any{"t":"tradeDone","give":current[1].Offer,"get":current[0].Offer})}
+       mu.Unlock();continue
+      }
      }
-     for _,q:=range []*lobbyPeer{p,v}{own,other:=tradeSides[q],tradeSides[trades[q]];enqueue(q,map[string]any{"t":"tradeState","me":map[string]bool{"lock":own.Lock,"ok":own.OK},"them":map[string]bool{"lock":other.Lock,"ok":other.OK},"mv":0,"tv":0})}
+     tradeState(p,v);tradeState(v,p)
     };mu.Unlock();continue
    case "profile":p.profile=m["p"];mu.Unlock();continue
    case "inspect":if target!=nil&&target.profile!=nil {enqueue(p,map[string]any{"t":"profile","id":target.id,"p":target.profile,"name":target.name,"look":target.state["look"]})};mu.Unlock();continue

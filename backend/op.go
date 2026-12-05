@@ -17,6 +17,8 @@ import (
 
 type opRequest struct {
  Op string `json:"op"`
+ UIDs []string `json:"uids"`
+ Cards [][]int `json:"cards"`
  Key string `json:"key"`
  GK string `json:"gk"`
  RK json.RawMessage `json:"rk"`
@@ -87,6 +89,8 @@ func opRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub){
   dec:=json.NewDecoder(http.MaxBytesReader(w,r.Body,128<<10))
   if dec.Decode(&req)!=nil {opFail(w,"bad",400);return}
   switch req.Op {
+  case "sell":
+   out,err:=tradeSell(r.Context(),db,id,req.UIDs,req.Cards);if errors.Is(err,errTradeMissing){opFail(w,"missing",400);return};if err!=nil{logTradeFailure("merchant",err);opFail(w,"internal",500);return};reply(w,200,out)
   case "runstate":opRunState(w,r,db,id,req)
   case "tick":opTick(w,r,db,id,req)
   case "loot":opSoloLoot(w,r,db,id,req)
@@ -132,7 +136,7 @@ func opRewardItem(key string,index int) int {
 func opOneGear(key string,index int) (opGrant,error) {
  g:=emptyGrant();uid,err:=opRandomUID();if err!=nil{return g,err}
  // Equipment IDs are selected from the verified low-tier armor pool in the bundled game data.
- g.Gear=append(g.Gear,map[string]any{"uid":uid,"itemId":opRewardItem(key,index),"quality":0,"cards":[]any{}})
+ g.Gear=append(g.Gear,map[string]any{"uid":tradePrefix+uid,"itemId":opRewardItem(key,index),"quality":0,"cards":[]any{}})
  return g,nil
 }
 func opApplyGrant(tx *sql.Tx,id uint64,g opGrant)(uint64,json.RawMessage,error){
@@ -157,7 +161,7 @@ func opApplyGrant(tx *sql.Tx,id uint64,g opGrant)(uint64,json.RawMessage,error){
  if _,err=tx.Exec("UPDATE account_saves SET rev=rev+1,doc=? WHERE account_id=?",raw,id);err!=nil{return 0,nil,err}
  return rev+1,raw,nil
 }
-func opClaim(tx *sql.Tx,id uint64,key string,g opGrant)(uint64,json.RawMessage,opGrant,error){
+func opClaim(tx *sql.Tx,id uint64,key string,g opGrant,group *string)(uint64,json.RawMessage,opGrant,error){
  var previous []byte
  err:=tx.QueryRow("SELECT granted FROM op_claims WHERE account_id=? AND run_key=? FOR UPDATE",id,key).Scan(&previous)
  if err==nil{
@@ -171,6 +175,7 @@ func opClaim(tx *sql.Tx,id uint64,key string,g opGrant)(uint64,json.RawMessage,o
  b,_:=json.Marshal(g)
  if _,err=tx.Exec("INSERT INTO op_claims(account_id,run_key,granted) VALUES(?,?,?)",id,key,b);err!=nil{return 0,nil,g,err}
  rev,doc,err:=opApplyGrant(tx,id,g)
+ if err==nil {err=recordTradeGrant(tx,id,g,group)}
  return rev,doc,g,err
 }
 func opSoloLoot(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a opRequest){
@@ -186,9 +191,10 @@ func opSoloLoot(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a opR
   if a.Secs>=10 && elapsed>=10 {g,err=opOneGear(a.Key,0);if err!=nil{opFail(w,"internal",500);return}}
   if _,err=tx.Exec("UPDATE op_runs SET finished=1,progress=? WHERE account_id=? AND run_key=?",opStats(a),id,a.Key);err!=nil{opFail(w,"internal",500);return}
  }
- rev,doc,granted,err:=opClaim(tx,id,a.Key,g);if err!=nil{opFail(w,"internal",500);return}
+ rev,doc,granted,err:=opClaim(tx,id,a.Key,g,nil);if err!=nil{opFail(w,"internal",500);return}
  if err=tx.Commit();err!=nil{opFail(w,"internal",500);return}
- reply(w,200,map[string]any{"rev":rev,"doc":json.RawMessage(doc),"granted":granted})
+ view:=tradeViewAfterGrant(r.Context(),db,id,rev)
+ reply(w,200,map[string]any{"rev":rev,"doc":json.RawMessage(doc),"granted":granted,"trade":view})
 }
 func opGroupLoot(w http.ResponseWriter,r *http.Request,db *sql.DB,runs *runHub,id uint64,a opRequest){
  if !opValidStats(a){opFail(w,"bad",400);return}
@@ -327,8 +333,9 @@ func opGroupClaim(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,gk 
   var piece opGrant;piece,err=opOneGear(gk,0);if err!=nil{opFail(w,"internal",500);return}
   g.Gear=append(g.Gear,piece.Gear...)
  }}
- rev,doc,grant,err:=opClaim(tx,id,runKey,g);if err!=nil{opFail(w,"internal",500);return}
+ rev,doc,grant,err:=opClaim(tx,id,runKey,g,&gk);if err!=nil{opFail(w,"internal",500);return}
  if _,err=tx.Exec("UPDATE op_group_members SET claimed=1 WHERE group_key=? AND account_id=?",gk,id);err!=nil{opFail(w,"internal",500);return}
  if err=tx.Commit();err!=nil{opFail(w,"internal",500);return}
- reply(w,200,map[string]any{"rev":rev,"doc":json.RawMessage(doc),"granted":grant,"view":map[string]any{"result":rolls}})
+ view:=tradeViewAfterGrant(r.Context(),db,id,rev)
+ reply(w,200,map[string]any{"rev":rev,"doc":json.RawMessage(doc),"granted":grant,"trade":view,"view":map[string]any{"result":rolls}})
 }

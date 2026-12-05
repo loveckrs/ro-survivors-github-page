@@ -63,3 +63,15 @@ RO Survivors 是一款受《Ragnarok Online》啟發的生存動作遊戲。選�
 - **部署成功但網站暫時顯示 404**。等幾分鐘後，從 **Settings → Pages → Visit site** 再開一次。
 
 [Fork 說明](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/fork-a-repo)
+
+## 本地部署：廣場交易
+
+在 `本地部署V1.0` 開啟兩個滿三天的帳號，到同一個廣場頻道，點對方角色並選「交易」。雙方放入物品、按 OK 鎖定，再各自按下確認。成交後原版前端會重新讀取雙方存檔。每日上限為每個帳號五筆成交，以 UTC 日期計算；取消和失敗不計次。
+
+交易視窗使用原版 WebSocket 指令和資料形狀。價格依原版商人收購價 ×1.7 計算，裝備另外計入鑲卡價值；每點卡普拉點數價值 1。較低方必須達較高方的 90%。親密度只免除對應物品的計價，不限制物品是否能放入。礦石不能交易。
+
+首次啟動會新增三張交易表。若 `ro_game` 沒有建表權限，請用 MariaDB 管理員在 `ro_survivors` 資料庫執行 `backend/trade_schema.sql`，再啟動後端。
+
+只有後端確認來源的裝備、卡片與卡普拉點數可以交易。既有或匯入的存檔維持原有物品及點數，但不追認成可交易。當前本地副本掉落仍使用現有的基礎裝備獎勵，不新增自訂卡片掉率；未來由後端結算發放的卡片會自動進入可交易清單。已驗證物品可用原本的商人介面賣出，取得可交易點數。交易取得的裝備和卡片不能再次交易。
+
+後端單元測試：在 `backend` 執行 `go test ./...`。MariaDB 整合測試請另外準備一個測試資料庫，載入 `schema.sql`、`friend_schema.sql`、`friend_affinity_schema.sql` 和 `character_names.sql`，再用 `RO_TRADE_TEST_DSN` 指向該測試資料庫後執行測試。不要用正式存檔資料庫跑測試。
