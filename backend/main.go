@@ -53,9 +53,12 @@ func main() {
   w.Header().Set("Cache-Control","no-store")
   json.NewEncoder(w).Encode(map[string]string{"version":version})
  })
+ if err:=opSchema(db);err!=nil {log.Fatal(err)}
+ runs:=newRunHub(db)
  accountRoutes(mux, db)
- gameRoutes(mux, db)
- multiplayerRoutes(mux,db)
+ gameRoutes(mux, db,runs)
+ opRoutes(mux,db,runs)
+ multiplayerRoutes(mux,db,runs)
  mux.HandleFunc("/api/health",func(w http.ResponseWriter,r *http.Request){
   ctx,cancel := context.WithTimeout(r.Context(),2*time.Second)
   defer cancel()
