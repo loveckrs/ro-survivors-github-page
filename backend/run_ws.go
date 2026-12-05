@@ -12,6 +12,12 @@ type runPeer struct {id uint64; name string; look json.RawMessage; c *websocket.
 type runRoom struct {host uint64; allowed map[uint64]bool; peers map[uint64]*runPeer; expires time.Time}
 type runHub struct {mu sync.Mutex; db *sql.DB; rooms map[string]*runRoom}
 func newRunHub(db *sql.DB)*runHub{return &runHub{db:db,rooms:map[string]*runRoom{}}}
+func(h *runHub)members(key string)map[uint64]bool{
+ h.mu.Lock();defer h.mu.Unlock()
+ result:=map[uint64]bool{}
+ if room:=h.rooms[key];room!=nil {for id,allowed:=range room.allowed {if allowed {result[id]=true}}}
+ return result
+}
 func(h *runHub)create(key string,host uint64,ids map[uint64]bool)bool{
  h.mu.Lock();defer h.mu.Unlock()
  for k,r:=range h.rooms {if len(r.peers)==0&&time.Now().After(r.expires){delete(h.rooms,k)}}
