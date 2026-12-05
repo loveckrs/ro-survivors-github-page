@@ -39,7 +39,9 @@ func TestLocalAdminBoundary(t *testing.T) {
 		method, path, remote, host, origin, key string
 		status                                  int
 	}{
-		{"GET", "/", local, host, "", "", 200},
+		{"GET", "/", local, host, "", "", 404},
+		{"GET", "/admin.js", local, host, "", secret, 404},
+		{"GET", "/admin.css", local, host, "", secret, 404},
 		{"GET", "/", "192.0.2.20:9110", host, "", "", 404},
 		{"GET", "/", local, "not-local.test:8081", "", "", 404},
 		{"GET", "/console/status", local, host, "", "", 401},
@@ -258,5 +260,30 @@ func TestMariaDBReportFromGameSocket(t *testing.T) {
 	var n int
 	if err := db.QueryRow("SELECT COUNT(*) FROM player_reports WHERE reporter_id=? AND target_id=? AND reason=?", reporter, target, "遊戲內檢舉").Scan(&n); err != nil || n != 1 {
 		t.Fatal(n, err)
+	}
+}
+
+func TestAdminDesktopServerHasNoWebUI(t *testing.T) {
+	t.Setenv("RO_ADMIN_NO_OPEN", "1")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s, err := adminServer(nil, "", "", ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if !strings.HasPrefix(s.Addr, "127.0.0.1:") {
+		t.Fatalf("admin API not loopback: %q", s.Addr)
+	}
+	client := &http.Client{Timeout: 3 * time.Second}
+	for path, status := range map[string]int{"/": 404, "/admin.js": 404, "/console/status": 401} {
+		resp, err := client.Get("http://" + s.Addr + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != status {
+			t.Errorf("%s: got %d want %d", path, resp.StatusCode, status)
+		}
 	}
 }

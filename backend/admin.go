@@ -5,29 +5,16 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"database/sql"
-	_ "embed"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"log"
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
-	"runtime"
 	"strconv"
 	"strings"
 	"time"
 )
-
-//go:embed admin.html
-var adminHTML []byte
-
-//go:embed admin.js
-var adminJS []byte
-
-//go:embed admin.css
-var adminCSS []byte
 
 type localAdmin struct {
 	db            *sql.DB
@@ -57,44 +44,29 @@ func adminServer(db *sql.DB, root, version string, lifetime context.Context) (*h
 		return nil, err
 	}
 	// No administrative route is registered on the public game listener.
-	ln, err := net.Listen("tcp4", "127.0.0.1:8081")
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
 	}
 	host := ln.Addr().String()
 	origin := "http://" + host
 	a := &localAdmin{db: db, version: version, root: root, ctx: lifetime, started: started, viewers: make(chan struct{}, 2)}
-	s := &http.Server{Handler: a.handler(host, secret), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 12 * time.Second, IdleTimeout: 30 * time.Second}
+	s := &http.Server{Addr: host, Handler: a.handler(host, secret), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 12 * time.Second, IdleTimeout: 30 * time.Second}
 	go func() {
 		if e := s.Serve(ln); e != nil && !errors.Is(e, http.ErrServerClosed) {
 			log.Printf("本機管理台: %v", e)
 		}
 	}()
-	// A startup-only key, not written to disk, query string, or child process arguments.
-	fmt.Printf("\n本機管理台：%s\n本次登入金鑰：%s\n\n", origin, secret)
-	if runtime.GOOS == "windows" && os.Getenv("RO_ADMIN_NO_OPEN") != "1" {
-		go func() {
-			ctx, cancel := context.WithTimeout(lifetime, 8*time.Second)
-			defer cancel()
-			if e := exec.CommandContext(ctx, "rundll32.exe", "url.dll,FileProtocolHandler", origin).Run(); e != nil {
-				log.Printf("請手動開啟管理台 %s", origin)
-			}
-		}()
+	// The desktop process receives its startup-only key via stdin. It is not
+	// shown to the operator or persisted in a file, URL, or process arguments.
+	if os.Getenv("RO_ADMIN_NO_OPEN") != "1" {
+		go launchAdminDesktop(lifetime, origin, secret)
 	}
 	return s, nil
 }
 
 func (a *localAdmin) handler(host, secret string) http.Handler {
 	mux := http.NewServeMux()
-	asset := func(mime string, b []byte) http.HandlerFunc {
-		return func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", mime)
-			_, _ = w.Write(b)
-		}
-	}
-	mux.HandleFunc("GET /{$}", asset("text/html; charset=utf-8", adminHTML))
-	mux.HandleFunc("GET /admin.css", asset("text/css; charset=utf-8", adminCSS))
-	mux.HandleFunc("GET /admin.js", asset("text/javascript; charset=utf-8", adminJS))
 	mux.HandleFunc("GET /console/status", a.status)
 	mux.HandleFunc("GET /console/reports", a.reports)
 	mux.HandleFunc("GET /console/tower", a.tower)
@@ -106,7 +78,7 @@ func (a *localAdmin) handler(host, secret string) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 		if !localRequest(r, host) {
 			http.NotFound(w, r)
 			return
