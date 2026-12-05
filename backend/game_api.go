@@ -135,6 +135,12 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
     } else if a.Inc {response["inc"]=0}
    }
   }
+  if runs.durableEnabled&&a.Party!="" {
+   if err:=partyBindDurable(r.Context(),db,id,a.Party,a.Key,a.Char,a.Stage);err!=nil {
+    if errors.Is(err,errTradeMissing)||errors.Is(err,sql.ErrNoRows){failure(w,409,"closed");return}
+    log.Printf("party durable registration: %v",err);failure(w,500,"internal");return
+   }
+  }
   reply(w,200,response)
  })
 }

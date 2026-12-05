@@ -70,7 +70,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   c.SetReadLimit(16384);c.SetReadDeadline(time.Now().Add(10*time.Second))
   var hello struct {
    T string `json:"t"`;Token string `json:"token"`;Name string `json:"name"`;Look json.RawMessage `json:"look"`
-   X float64 `json:"x"`;Y float64 `json:"y"`;F float64 `json:"f"`;Key string `json:"key"`;ChatLang []string `json:"chl"`;Run bool `json:"run"`
+   X float64 `json:"x"`;Y float64 `json:"y"`;F float64 `json:"f"`;Key string `json:"key"`;ChatLang []string `json:"chl"`;Run bool `json:"run"`;Char string `json:"char"`
   }
   if c.ReadJSON(&hello)!=nil||hello.T!="hello"||hello.Token==""||hello.Run{return}
   h:=sha256.Sum256([]byte(hello.Token))
@@ -86,6 +86,10 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   if db.QueryRowContext(r.Context(),"SELECT name FROM character_names WHERE owner_key=CONCAT('a:',?) AND name=?",p.id,hello.Name).Scan(&character)==nil {p.name=character}
   if hello.X < -100000 || hello.X > 100000 || hello.Y < -100000 || hello.Y > 100000 || hello.F < -100000 || hello.F > 100000 {return}
   p.state=map[string]any{"id":p.id,"name":p.name,"x":hello.X,"y":hello.Y,"f":hello.F,"look":hello.Look}
+  var saved durableParty
+  if runs.durableEnabled&&validOpKey(hello.Char){
+   if group:=findDurableRoom(r.Context(),db,p.id,hello.Char);group!=""{saved,_=runs.restoreDurableParty(r.Context(),group,p.id)}
+  }
   enqueue:=lobbySend
   friendView:=func(q *lobbyPeer){
    list:=[]any{};asks:=[]string{}
@@ -201,11 +205,24 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    endTrade(old,"gone")
    if old.room.world==world&&strings.EqualFold(old.name,p.name){replacePartyPeer(old,p)}else{leaveParty(old)}
    exitChannel(old);old.conn.Close()
-  }else if former:=detached[p.id];former!=nil&&p.key!=""&&p.key==former.key&&former.room.world==world&&strings.EqualFold(former.name,p.name)&&runs.presence(former.runGroup).keep {
+  }else if former:=detached[p.id];former!=nil&&p.key!=""&&(p.key==former.key||saved.Key!=""&&saved.Key==former.runGroup)&&former.room.world==world&&strings.EqualFold(former.name,p.name)&&runs.presence(former.runGroup).keep {
    replacePartyPeer(former,p)
   }
   active[p.id]=p
   enterChannel(p,lobbyRoom{world,ch})
+  if saved.Key!=""&&p.key!=""&&parties[p]==nil {
+   mapped:=map[uint64]*lobbyPeer{};safe:=true
+   for _,m:=range saved.Members{
+    if m.ID==p.id&&m.World!=world{safe=false;break}
+    q:=active[m.ID];if q==nil{q=detached[m.ID]}
+    if q!=nil&&q!=p&&(q.runGroup!=saved.Key&&(q.runGroup!=""||parties[q]!=nil)||!strings.EqualFold(q.name,m.Name)){safe=false;break}
+    if q==nil {q=&lobbyPeer{id:m.ID,name:m.Name,room:lobbyRoom{m.World,m.Channel},lobbyClosed:true,state:map[string]any{"look":m.Look}};_ = json.Unmarshal(m.Profile,&q.profile)}
+    mapped[m.ID]=q
+   }
+   if leader:=mapped[saved.Leader];safe&&leader!=nil&&mapped[p.id]==p {
+    for _,q:=range mapped{parties[q]=leader;q.runGroup=saved.Key;if active[q.id]!=q&&detached[q.id]!=q{detached[q.id]=q;scheduleDetached(q)}}
+   }
+  }
   partyView(parties[p])
   if _,err:=db.Exec("UPDATE friends SET user_name=IF(user_id=?, ?, user_name), friend_name=IF(friend_id=?, ?, friend_name) WHERE user_id=? OR friend_id=?",p.id,p.name,p.id,p.name,p.id,p.id);err!=nil{log.Printf("friend name update: %v",err)}
   refreshFriends()
@@ -393,7 +410,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
      }
     };mu.Unlock();continue
    case "partyReady":
-    l:=parties[p];if ck:=checks[l];ck!=nil&&ck.members[p] {if m["ok"]!=true {endCheck(l,"declined",p.name)}else if time.Now().After(ck.expires){endCheck(l,"timeout","")}else{ck.ready[p]=true;ids:=[]uint64{};for q:=range ck.ready {ids=append(ids,q.id)};for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheck","trip":ck.trip,"ready":ids})};if len(ck.ready)==len(ck.members){var key [16]byte;if _,err:=rand.Read(key[:]);err!=nil {endCheck(l,"full","")}else{gk:=hex.EncodeToString(key[:]);ids:=map[uint64]bool{};for q:=range ck.members {ids[q.id]=true};if runs.create(gk,l.id,ids,ck.trip){trip:=map[string]any{};for k,v:=range ck.trip{trip[k]=v};trip["gk"]=gk;delete(checks,l);for q:=range ck.members {q.runGroup=gk;enqueue(q,map[string]any{"t":"partyStart","trip":trip})}}else{endCheck(l,"full","")}}}}};mu.Unlock();continue
+    l:=parties[p];if ck:=checks[l];ck!=nil&&ck.members[p] {if m["ok"]!=true {endCheck(l,"declined",p.name)}else if time.Now().After(ck.expires){endCheck(l,"timeout","")}else{ck.ready[p]=true;ids:=[]uint64{};for q:=range ck.ready {ids=append(ids,q.id)};for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheck","trip":ck.trip,"ready":ids})};if len(ck.ready)==len(ck.members){var key [16]byte;if _,err:=rand.Read(key[:]);err!=nil {endCheck(l,"full","")}else{gk:=hex.EncodeToString(key[:]);ids:=map[uint64]bool{};for q:=range ck.members {ids[q.id]=true};if startLobbyParty(r.Context(),runs,gk,l.id,ids,ck.trip,ck.members){trip:=map[string]any{};for k,v:=range ck.trip{trip[k]=v};trip["gk"]=gk;delete(checks,l);for q:=range ck.members {q.runGroup=gk;enqueue(q,map[string]any{"t":"partyStart","trip":trip})}}else{endCheck(l,"full","")}}}}};mu.Unlock();continue
    case "tradeReq":
     if want,ok:=m["id"].(float64);ok&&want==float64(p.id){tradeErr(p,tradeDenial{"same",p.id})
     }else if target==nil{tradeErr(p,tradeDenial{"gone",0})

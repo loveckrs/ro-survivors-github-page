@@ -134,11 +134,12 @@ func arenaFixtureFrontend(t *testing.T, original string) string {
 			t.Fatal(e)
 		}
 		source := string(b)
-		anchor := "    game.replayMoves=roArenaMoveReader(trace.moves);"
+		// Match Arena initialization, not the move reader shared with normal proof.
+		anchor := "    if(!game?.roArena)throw Error(\"arena initialization\");\n    await game.world3d.whenReady();Es.ticker.stop();\n"
 		if strings.Count(source, anchor) != 1 {
 			t.Fatal("Arena replay driver anchor not found")
 		}
-		source = strings.Replace(source, anchor, `    if(spec.testCapture){
+		source = strings.Replace(source, anchor, anchor+`    if(spec.testCapture){
       const actions=[], groupWire=[];
       roArenaRecordMoves(game,game.roArena.moves);
       const bossIDs=new Set(pt[roArenaID].bosses.map(e=>e.id)), knownIDs=new Set;
@@ -189,7 +190,7 @@ func arenaFixtureFrontend(t *testing.T, original string) string {
       await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(out),credentials:"omit"});
       return;
     }
-`+anchor, 1)
+`, 1)
 		if e = os.WriteFile(dest, []byte(source), 0600); e != nil {
 			t.Fatal(e)
 		}

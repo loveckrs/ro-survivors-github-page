@@ -19,6 +19,11 @@ import (
 func main() {
  password, ok := os.LookupEnv("RO_DB_PASSWORD")
  if !ok { log.Fatal("RO_DB_PASSWORD is required") }
+ onlinePilot := os.Getenv("RO_ONLINE_PILOT") == "1"
+ listenAddr, database := ":8080", "ro_survivors"
+ if onlinePilot {
+  listenAddr, database = "127.0.0.1:8081", "ro_survivors_online_test"
+ }
  root, err := filepath.Abs("../ro-survivors-frontend-2026-12-02")
  if err != nil { log.Fatal(err) }
  if _, err = os.Stat(filepath.Join(root,"index.html")); err != nil { log.Fatal(err) }
@@ -27,7 +32,7 @@ func main() {
  cfg.Passwd = password
  cfg.Net = "tcp"
  cfg.Addr = "127.0.0.1:3306"
- cfg.DBName = "ro_survivors"
+ cfg.DBName = database
  cfg.ParseTime = true
  cfg.Timeout = 5*time.Second
  cfg.ReadTimeout = 10*time.Second
@@ -42,7 +47,7 @@ func main() {
  err = db.PingContext(ctx)
  cancel()
  if err != nil { log.Fatal("MariaDB connection failed: ",err) }
- log.Println("MariaDB connected: ro_survivors")
+ log.Printf("MariaDB connected: %s",database)
  version := "本地版本"
  ctxVersion, cancelVersion := context.WithTimeout(context.Background(),3*time.Second)
  if b,e := exec.CommandContext(ctxVersion,"git","log","-1","--format=%cs · %h").Output(); e==nil { version="v"+strings.ReplaceAll(strings.TrimSpace(string(b)),"-",".") }
@@ -64,6 +69,18 @@ func main() {
  if err:=adminModerationSchema(db);err!=nil {log.Printf("管理處置暫停；請由 MariaDB 管理員執行 backend/admin_moderation_schema.sql: %v",err)}
  mux.HandleFunc("GET /status.json",publicNotice(db))
  runs:=newRunHub(db)
+ // The browser's resume snapshot is not authoritative combat evidence.
+ // Keep the recovery pilot off on public servers until party verification is ready.
+ if onlinePilot {
+  // Isolated trial: do not expose the incomplete replay path on the live listener.
+  normalProofRoutes(mux,db)
+  if err:=partyDurableSchema(db);err!=nil {
+   log.Printf("組隊續戰測試未啟用；請由 MariaDB 管理員執行 backend/party_durable_schema.sql: %v",err)
+  } else {
+   partyDurableRoutes(mux,db,runs)
+   log.Printf("組隊資料庫續戰測試已啟用；請勿用於正式發獎")
+  }
+ }
  accountRoutes(mux, db)
  gameRoutes(mux, db,runs)
  endlessRoutes(mux,db)
@@ -84,19 +101,25 @@ func main() {
   json.NewEncoder(w).Encode(map[string]string{"error":"not_implemented"})
  })
  mux.Handle("/",http.FileServer(http.Dir(root)))
- server := &http.Server{Addr:":8080",Handler:publicGameGate(db,mux),ReadHeaderTimeout:5*time.Second,ReadTimeout:30*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
+ server := &http.Server{Addr:listenAddr,Handler:publicGameGate(db,mux),ReadHeaderTimeout:5*time.Second,ReadTimeout:30*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
  stop,release := signal.NotifyContext(context.Background(),os.Interrupt)
  defer release()
  if err:=adminReportsSchema(db);err!=nil {log.Printf("玩家檢舉暫停；請由 MariaDB 管理員執行 backend/admin_schema.sql: %v",err)}
  var admin *http.Server
- if os.Getenv("RO_ADMIN_DISABLED")!="1" {
+ if !onlinePilot && os.Getenv("RO_ADMIN_DISABLED")!="1" {
   admin,err=adminServer(db,root,version,stop)
   if err!=nil {log.Printf("遊戲仍會啟動，但本機管理台未啟動: %v",err)} else {defer admin.Close()}
  }
  go maintainAdminReplayRetention(stop,db)
+ if runs.durableEnabled {go maintainDurablePartyRetention(stop,db)}
  startTowerRanking(stop,db,root)
  startArenaRanking(stop,db,root)
+ if onlinePilot {startNormalProof(stop,db,root)}
  go func(){ <-stop.Done(); ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second); defer cancel(); if admin!=nil {_=admin.Shutdown(ctx)}; _=server.Shutdown(ctx) }()
- log.Println("HTTP listening on 0.0.0.0:8080")
+ if onlinePilot {
+  log.Printf("測試用 HTTP listening on %s",server.Addr)
+ } else {
+  log.Println("HTTP listening on 0.0.0.0:8080")
+ }
  if err:=server.ListenAndServe(); err!=nil && err!=http.ErrServerClosed { log.Fatal(err) }
 }

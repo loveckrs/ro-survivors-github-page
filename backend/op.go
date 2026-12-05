@@ -58,6 +58,7 @@ type opGrant struct {
  Gear []map[string]any `json:"gear"`
  Cards []int `json:"cards"`
  Eggs []int `json:"eggs"`
+ normalProgress *normalProgressClaim
  Materials map[int]int64 `json:"materials,omitempty"`
  Balls []int `json:"balls,omitempty"`
  Jewels map[string]int64 `json:"jewels,omitempty"`
@@ -190,6 +191,7 @@ func opApplyGrant(tx *sql.Tx,id uint64,g opGrant)(uint64,json.RawMessage,error){
  b,err:=json.Marshal(stash);if err!=nil{return 0,nil,err}
  doc["account.v1"],err=json.Marshal(string(b));if err!=nil{return 0,nil,err}
  if err:=rewardApplyEggs(doc,g.Eggs,time.Now());err!=nil{return 0,nil,err}
+ if g.normalProgress!=nil {if err:=g.normalProgress.apply(doc);err!=nil{return 0,nil,err}}
  raw,err=json.Marshal(doc);if err!=nil||len(raw)>4<<20{return 0,nil,fmt.Errorf("save too large")}
  if _,err=tx.Exec("UPDATE account_saves SET rev=rev+1,doc=? WHERE account_id=?",raw,id);err!=nil{return 0,nil,err}
  return rev+1,raw,nil
@@ -244,10 +246,15 @@ func opSoloLoot(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a opR
  if group.Valid||stage==arenaStage {opFail(w,"bad",400);return}
  g:=emptyGrant()
  if !done {
+  var normalProgress *normalProgressClaim
+  a,normalProgress,err=normalVerifiedSettlement(tx,id,a)
+  if errors.Is(err,normalReplayBusy){opFail(w,"verificationBusy",429);return}
+  if err!=nil{opFail(w,"internal",500);return}
   var seeded bool
   g,seeded,err=soloMaybeGrant(tx,id,stage,elapsed,a)
   if errors.Is(err,errTradeMissing){opFail(w,"bad",400);return}
   if err!=nil{opFail(w,"internal",500);return}
+  g.normalProgress=normalProgress
   // Preserve settlement for pre-upgrade sessions and unsupported modes.
   if !seeded&&a.Secs>=10&&elapsed>=10 {g,err=opOneGear(a.Key,0);if err!=nil{opFail(w,"internal",500);return};g.Bound=true}
   if _,err=tx.Exec("UPDATE op_runs SET finished=1,progress=? WHERE account_id=? AND run_key=?",opStats(a),id,a.Key);err!=nil{opFail(w,"internal",500);return}
