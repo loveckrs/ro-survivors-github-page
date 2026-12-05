@@ -262,8 +262,9 @@ func (g *groupDropWitness) finish(db *sql.DB, plan groupDropPlan, group string, 
 }
 
 type groupDropItem struct {
-	Drop opDrop         `json:"drop"`
-	Gear map[string]any `json:"gear,omitempty"`
+	Drop        opDrop         `json:"drop"`
+	Gear        map[string]any `json:"gear,omitempty"`
+	EggEligible []int          `json:"eggEligible,omitempty"`
 }
 
 func legacyGroupDropItems(drops []opDrop) []groupDropItem {
@@ -358,6 +359,14 @@ func groupVerifyReportedDrops(tx *sql.Tx, key string) ([]groupDropItem, error) {
 	}
 	cfg.Party = true
 	cfg.EggObservations = proof.EggCounts
+	eggEligible, err := groupRewardEggEligible(tx, key)
+	if err != nil {
+		return nil, err
+	}
+	cfg.SkipEgg = make(map[string]bool, len(rewardRules.Eggs))
+	for species := range rewardRules.Eggs {
+		cfg.SkipEgg[species] = len(eggEligible[species]) == 0
+	}
 	cfg.Job, err = rewardRunJob(tx, uint64(host.Int64), keyInRun)
 	if err != nil {
 		return nil, err
@@ -380,7 +389,7 @@ func groupVerifyReportedDrops(tx *sql.Tx, key string) ([]groupDropItem, error) {
 		items = append(items, groupDropItem{Drop: opDrop{"card", card, 0, true}})
 	}
 	for _, egg := range grant.Eggs {
-		items = append(items, groupDropItem{Drop: opDrop{"egg", egg, 0, true}})
+		items = append(items, groupDropItem{Drop: opDrop{"egg", egg, 0, true}, EggEligible: eggEligible[rewardPetForEgg[egg]]})
 	}
 	return items, nil
 }

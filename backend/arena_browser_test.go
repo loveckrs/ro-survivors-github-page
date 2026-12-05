@@ -41,7 +41,7 @@ func TestArenaBrowserReplay(t *testing.T) {
 		ticks = 30000
 		char = json.RawMessage(`{"id":"arenafixture","name":"Arena Fixture","job":"archer","promotion":"hunter","level":99,"jobLevel":50,"mvpsDefeated":[],"look":{"job":"archer","gender":"m","hair":1,"hairColor":0,"cloth":0},"stats":{"str":12000000,"agi":10000,"vit":10000000,"int":10000000,"dex":20000000,"luk":1000000},"talents":{},"inventory":[{"uid":"fixtureweapon","itemId":1701,"cards":[],"quality":0}],"equipped":{"weapon":"fixtureweapon"},"cards":{}}`)
 	}
-	fixture := fixtureSpec{arenaEnvelope: arenaEnvelope{Seed: 31, Char: char, Bank: 0, Replay: &arenaReplay{Ticks: ticks}}, Capture: true, ChaseBosses: full}
+	fixture := fixtureSpec{arenaEnvelope: arenaEnvelope{Seed: 31, Char: char, Bank: 0, Replay: arenaLongTestReplay(ticks)}, Capture: true, ChaseBosses: full}
 	temp := arenaFixtureFrontend(t, original)
 	recorder := localReplayBrowser[fixtureSpec, fixtureOut](browser, temp, "/_arena_replay/", "arenaVerifier")
 	ctx, cancel := context.WithTimeout(context.Background(), 7*time.Minute)
@@ -134,12 +134,13 @@ func arenaFixtureFrontend(t *testing.T, original string) string {
 			t.Fatal(e)
 		}
 		source := string(b)
-		anchor := "    game.replayMoves=q1(trace.moves);"
+		anchor := "    game.replayMoves=roArenaMoveReader(trace.moves);"
 		if strings.Count(source, anchor) != 1 {
 			t.Fatal("Arena replay driver anchor not found")
 		}
 		source = strings.Replace(source, anchor, `    if(spec.testCapture){
       const actions=[], groupWire=[];
+      roArenaRecordMoves(game,game.roArena.moves);
       const bossIDs=new Set(pt[roArenaID].bosses.map(e=>e.id)), knownIDs=new Set;
       const hostWire={game,me:1,nextNid:1,resyncAt:0,prevPos:new Map,known:new Map,
         knownPk:new Set,dropPk:new Set,link:{send(packet){
@@ -183,7 +184,7 @@ func arenaFixtureFrontend(t *testing.T, original string) string {
         if(n%300===0)await new Promise(resolve=>setTimeout(resolve,0));
       }
       if(spec.testChaseBosses)emit();
-      const p={ticks:game.ticks,moves:roArenaMoves(game.moves),checks:game.checks,actions};
+      const p={ticks:game.ticks,moves:game.roArena.moves,checks:game.checks,actions};
       const out={ticks:game.ticks,checks:game.checks,won:game.roArena.won,kills:Object.fromEntries(game.killsBy),recorded:p,groupWire};
       await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(out),credentials:"omit"});
       return;

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"slices"
@@ -18,7 +19,6 @@ var arenaDDL string
 
 const arenaStage = "mvp_arena"
 const arenaPrizeCard = 94147
-const arenaMaxTicks = 216000
 const arenaMaxReplayBytes = 6 << 20
 
 // Bundled 7e733d390 builds this list as unique stage bosses and rare
@@ -89,8 +89,18 @@ type arenaReply struct {
 
 func arenaGot(v int) arenaReply { return arenaReply{Got: &v} }
 
+// Require ordinary real-time play without tying eligibility to a session age.
+func arenaElapsedValid(ticks int, elapsedMS int64) bool {
+	steps := int64(ticks)
+	if steps < 0 || steps/60 > (1<<63-1)/1000-1 {
+		return false
+	}
+	runMS := steps/60*1000 + steps%60*1000/60
+	return runMS-10000 <= elapsedMS
+}
+
 func arenaReplayValid(r *arenaReplay, elapsedMS int64) bool {
-	if r == nil || r.Ticks < 60*60 || r.Ticks > arenaMaxTicks || int64(r.Ticks) > ((elapsedMS+10000)*60)/1000 || len(r.Checks) != r.Ticks/30 || len(r.Actions) > 8000 || len(r.Moves)%3 != 0 {
+	if r == nil || r.Ticks < 60*60 || !arenaElapsedValid(r.Ticks, elapsedMS) || len(r.Checks) != r.Ticks/30 || len(r.Moves)%3 != 0 {
 		return false
 	}
 	for _, h := range r.Checks {
@@ -235,10 +245,8 @@ func arenaStart(ctx context.Context, db *sql.DB, id uint64, a arenaRequest) (are
 	if !errors.Is(e, sql.ErrNoRows) {
 		return out, e
 	}
-	// Failed or abandoned gameplay does not impose an Arena attempt limit.
-	if _, e = tx.ExecContext(ctx, "DELETE FROM arena_runs WHERE account_id=? AND state='open' AND created_at<UTC_TIMESTAMP()-INTERVAL 1 DAY", id); e != nil {
-		return out, e
-	}
+	// An older run may still be in progress. Never delete its proof snapshot
+	// based only on wall-clock age.
 	seed, e := newTowerSeed()
 	if e != nil {
 		return out, e
@@ -278,6 +286,7 @@ func arenaPrize(ctx context.Context, db *sql.DB, id uint64, a arenaRequest) (are
 	}
 	defer tx.Rollback()
 	var state, prizeRun string
+	var hasStoredProof bool
 	var elapsed int64
 	// Always take the owner row before arena run/prize rows. Different
 	// completed runs for the same account cannot pay concurrently.
@@ -296,7 +305,7 @@ func arenaPrize(ctx context.Context, db *sql.DB, id uint64, a arenaRequest) (are
 	if !errors.Is(e, sql.ErrNoRows) {
 		return arenaReply{}, e
 	}
-	e = tx.QueryRowContext(ctx, "SELECT state,TIMESTAMPDIFF(MICROSECOND,created_at,UTC_TIMESTAMP(3)) DIV 1000 FROM arena_runs WHERE account_id=? AND run_key=? FOR UPDATE", id, a.Key).Scan(&state, &elapsed)
+	e = tx.QueryRowContext(ctx, "SELECT state,TIMESTAMPDIFF(MICROSECOND,created_at,UTC_TIMESTAMP(3)) DIV 1000,replay IS NOT NULL FROM arena_runs WHERE account_id=? AND run_key=? FOR UPDATE", id, a.Key).Scan(&state, &elapsed, &hasStoredProof)
 	if errors.Is(e, sql.ErrNoRows) {
 		return arenaReply{}, endlessRule("verificationUnavailable")
 	}
@@ -309,6 +318,9 @@ func arenaPrize(ctx context.Context, db *sql.DB, id uint64, a arenaRequest) (are
 	case "rejected":
 		return arenaReply{}, endlessRule("replayMismatch")
 	case "failed":
+		if hasStoredProof {
+			return arenaReply{}, endlessRule("verificationFailedSaved")
+		}
 		return arenaReply{}, endlessRule("verificationUnavailable")
 	case "verified": // An already awarded account with an independent winning run.
 		return arenaGot(0), tx.Commit()
@@ -317,7 +329,7 @@ func arenaPrize(ctx context.Context, db *sql.DB, id uint64, a arenaRequest) (are
 			return arenaReply{}, endlessRule("bad")
 		}
 		var w, q int // queue limits are per account, separate from one-time prize.
-		if e = tx.QueryRowContext(ctx, "SELECT COUNT(*),COALESCE(SUM(state IN ('queued','working')),0) FROM arena_runs WHERE account_id=? AND state<>'open' AND created_at>=UTC_TIMESTAMP()-INTERVAL 1 DAY", id).Scan(&w, &q); e != nil {
+		if e = tx.QueryRowContext(ctx, "SELECT COUNT(*),COALESCE(SUM(state IN ('queued','working')),0) FROM arena_runs WHERE account_id=? AND state<>'open' AND (state IN ('queued','working') OR available_at>=UTC_TIMESTAMP()-INTERVAL 1 DAY)", id).Scan(&w, &q); e != nil {
 			return arenaReply{}, e
 		}
 		if q >= 2 || w >= 64 {
@@ -328,7 +340,7 @@ func arenaPrize(ctx context.Context, db *sql.DB, id uint64, a arenaRequest) (are
 			return arenaReply{}, e
 		}
 		if len(encoded) > arenaMaxReplayBytes {
-			return arenaReply{}, endlessRule("bad")
+			return arenaReply{}, endlessRule("replayTooLarge")
 		}
 		if _, e = tx.ExecContext(ctx, "UPDATE arena_runs SET replay=?,state='queued',available_at=UTC_TIMESTAMP() WHERE account_id=? AND run_key=? AND state='open'", encoded, id, a.Key); e != nil {
 			return arenaReply{}, e
@@ -340,7 +352,23 @@ func arenaPrize(ctx context.Context, db *sql.DB, id uint64, a arenaRequest) (are
 }
 func arenaHTTP(w http.ResponseWriter, r *http.Request, db *sql.DB, id uint64, start bool) {
 	var a arenaRequest
-	if json.NewDecoder(http.MaxBytesReader(w, r.Body, arenaMaxReplayBytes)).Decode(&a) != nil {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, arenaMaxReplayBytes))
+	if err := dec.Decode(&a); err != nil {
+		var max *http.MaxBytesError
+		if errors.As(err, &max) {
+			failure(w, http.StatusRequestEntityTooLarge, "replayTooLarge")
+			return
+		}
+		failure(w, 400, "bad")
+		return
+	}
+	var trailing json.RawMessage
+	if err := dec.Decode(&trailing); err != io.EOF {
+		var max *http.MaxBytesError
+		if errors.As(err, &max) {
+			failure(w, http.StatusRequestEntityTooLarge, "replayTooLarge")
+			return
+		}
 		failure(w, 400, "bad")
 		return
 	}
@@ -360,6 +388,10 @@ func arenaHTTP(w http.ResponseWriter, r *http.Request, db *sql.DB, id uint64, st
 		failure(w, 400, endlessWhy(e))
 	case "busy":
 		failure(w, 409, "busy")
+	case "replayTooLarge":
+		failure(w, http.StatusRequestEntityTooLarge, "replayTooLarge")
+	case "verificationFailedSaved":
+		failure(w, http.StatusConflict, "verificationFailedSaved")
 	case "verificationUnavailable":
 		failure(w, 501, "verificationUnavailable")
 	default:
@@ -389,7 +421,7 @@ func arenaNextJob(ctx context.Context, db *sql.DB) (arenaJob, error) {
 	}
 	j.Lease++
 	j.Attempts++
-	_, e = tx.ExecContext(ctx, "UPDATE arena_runs SET state='working',lease=?,attempts=?,available_at=UTC_TIMESTAMP()+INTERVAL 20 MINUTE WHERE account_id=? AND run_key=?", j.Lease, j.Attempts, j.Owner, j.Key)
+	_, e = tx.ExecContext(ctx, "UPDATE arena_runs SET state='working',lease=?,attempts=?,available_at=UTC_TIMESTAMP()+INTERVAL ? SECOND WHERE account_id=? AND run_key=?", j.Lease, j.Attempts, arenaReplayLeaseSeconds(j.Data.Replay), j.Owner, j.Key)
 	if e != nil {
 		return j, e
 	}
@@ -441,7 +473,13 @@ func arenaFinishJob(ctx context.Context, db *sql.DB, j arenaJob, out arenaPlayba
 		}
 		state = "verified"
 	}
-	_, e = tx.ExecContext(ctx, "UPDATE arena_runs SET state=?,replay=NULL WHERE account_id=? AND run_key=?", state, j.Owner, j.Key)
+	if state == "failed" {
+		// Keep the authenticated proof for an operator retry after fixing
+		// browser/resource issues. No mailbox reward was created.
+		_, e = tx.ExecContext(ctx, "UPDATE arena_runs SET state=?,available_at=UTC_TIMESTAMP() WHERE account_id=? AND run_key=?", state, j.Owner, j.Key)
+	} else {
+		_, e = tx.ExecContext(ctx, "UPDATE arena_runs SET state=?,replay=NULL,available_at=UTC_TIMESTAMP() WHERE account_id=? AND run_key=?", state, j.Owner, j.Key)
+	}
 	if e != nil {
 		return e
 	}

@@ -193,7 +193,7 @@ func rewardEggs(stage soloStage, cfg soloDropRun, secs float64, kills map[string
 	}
 	names := make([]string, 0, len(kills))
 	for id := range kills {
-		if rewardRules.Eggs[id] > 0 {
+		if rewardRules.Eggs[id] > 0 && !cfg.SkipEgg[id] {
 			names = append(names, id)
 		}
 	}
@@ -248,20 +248,51 @@ func rewardEggs(stage soloStage, cfg soloDropRun, secs float64, kills map[string
 	return out, nil
 }
 
+func rewardPetSection(doc map[string]json.RawMessage) (section, pets map[string]json.RawMessage, err error) {
+	section = map[string]json.RawMessage{}
+	pets = map[string]json.RawMessage{}
+	if v := doc["pets.v1"]; len(v) > 0 {
+		var encoded string
+		if json.Unmarshal(v, &encoded) != nil || json.Unmarshal([]byte(encoded), &section) != nil || section == nil {
+			return nil, nil, errTradeMissing
+		}
+	}
+	if raw := section["pets"]; len(raw) > 0 && (json.Unmarshal(raw, &pets) != nil || pets == nil) {
+		return nil, nil, errTradeMissing
+	}
+	return section, pets, nil
+}
+
+func rewardHasPet(pets map[string]json.RawMessage, species string) bool {
+	raw := pets[species]
+	return len(raw) > 0 && string(raw) != "null"
+}
+
+func rewardOwnedPets(tx *sql.Tx, id uint64, lock bool) (map[string]json.RawMessage, error) {
+	var raw []byte
+	// Fetch only the allies' pet compartment, not their inventory.
+	query := `SELECT JSON_EXTRACT(doc, '$."pets.v1"') FROM account_saves WHERE account_id=?`
+	if lock {
+		query += " FOR UPDATE"
+	}
+	err := tx.QueryRow(query, id).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	_, pets, err := rewardPetSection(map[string]json.RawMessage{"pets.v1": raw})
+	return pets, err
+}
+
 func rewardApplyEggs(doc map[string]json.RawMessage, eggs []int, now time.Time) error {
 	if len(eggs) == 0 {
 		return nil
 	}
-	section := map[string]json.RawMessage{}
-	pets := map[string]json.RawMessage{}
-	if v := doc["pets.v1"]; len(v) > 0 {
-		var encoded string
-		if json.Unmarshal(v, &encoded) != nil || json.Unmarshal([]byte(encoded), &section) != nil || section == nil {
-			return errTradeMissing
-		}
-	}
-	if raw := section["pets"]; len(raw) > 0 && (json.Unmarshal(raw, &pets) != nil || pets == nil) {
-		return errTradeMissing
+	section, pets, err := rewardPetSection(doc)
+	if err != nil {
+		return err
 	}
 	changed := false
 	for _, egg := range eggs {
@@ -269,7 +300,7 @@ func rewardApplyEggs(doc map[string]json.RawMessage, eggs []int, now time.Time) 
 		if !ok {
 			return errTradeMissing
 		}
-		if len(pets[mob]) > 0 {
+		if rewardHasPet(pets, mob) {
 			continue
 		}
 		pets[mob], _ = json.Marshal(map[string]int64{"intimacy": int64(rewardRules.EggIntimacy), "at": now.UnixMilli()})
@@ -278,7 +309,6 @@ func rewardApplyEggs(doc map[string]json.RawMessage, eggs []int, now time.Time) 
 	if !changed {
 		return nil
 	}
-	var err error
 	if section["pets"], err = json.Marshal(pets); err != nil {
 		return err
 	}

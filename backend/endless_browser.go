@@ -46,7 +46,12 @@ func endlessBrowser() (string, error) {
 	}
 	return "", errors.New("no Edge, Chrome or Chromium found; set RO_TOWER_BROWSER")
 }
-func localReplayBrowser[Payload, Result any](browser, root, route, query string) func(context.Context, Payload) (Result, error) {
+func localReplayBrowser[Payload, Result any](browser, root, route, query string, maxResultBytes ...int64) func(context.Context, Payload) (Result, error) {
+	resultLimit := int64(3 << 20)
+	if len(maxResultBytes) > 0 {
+		resultLimit = maxResultBytes[0]
+	}
+
 	return func(ctx context.Context, p Payload) (Result, error) {
 		var zero Result
 		var key [24]byte
@@ -70,7 +75,7 @@ func localReplayBrowser[Payload, Result any](browser, root, route, query string)
 				return
 			}
 			var out Result
-			if json.NewDecoder(http.MaxBytesReader(w, r.Body, 3<<20)).Decode(&out) != nil {
+			if json.NewDecoder(http.MaxBytesReader(w, r.Body, resultLimit)).Decode(&out) != nil {
 				w.WriteHeader(400)
 				return
 			}

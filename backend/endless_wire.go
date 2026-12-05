@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -34,7 +35,13 @@ func endlessSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 	defer c.Close()
-	send := func(x any) error { _ = c.SetWriteDeadline(time.Now().Add(5 * time.Second)); return c.WriteJSON(x) }
+	var writer sync.Mutex
+	send := func(x any) error {
+		writer.Lock()
+		defer writer.Unlock()
+		_ = c.SetWriteDeadline(time.Now().Add(5 * time.Second))
+		return c.WriteJSON(x)
+	}
 	sendErr := func(e error) {
 		why := endlessWhy(e)
 		if why == "unavailable" {
@@ -90,6 +97,12 @@ func endlessSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		_ = send(map[string]any{"t": "saved", "status": s.Result})
 		return
 	}
+	// Subscribe before the successful handshake reply, but always send the
+	// started/resumed packet first. A concurrent prize can queue meanwhile.
+	mailNotice, unsubscribe := mailPushSubscribe(owner)
+	defer unsubscribe()
+	mailCtx, stopMail := context.WithCancel(r.Context())
+	defer stopMail()
 	if m.T == "start" {
 		e = send(towerStarted(s))
 	} else {
@@ -98,6 +111,25 @@ func endlessSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	if e != nil {
 		return
 	}
+	go func() {
+		for {
+			select {
+			case <-mailCtx.Done():
+				return
+			case _, ok := <-mailNotice:
+				if !ok {
+					return
+				}
+				if _, allowed := policy.allowed(c); !allowed {
+					return
+				}
+				if send(map[string]string{"t": "mail"}) != nil {
+					_ = c.Close()
+					return
+				}
+			}
+		}
+	}()
 	for {
 		_ = c.SetReadDeadline(time.Now().Add(70 * time.Second))
 		m = towerMessage{}

@@ -224,6 +224,10 @@ func opClaim(tx *sql.Tx,id uint64,key string,g opGrant,group *string)(uint64,jso
   return rev,doc,result,e
  }
  if !errors.Is(err,sql.ErrNoRows){return 0,nil,g,err}
+ if len(g.Eggs)>0 {
+  owned,e:=rewardOwnedPets(tx,id,true);if e!=nil{return 0,nil,g,e}
+  g.Eggs=rewardFilterOwnedEggs(g.Eggs,owned)
+ }
  opAnnotateFestivalBalls(&g)
  b,_:=json.Marshal(g)
  if _,err=tx.Exec("INSERT INTO op_claims(account_id,run_key,granted) VALUES(?,?,?)",id,key,b);err!=nil{return 0,nil,g,err}
@@ -330,6 +334,7 @@ func opGroupView(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,gk s
  }
  expired:=!time.Now().UTC().Before(deadline)
  drops:=[]opDrop{}
+ var items []groupDropItem
  if ready {
   legacyResult:=-1
   if len(rawResult)>0 {
@@ -337,12 +342,12 @@ func opGroupView(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,gk s
    if err=json.Unmarshal(rawResult,&resolved);err!=nil{opFail(w,"internal",500);return}
    legacyResult=len(resolved)
   }
-  items,e:=groupFrozenDrops(tx,gk,legacyResult)
-  if e!=nil{opFail(w,"internal",500);return}
+  items,err=groupFrozenDrops(tx,gk,legacyResult)
+  if err!=nil{opFail(w,"internal",500);return}
   drops=groupDropViews(items)
  }
  if ready&&len(rawResult)==0&&(expired||groupAllPicked(members,len(drops))){
-  rolls:=opResolve(gk,members,len(drops))
+  rolls:=groupResolveRewardItems(gk,members,items)
   rawResult,err=json.Marshal(rolls);if err!=nil{opFail(w,"internal",500);return}
   if _,err=tx.Exec("UPDATE op_groups SET result=? WHERE group_key=? AND result IS NULL",rawResult,gk);err!=nil{opFail(w,"internal",500);return}
  }

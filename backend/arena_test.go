@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func arenaTestReplay() *arenaReplay {
@@ -51,6 +54,47 @@ func TestArenaOriginalProof(t *testing.T) {
 	got.Checks[0] = "01234568"
 	if arenaMatches(spec, got) {
 		t.Fatal("different replay hash counted as win")
+	}
+}
+
+func arenaLongTestReplay(ticks int) *arenaReplay {
+	return &arenaReplay{
+		Ticks: ticks, Moves: []int{0, 0, ticks - 6, 1024, 0, 6},
+		Checks:  strings.Fields(strings.Repeat("01234567 ", ticks/30)),
+		Actions: [][]int{{0, 3, 0}, {ticks, 1, -1}},
+	}
+}
+
+func TestArenaLongProofAndWorkerLease(t *testing.T) {
+	for _, duration := range []time.Duration{time.Hour, time.Hour + time.Second, 3 * time.Hour, 25 * time.Hour} {
+		r := arenaLongTestReplay(int(duration/time.Second) * 60)
+		if !arenaReplayValid(r, duration.Milliseconds()) {
+			t.Fatalf("valid structure rejected at %s", duration)
+		}
+		if arenaReplayValid(r, (duration - 11*time.Second).Milliseconds()) {
+			t.Fatalf("time bypass accepted at %s", duration)
+		}
+		if budget := arenaReplayBudget(r); budget < 9*time.Minute || budget > 90*time.Minute || time.Duration(arenaReplayLeaseSeconds(r))*time.Second <= budget {
+			t.Fatalf("incorrect worker/lease budget at %s", duration)
+		}
+	}
+}
+
+func TestArenaProofResourceLimit(t *testing.T) {
+	for _, fixture := range []struct {
+		body   string
+		status int
+	}{
+		{`{"key":"bad-length","x":"` + strings.Repeat("x", arenaMaxReplayBytes) + `"}`, http.StatusRequestEntityTooLarge},
+		{`{"key":"bad-tail"}` + strings.Repeat(" ", arenaMaxReplayBytes), http.StatusRequestEntityTooLarge},
+		{`{"key":"bad-tail"} {}`, http.StatusBadRequest},
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/api/arena-prize", strings.NewReader(fixture.body))
+		recorder := httptest.NewRecorder()
+		arenaHTTP(recorder, req, nil, 0, false)
+		if recorder.Code != fixture.status || (recorder.Code == http.StatusRequestEntityTooLarge && !strings.Contains(recorder.Body.String(), "replayTooLarge")) {
+			t.Fatalf("proof body got %d %s, expected %d", recorder.Code, recorder.Body.String(), fixture.status)
+		}
 	}
 }
 
@@ -121,13 +165,43 @@ func TestMariaDBArenaAwardOnce(t *testing.T) {
 	if _, e = arenaPrize(ctx, db, b, arenaRequest{Key: "win-1", Replay: arenaTestReplay()}); endlessWhy(e) != "verificationUnavailable" {
 		t.Fatalf("other account submitted run: %v", e)
 	}
-	testExec(t, db, "UPDATE arena_runs SET created_at=UTC_TIMESTAMP()-INTERVAL 3 MINUTE WHERE account_id=? AND run_key='win-1'", a)
-	if v, e := arenaPrize(ctx, db, a, arenaRequest{Key: "win-1", Replay: arenaTestReplay()}); e != nil || !v.Queued {
+	testExec(t, db, "UPDATE arena_runs SET created_at=UTC_TIMESTAMP()-INTERVAL 26 HOUR WHERE account_id=? AND run_key='win-1'", a)
+	// A later start does not age out the still-running snapshot.
+	newRun("newer", nil)
+	if _, e = arenaStart(ctx, db, a, arenaRequest{Key: "newer", Char: char}); e != nil {
+		t.Fatal(e)
+	}
+	longProof := arenaLongTestReplay(25 * 60 * 60 * 60)
+	if v, e := arenaPrize(ctx, db, a, arenaRequest{Key: "win-1", Replay: longProof}); e != nil || !v.Queued {
 		t.Fatalf("enqueue: %+v %v", v, e)
 	}
 	job, e := arenaNextJob(ctx, db)
 	if e != nil || job.Owner != a || job.Key != "win-1" {
 		t.Fatalf("queue fetch %+v %v", job, e)
+	}
+	if job.Data.Replay.Ticks != longProof.Ticks {
+		t.Fatal("persisted replay lost or truncated")
+	}
+	// A browser failure must not pay, discard the trace, or allow proof replacement.
+	job.Attempts = 3
+	if e = arenaFinishJob(ctx, db, job, arenaPlayback{}, context.DeadlineExceeded); e != nil {
+		t.Fatal(e)
+	}
+	var retained bool
+	if e = db.QueryRow("SELECT state='failed' AND replay IS NOT NULL FROM arena_runs WHERE account_id=? AND run_key='win-1'", a).Scan(&retained); e != nil || !retained {
+		t.Fatalf("resource-failed trace not retained: %v", e)
+	}
+	if _, e := arenaPrize(ctx, db, a, arenaRequest{Key: "win-1"}); endlessWhy(e) != "verificationFailedSaved" {
+		t.Fatalf("failed-but-persisted phase not reported: %v", e)
+	}
+	if v, e := readMail(ctx, db, a); e != nil || v.Pending != 0 {
+		t.Fatalf("failed replay paid: %+v %v", v, e)
+	}
+	// Administrator retry takes the normal queue and verification path.
+	testExec(t, db, "UPDATE arena_runs SET state='queued',attempts=0,available_at=UTC_TIMESTAMP() WHERE account_id=? AND run_key='win-1' AND replay IS NOT NULL", a)
+	job, e = arenaNextJob(ctx, db)
+	if e != nil || job.Key != "win-1" || job.Data.Replay.Ticks != longProof.Ticks {
+		t.Fatalf("retry lost original trace: %v", e)
 	}
 	proof := arenaPlayback{Won: true, Ticks: job.Data.Replay.Ticks, Checks: job.Data.Replay.Checks, Kills: map[string]int{}}
 	for _, k := range arenaBosses {

@@ -13,7 +13,7 @@ import (
 type arenaVerifier func(context.Context, arenaEnvelope) (arenaPlayback, error)
 
 func arenaBrowserRunner(browser, root string) arenaVerifier {
-	shared := localReplayBrowser[arenaEnvelope, arenaPlayback](browser, root, "/_arena_replay/", "arenaVerifier")
+	shared := localReplayBrowser[arenaEnvelope, arenaPlayback](browser, root, "/_arena_replay/", "arenaVerifier", arenaMaxReplayBytes+(64<<10))
 	return func(ctx context.Context, p arenaEnvelope) (arenaPlayback, error) {
 		if err := rankSafeSnapshot(p.Char); err != nil {
 			return arenaPlayback{}, err
@@ -30,6 +30,19 @@ func arenaBrowserRunner(browser, root string) arenaVerifier {
 		}
 		return shared(ctx, p)
 	}
+}
+
+// Bound worker resources, not gameplay time. Longer proofs get more
+// headless processing time, while one job cannot hold the worker forever.
+func arenaReplayBudget(proof *arenaReplay) time.Duration {
+	mins := 9
+	if proof != nil && proof.Ticks > 0 {
+		mins += min(81, proof.Ticks/12000)
+	}
+	return time.Duration(mins) * time.Minute
+}
+func arenaReplayLeaseSeconds(proof *arenaReplay) int {
+	return int((arenaReplayBudget(proof) + time.Minute) / time.Second)
 }
 
 func startArenaRanking(ctx context.Context, db *sql.DB, root string) {
@@ -60,7 +73,7 @@ func serveArenaQueue(ctx context.Context, db *sql.DB, verify arenaVerifier) {
 			log.Printf("arena queue fetch: %v", e)
 			continue
 		}
-		rc, stop := context.WithTimeout(ctx, 9*time.Minute)
+		rc, stop := context.WithTimeout(ctx, arenaReplayBudget(job.Data.Replay))
 		replay, e := verify(rc, job.Data)
 		stop()
 		if ctx.Err() != nil {

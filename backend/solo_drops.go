@@ -64,6 +64,7 @@ type soloDropRun struct {
 	Job             string
 	Party           bool
 	EggObservations map[string]map[int]int
+	SkipEgg         map[string]bool
 	wantIncense     bool
 	IncenseUsed     bool
 	IncenseLeft     int64
@@ -555,6 +556,17 @@ func soloMaybeGrant(tx *sql.Tx, id uint64, stageID string, elapsed int, a opRequ
 	}
 	if cfg.Job, e = rewardRunJob(tx, id, a.Key); e != nil {
 		return emptyGrant(), true, e
+	}
+	if len(stage.Festival) == 0 {
+		var owned map[string]json.RawMessage
+		owned, e = rewardOwnedPets(tx, id, true)
+		if e != nil && !errors.Is(e, errTradeMissing) {
+			return emptyGrant(), true, e
+		}
+		cfg.SkipEgg = map[string]bool{}
+		for species := range rewardRules.Eggs {
+			cfg.SkipEgg[species] = e != nil || rewardHasPet(owned, species)
+		}
 	}
 	rareAllowed := false
 	if stage.Rare != nil {

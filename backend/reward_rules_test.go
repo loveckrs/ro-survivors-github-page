@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 	"time"
@@ -135,5 +138,107 @@ func TestMariaDBRewardReceiptPersistsEggOnce(t *testing.T) {
 	current := save.doc["pets.v1"]
 	if err := rewardApplyEggs(save.doc, []int{9001}, time.Now().Add(time.Hour)); err != nil || !reflect.DeepEqual(current, save.doc["pets.v1"]) {
 		t.Fatalf("duplicate egg changed existing pet %s %v", save.doc["pets.v1"], err)
+	}
+}
+
+func TestRewardEggOwnedNeverDraws(t *testing.T) {
+	got, err := rewardEggs(soloDropData.Stages["prontera"], soloDropRun{Mult: 1, Speed: 1, SkipEgg: map[string]bool{"poring": true}}, 120, map[string]int{"poring": 1}, fixtureRewardRNG())
+	if err != nil || len(got) != 0 {
+		t.Fatalf("owned pet rolled: %v %v", got, err)
+	}
+	if rewardRules.Eggs["dark_snake_lord"] != 0 || rewardPetForEgg[9148] != "" {
+		t.Fatal("hidden pet cannot be rolled or hatched by ordinary egg path")
+	}
+}
+
+func TestMariaDBRewardEggPartyOwnership(t *testing.T) {
+	db := testDB(t)
+	owner, ownerSession := testAccount(t, db, 4, 0)
+	newcomer, newcomerSession := testAccount(t, db, 4, 0)
+	key, err := opRandomUID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		db.Exec("DELETE FROM op_groups WHERE group_key=?", key)
+		db.Exec("DELETE FROM op_group_drop_runs WHERE group_key=?", key)
+	})
+	grant := func(id uint64, token string) opGrant {
+		t.Helper()
+		tx, err := db.Begin()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback()
+		g := emptyGrant()
+		g.Eggs = []int{9001}
+		_, _, awarded, err := opClaim(tx, id, token, g, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = tx.Commit(); err != nil {
+			t.Fatal(err)
+		}
+		return awarded
+	}
+	if len(grant(owner, "first-egg").Eggs) != 1 || len(grant(owner, "second-egg").Eggs) != 0 {
+		t.Fatal("different receipt re-awarded a pet already owned")
+	}
+	testExec(t, db, "INSERT INTO op_groups(group_key,deadline) VALUES(?,UTC_TIMESTAMP()+INTERVAL 60 SECOND)", key)
+	for i, id := range []uint64{owner, newcomer} {
+		testExec(t, db, `INSERT INTO op_group_members(group_key,account_id,member_index,member_name,done,picks) VALUES(?,?,?,'fixture',1,'{}')`, key, id, i)
+		testExec(t, db, `INSERT INTO op_runs(account_id,run_key,group_key,stage,finished,progress) VALUES(?, 'pets-run',?,'prontera',1,'{"kills":{"poring":1},"secs":120}')`, id, key)
+		testExec(t, db, `INSERT INTO op_group_drop_members(group_key,account_id,run_key) VALUES(?,?,'pets-run')`, key, id)
+	}
+	// The fixture guarantees a successful 0.1% roll by scaling to 100%.
+	// No such multiplier is accepted from players by the production route.
+	testExec(t, db, `INSERT INTO op_group_drop_runs(group_key,stage,seed,mult,easy,terminal_account,terminal_elapsed,observed_kills)
+        VALUES(?,'prontera',1,1000,0,?,120,'{"kills":{"poring":1},"eggCounts":{"poring":{"1":1}}}')`, key, owner)
+	mux := http.NewServeMux()
+	opRoutes(mux, db, newRunHub(db))
+	post := func(session, op string, payload map[string]any, result any) {
+		t.Helper()
+		if payload == nil {
+			payload = map[string]any{}
+		}
+		payload["op"], payload["gk"] = op, key
+		raw, _ := json.Marshal(payload)
+		req := httptest.NewRequest("POST", "/api/op", bytes.NewReader(raw))
+		req.Header.Set("x-session", session)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, req)
+		if w.Code != 200 {
+			t.Fatalf("%s: %d %s", op, w.Code, w.Body.String())
+		}
+		if result != nil && json.Unmarshal(w.Body.Bytes(), result) != nil {
+			t.Fatal(w.Body.String())
+		}
+	}
+	var out struct {
+		View    testedGroupView
+		Granted opGrant
+	}
+	post(ownerSession, "gview", nil, &out)
+	if len(out.View.Drops) != 1 || out.View.Drops[0].Kind != "egg" {
+		t.Fatalf("expected one egg: %+v", out)
+	}
+	post(ownerSession, "gpick", map[string]any{"picks": map[string]string{"0": "need"}}, nil)
+	post(newcomerSession, "gpick", map[string]any{"picks": map[string]string{"0": "greed"}}, &out)
+	if len(out.View.Result) != 1 || out.View.Result[0].Win != 1 {
+		t.Fatalf("owner took newcomer egg: %+v", out.View)
+	}
+	post(newcomerSession, "gclaim", nil, &out)
+	if len(out.Granted.Eggs) != 1 {
+		t.Fatalf("newcomer egg was not granted: %+v", out)
+	}
+	// Recompute candidates as if a fresh ballot: now all members own it.
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	items, err := groupVerifyReportedDrops(tx, key)
+	if err != nil || len(items) != 0 {
+		t.Fatalf("everyone owns pet but still rolled: %+v %v", items, err)
 	}
 }
