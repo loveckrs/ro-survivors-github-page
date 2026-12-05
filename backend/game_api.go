@@ -8,6 +8,7 @@ import (
  "net/http"
  "strings"
  "log"
+ "time"
 )
 
 func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
@@ -57,24 +58,47 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
   v,e:=mailDelete(r.Context(),db,id,a.MailID);if errors.Is(e,errTradeMissing){failure(w,404,"missing");return};if e!=nil{failure(w,500,"internal");return};reply(w,200,v)
  })
  bind("GET /api/presets",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
-  rows,err:=db.QueryContext(r.Context(),"SELECT slot_id,data,label FROM character_presets WHERE account_id=? AND char_id=?",id,r.URL.Query().Get("char"));if err!=nil {failure(w,500,"internal");return};defer rows.Close()
-  out:=map[string]any{}
-  for rows.Next(){var slot string;var data []byte;var label sql.NullString;if rows.Scan(&slot,&data,&label)!=nil {failure(w,500,"internal");return};var v map[string]any;if json.Unmarshal(data,&v)!=nil||v==nil {failure(w,500,"internal");return};if label.Valid {v["name"]=label.String};out[slot]=v}
-  if rows.Err()!=nil {failure(w,500,"internal");return};reply(w,200,map[string]any{"presets":out})
+  char:=r.URL.Query().Get("char")
+  if !validOpKey(char) {failure(w,400,"bad");return}
+  rows,err:=db.QueryContext(r.Context(),"SELECT slot_id,data,label FROM character_presets WHERE account_id=? AND char_id=? ORDER BY slot_id",id,char)
+  if err!=nil {failure(w,500,"internal");return};defer rows.Close()
+  out:=make([]presetRow,0,3)
+  for rows.Next() {
+   var slot string;var data []byte;var label sql.NullString
+   if rows.Scan(&slot,&data,&label)!=nil {failure(w,500,"internal");return}
+   var name *string
+   if label.Valid {name=&label.String}
+   if row,ok:=presetRowFromSave(slot,data,name);ok {out=append(out,row)}
+  }
+  if rows.Err()!=nil {failure(w,500,"internal");return}
+  reply(w,200,map[string]any{"presets":out})
  })
- slotKey:=func(a request) string {var s string;if json.Unmarshal(a.Slot,&s)!=nil {s=string(a.Slot)};return s}
  bind("POST /api/presets/save",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
-  slot:=slotKey(a);if a.Char==""||len(a.Char)>128||slot==""||len(slot)>32 {failure(w,400,"bad");return}
+  slot,okSlot:=presetSlot(a.Slot);if !validOpKey(a.Char)||!okSlot {failure(w,400,"bad");return}
   if len(a.Data)>4096 {failure(w,400,"tooBig");return}
   var err error
-  if string(a.Data)=="null" {_,err=db.ExecContext(r.Context(),"DELETE FROM character_presets WHERE account_id=? AND char_id=? AND slot_id=?",id,a.Char,slot)}else{var v map[string]any;if json.Unmarshal(a.Data,&v)!=nil||v==nil {failure(w,400,"bad");return};_,err=db.ExecContext(r.Context(),"INSERT INTO character_presets(account_id,char_id,slot_id,data) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data)",id,a.Char,slot,[]byte(a.Data))}
+  if presetIsClear(a.Data) {
+   _,err=db.ExecContext(r.Context(),"DELETE FROM character_presets WHERE account_id=? AND char_id=? AND slot_id=?",id,a.Char,slot)
+  } else {
+   if !presetV1(a.Data) {failure(w,400,"bad");return}
+   stored,e:=json.Marshal(presetData{At:time.Now().UnixMilli(),Data:a.Data})
+   if e!=nil {failure(w,400,"bad");return}
+   _,err=db.ExecContext(r.Context(),"INSERT INTO character_presets(account_id,char_id,slot_id,data) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data)",id,a.Char,slot,stored)
+  }
   if err!=nil {failure(w,500,"internal");return};ok(w)
  })
  bind("POST /api/presets/rename",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
-  if a.Name!=nil {n:=strings.TrimSpace(*a.Name);if len([]rune(n))>64 {failure(w,400,"bad");return};a.Name=&n}
-  res,err:=db.ExecContext(r.Context(),"UPDATE character_presets SET label=? WHERE account_id=? AND char_id=? AND slot_id=?",a.Name,id,a.Char,slotKey(a));if err!=nil {failure(w,500,"internal");return};n,_:=res.RowsAffected();if n==0 {var exists int;if db.QueryRowContext(r.Context(),"SELECT COUNT(*) FROM character_presets WHERE account_id=? AND char_id=? AND slot_id=?",id,a.Char,slotKey(a)).Scan(&exists)!=nil||exists==0 {failure(w,404,"missing");return}};reply(w,200,map[string]any{"name":a.Name})
+  slot,okSlot:=presetSlot(a.Slot);if !validOpKey(a.Char)||!okSlot {failure(w,400,"bad");return}
+  if a.Name!=nil {n:=strings.TrimSpace(*a.Name);if len([]rune(n))>64 {failure(w,400,"bad");return};if n=="" {a.Name=nil}else{a.Name=&n}}
+  res,err:=db.ExecContext(r.Context(),"UPDATE character_presets SET label=? WHERE account_id=? AND char_id=? AND slot_id=?",a.Name,id,a.Char,slot)
+  if err!=nil {failure(w,500,"internal");return};n,_:=res.RowsAffected()
+  if n==0 {var exists int;if db.QueryRowContext(r.Context(),"SELECT COUNT(*) FROM character_presets WHERE account_id=? AND char_id=? AND slot_id=?",id,a.Char,slot).Scan(&exists)!=nil||exists==0 {failure(w,404,"missing");return}}
+  reply(w,200,map[string]any{"name":a.Name})
  })
- bind("POST /api/presets/forget",func(w http.ResponseWriter,r *http.Request,id uint64,a request){if _,err:=db.ExecContext(r.Context(),"DELETE FROM character_presets WHERE account_id=? AND char_id=?",id,a.Char);err!=nil {failure(w,500,"internal");return};ok(w)})
+ bind("POST /api/presets/forget",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
+  if !validOpKey(a.Char) {failure(w,400,"bad");return}
+  if _,err:=db.ExecContext(r.Context(),"DELETE FROM character_presets WHERE account_id=? AND char_id=?",id,a.Char);err!=nil {failure(w,500,"internal");return};ok(w)
+ })
  bind("POST /api/run",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
   if a.Skip {storySkip(w,r,db,id,a.Char,a.Stage);return}
   if a.Key==""||len(a.Key)>128||a.Stage==""||len(a.Stage)>128||len(a.Char)>128 {failure(w,400,"bad");return}
