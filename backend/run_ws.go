@@ -9,7 +9,7 @@ import (
  "github.com/gorilla/websocket"
 )
 type runPeer struct {id uint64; name string; look json.RawMessage; c *websocket.Conn; send chan any}
-type runRoom struct {host uint64; allowed map[uint64]bool; peers map[uint64]*runPeer; expires time.Time}
+type runRoom struct {key string; host uint64; allowed map[uint64]bool; peers map[uint64]*runPeer; expires time.Time}
 type runHub struct {mu sync.Mutex; db *sql.DB; rooms map[string]*runRoom}
 func newRunHub(db *sql.DB)*runHub{return &runHub{db:db,rooms:map[string]*runRoom{}}}
 func(h *runHub)members(key string)map[uint64]bool{
@@ -22,7 +22,7 @@ func(h *runHub)create(key string,host uint64,ids map[uint64]bool)bool{
  h.mu.Lock();defer h.mu.Unlock()
  for k,r:=range h.rooms {if len(r.peers)==0&&time.Now().After(r.expires){delete(h.rooms,k)}}
  if len(h.rooms)>=256{return false}
- h.rooms[key]=&runRoom{host:host,allowed:ids,peers:map[uint64]*runPeer{},expires:time.Now().Add(5*time.Minute)};return true
+ h.rooms[key]=&runRoom{key:key,host:host,allowed:ids,peers:map[uint64]*runPeer{},expires:time.Now().Add(5*time.Minute)};return true
 }
 func runSend(p *runPeer,v any){select{case p.send<-v:default:p.c.Close()}}
 func runMate(p *runPeer)map[string]any{return map[string]any{"mid":p.id,"name":p.name,"look":p.look}}
@@ -45,6 +45,6 @@ func(h *runHub)serve(w http.ResponseWriter,r *http.Request){
  go func(){defer c.Close();tick:=time.NewTicker(20*time.Second);defer tick.Stop();for{select{case v,ok:=<-p.send:if !ok{return};c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(v)!=nil{return};case <-tick.C:if c.WriteControl(websocket.PingMessage,nil,time.Now().Add(5*time.Second))!=nil{return}}}}()
  c.SetReadDeadline(time.Now().Add(60*time.Second));c.SetPongHandler(func(string)error{return c.SetReadDeadline(time.Now().Add(60*time.Second))})
  for{var m struct{T,Text string;D json.RawMessage};if c.ReadJSON(&m)!=nil{return};h.mu.Lock()
- if m.T=="run"{var d struct{K string};if json.Unmarshal(m.D,&d)==nil{allowed:=false;switch d.K{case "me","skills","hits","take","help","rollPick","acts","inc":allowed=true;case "mobs","t3","cast","got","chest","bank","win","go","roll","rolled","over","bye":allowed=p.id==room.host};if allowed{for _,q:=range room.peers{if q!=p{runSend(q,map[string]any{"t":"run","from":p.id,"d":m.D})}}}}}else if m.T=="chat"&&len(m.Text)>0&&len(m.Text)<=500{for _,q:=range room.peers{runSend(q,map[string]any{"t":"chat","ch":"party","name":p.name,"text":m.Text})}}
+ if m.T=="run"{var d struct{K string};if json.Unmarshal(m.D,&d)==nil{allowed:=false;switch d.K{case "me","skills","hits","take","help","rollPick","acts","inc":allowed=true;case "mobs","t3","cast","got","chest","bank","win","go","roll","rolled","over","bye":allowed=p.id==room.host};if allowed{if d.K=="win" {ids:=make([]uint64,0,len(room.peers));for id:=range room.peers{ids=append(ids,id)};awardFriendAffinity(h.db,room.key,ids)};for _,q:=range room.peers{if q!=p{runSend(q,map[string]any{"t":"run","from":p.id,"d":m.D})}}}}}else if m.T=="chat"&&len(m.Text)>0&&len(m.Text)<=500{for _,q:=range room.peers{runSend(q,map[string]any{"t":"chat","ch":"party","name":p.name,"text":m.Text})}}
  h.mu.Unlock()}
 }
