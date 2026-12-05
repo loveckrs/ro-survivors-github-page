@@ -7,6 +7,9 @@ import (
  "encoding/hex"
  "encoding/json"
  "net/http"
+ "fmt"
+ "unicode/utf8"
+ "github.com/go-sql-driver/mysql"
  "strings"
  "time"
  "golang.org/x/crypto/bcrypt"
@@ -45,6 +48,27 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
   if _,err:=db.ExecContext(r.Context(),"INSERT INTO sessions(token_hash,account_id,expires_at) VALUES(?,?,?)",hash[:],id,time.Now().UTC().Add(30*24*time.Hour));err!=nil {failure(w,500,"internal");return}
   reply(w,200,map[string]any{"id":id,"name":name,"token":token,"rev":rev,"doc":json.RawMessage(doc),"recovery":"declined"})
  }
+ type characterName struct { Char string `json:"char"`; ID string `json:"id"`; Name string `json:"name"` }
+ type nameRequest struct { characterName; Guest string `json:"guest"`; Chars []characterName `json:"chars"` }
+ nameHandler:=func(guest,batch bool) http.HandlerFunc {return func(w http.ResponseWriter,r *http.Request){
+  var a nameRequest
+  if json.NewDecoder(http.MaxBytesReader(w,r.Body,65536)).Decode(&a)!=nil {failure(w,400,"bad");return}
+  var owner string
+  if guest {if len(a.Guest)<32||len(a.Guest)>64 {failure(w,400,"bad");return};if _,err:=hex.DecodeString(a.Guest);err!=nil {failure(w,400,"bad");return};owner="g:"+a.Guest} else {id,err:=auth(r);if err!=nil {failure(w,401,"unauthorized");return};owner=fmt.Sprintf("a:%d",id)}
+  chars:=a.Chars;if !batch {chars=[]characterName{a.characterName}}
+  if len(chars)>100 {failure(w,400,"bad");return}
+  tx,err:=db.BeginTx(r.Context(),nil);if err!=nil {failure(w,500,"internal");return};defer tx.Rollback()
+  for _,c:=range chars {
+   if c.Char=="" {c.Char=c.ID};c.Name=strings.TrimSpace(c.Name)
+   if c.Char==""||len(c.Char)>128||c.Name==""||utf8.RuneCountInString(c.Name)>64 {failure(w,400,"bad");return}
+   if _,err=tx.Exec("DELETE FROM character_names WHERE owner_key=? AND char_id=?",owner,c.Char);err!=nil {failure(w,500,"internal");return}
+   if _,err=tx.Exec("INSERT INTO character_names(name,owner_key,char_id) VALUES(?,?,?)",c.Name,owner,c.Char);err!=nil {if me,ok:=err.(*mysql.MySQLError);ok&&me.Number==1062 {failure(w,409,"nameTaken")}else{failure(w,500,"internal")};return}
+  }
+  if tx.Commit()!=nil {failure(w,500,"internal");return};reply(w,200,map[string]bool{"ok":true})
+ }}
+ mux.HandleFunc("POST /api/name",nameHandler(false,false))
+ mux.HandleFunc("POST /api/guest-name",nameHandler(true,false))
+ mux.HandleFunc("POST /api/guest-names",nameHandler(true,true))
  mux.HandleFunc("POST /api/register",func(w http.ResponseWriter,r *http.Request){
   var a accountRequest;if !decode(w,r,&a){return}
   a.Name=strings.TrimSpace(a.Name)
