@@ -26,7 +26,7 @@ type tradePiece struct {
 	Refine  int               `json:"refine"`
 	Cards   []int             `json:"cards"`
 	Affixes []json.RawMessage `json:"affixes"`
-	Jewels  []int             `json:"jewels"`
+	Jewels  []string          `json:"jewels"`
 	Owner   string            `json:"owner"`
 	Safe    bool              `json:"safe"`
 }
@@ -237,7 +237,7 @@ func (l tradeLedger) available(s tradeSave) tradeLedger {
 		}
 		slotted := false
 		for _, j := range p.Jewels {
-			if j != 0 {
+			if j != "" {
 				slotted = true
 				break
 			}

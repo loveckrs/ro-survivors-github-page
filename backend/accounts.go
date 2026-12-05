@@ -1,7 +1,6 @@
 package main
 
 import (
- "crypto/rand"
  "crypto/sha256"
  "database/sql"
  "encoding/hex"
@@ -12,7 +11,6 @@ import (
  "unicode/utf8"
  "github.com/go-sql-driver/mysql"
  "strings"
- "time"
  "golang.org/x/crypto/bcrypt"
 )
 
@@ -23,6 +21,8 @@ type accountRequest struct {
  Patch map[string]json.RawMessage `json:"patch"`
  Rev uint64 `json:"rev"`
  Bound []string `json:"bound"`
+ Answers []string `json:"answers"`
+ Declined bool `json:"declined"`
 }
 func reply(w http.ResponseWriter,status int,v any) {
  w.Header().Set("Content-Type","application/json")
@@ -41,15 +41,7 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
   err:=db.QueryRowContext(r.Context(),"SELECT account_id FROM sessions WHERE token_hash=? AND expires_at>UTC_TIMESTAMP()",token[:]).Scan(&id)
   return id,err
  }
- issue:=func(w http.ResponseWriter,r *http.Request,id uint64,name string){
-  var raw [32]byte
-  if _,err:=rand.Read(raw[:]);err!=nil {failure(w,500,"internal");return}
-  token:=hex.EncodeToString(raw[:]); hash:=sha256.Sum256([]byte(token))
-  var rev uint64;var doc []byte
-  if err:=db.QueryRowContext(r.Context(),"SELECT rev,doc FROM account_saves WHERE account_id=?",id).Scan(&rev,&doc);err!=nil {failure(w,500,"internal");return}
-  if _,err:=db.ExecContext(r.Context(),"INSERT INTO sessions(token_hash,account_id,expires_at) VALUES(?,?,?)",hash[:],id,time.Now().UTC().Add(30*24*time.Hour));err!=nil {failure(w,500,"internal");return}
-  reply(w,200,map[string]any{"id":id,"name":name,"token":token,"rev":rev,"doc":json.RawMessage(doc),"recovery":"declined"})
- }
+ registerRecoveryRoutes(mux,db,auth)
  type characterName struct { Char string `json:"char"`; ID string `json:"id"`; Name string `json:"name"` }
  type nameRequest struct { characterName; Guest string `json:"guest"`; Chars []characterName `json:"chars"` }
  nameHandler:=func(guest,batch bool) http.HandlerFunc {return func(w http.ResponseWriter,r *http.Request){
@@ -75,6 +67,9 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
   var a accountRequest;if !decode(w,r,&a){return}
   a.Name=strings.TrimSpace(a.Name)
   if len(a.Name)<3||len(a.Name)>64||len(a.Password)<8||len(a.Password)>72 {failure(w,400,"invalid");return}
+  state,answerHash,err:=configuredRecovery(a.Answers,a.Declined)
+  if errors.Is(err,errRecoveryBad){failure(w,400,"bad");return}
+  if err!=nil {failure(w,500,"internal");return}
   hash,err:=bcrypt.GenerateFromPassword([]byte(a.Password),bcrypt.DefaultCost);if err!=nil {failure(w,500,"internal");return}
   if a.Doc==nil {a.Doc=map[string]json.RawMessage{}}
   doc,err:=json.Marshal(a.Doc);if err!=nil {failure(w,400,"invalid");return}
@@ -82,13 +77,27 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
   res,err:=tx.Exec("INSERT INTO accounts(name,password_hash) VALUES(?,?)",a.Name,string(hash));if err!=nil {failure(w,409,"taken");return}
   id,err:=res.LastInsertId();if err!=nil {failure(w,500,"internal");return}
   if _,err=tx.Exec("INSERT INTO account_saves(account_id,doc) VALUES(?,?)",id,doc);err!=nil {failure(w,500,"internal");return}
-  if tx.Commit()!=nil {failure(w,500,"internal");return};issue(w,r,uint64(id),a.Name)
+  if state!="" {
+   if _,err=tx.ExecContext(r.Context(),"INSERT INTO account_recovery(account_id,state,answer_hash) VALUES(?,?,?)",id,state,answerHash);err!=nil {failure(w,500,"internal");return}
+  }
+  result,err:=stageAccountSession(r.Context(),tx,uint64(id),a.Name)
+  if err!=nil||tx.Commit()!=nil {failure(w,500,"internal");return}
+  reply(w,200,result)
  })
  mux.HandleFunc("POST /api/login",func(w http.ResponseWriter,r *http.Request){
   var a accountRequest;if !decode(w,r,&a){return}
   var id uint64;var name,hash string
   err:=db.QueryRowContext(r.Context(),"SELECT id,name,password_hash FROM accounts WHERE name=?",strings.TrimSpace(a.Name)).Scan(&id,&name,&hash)
-  if err!=nil||bcrypt.CompareHashAndPassword([]byte(hash),[]byte(a.Password))!=nil {failure(w,401,"wrong");return};issue(w,r,id,name)
+  if err!=nil||bcrypt.CompareHashAndPassword([]byte(hash),[]byte(a.Password))!=nil {failure(w,401,"wrong");return}
+  tx,err:=db.BeginTx(r.Context(),nil);if err!=nil {failure(w,500,"internal");return};defer tx.Rollback()
+  // A password reset must not be followed by issuing a session from a
+  // concurrently authenticated, already-replaced password.
+  var currentHash string
+  if err=tx.QueryRowContext(r.Context(),"SELECT password_hash FROM accounts WHERE id=? FOR UPDATE",id).Scan(&currentHash);err!=nil {failure(w,500,"internal");return}
+  if currentHash!=hash {failure(w,401,"wrong");return}
+  result,err:=stageAccountSession(r.Context(),tx,id,name)
+  if err!=nil||tx.Commit()!=nil {failure(w,500,"internal");return}
+  reply(w,200,result)
  })
  mux.HandleFunc("POST /api/enter",func(w http.ResponseWriter,r *http.Request){if _,err:=auth(r);err!=nil {failure(w,401,"unauthorized");return};reply(w,200,map[string]bool{"ok":true})})
  mux.HandleFunc("POST /api/logout",func(w http.ResponseWriter,r *http.Request){h:=sha256.Sum256([]byte(r.Header.Get("x-session")));if _,err:=db.ExecContext(r.Context(),"DELETE FROM sessions WHERE token_hash=?",h[:]);err!=nil {failure(w,500,"internal");return};reply(w,200,map[string]bool{"ok":true})})
@@ -98,7 +107,9 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
   if db.QueryRowContext(r.Context(),"SELECT name FROM accounts WHERE id=?",id).Scan(&name)!=nil {failure(w,500,"internal");return}
   rev,doc,view,err:=tradeReadSave(r.Context(),db,id)
   if err!=nil {logTradeFailure("read save",err);failure(w,500,"internal");return}
-  reply(w,200,map[string]any{"rev":rev,"doc":doc,"name":name,"px":1,"pending":[]any{},"trade":view})
+  state,err:=accountRecoveryState(r.Context(),db,id)
+  if err!=nil {failure(w,500,"internal");return}
+  reply(w,200,map[string]any{"rev":rev,"doc":doc,"name":name,"px":1,"pending":[]any{},"trade":view,"recovery":state})
  })
  mux.HandleFunc("PUT /api/save",func(w http.ResponseWriter,r *http.Request){
   id,err:=auth(r);if err!=nil {failure(w,401,"unauthorized");return}

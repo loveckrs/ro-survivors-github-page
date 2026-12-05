@@ -55,9 +55,14 @@ func main() {
  })
  if err:=opSchema(db);err!=nil {log.Fatal(err)}
  if err:=tradeSchema(db);err!=nil {log.Fatal(err)}
+ if err:=mailSchema(db);err!=nil {log.Fatal(err)}
+ if err:=localMetricsSchema(db);err!=nil {log.Fatal(err)}
+ if err:=recoverySchema(db);err!=nil {log.Fatal(err)}
+ if err:=endlessSchema(db);err!=nil {log.Fatal(err)}
  runs:=newRunHub(db)
  accountRoutes(mux, db)
  gameRoutes(mux, db,runs)
+ endlessRoutes(mux,db)
  opRoutes(mux,db,runs)
  multiplayerRoutes(mux,db,runs)
  mux.HandleFunc("/api/health",func(w http.ResponseWriter,r *http.Request){

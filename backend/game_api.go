@@ -4,6 +4,7 @@ import (
  "crypto/sha256"
  "database/sql"
  "encoding/json"
+ "errors"
  "net/http"
  "strings"
  "log"
@@ -18,6 +19,8 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
   Stage string `json:"stage"`
   Key string `json:"key"`
   Skip bool `json:"skip"`
+  MailID int64 `json:"id"`
+  Speed float64 `json:"speed"`
   SL bool `json:"sl"`
   Op string `json:"op"`
   Party string `json:"party"`
@@ -34,11 +37,22 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
   })
  }
  ok:=func(w http.ResponseWriter){reply(w,200,map[string]bool{"ok":true})}
- for _,p:=range []string{"crash","visit"} {mux.HandleFunc("POST /api/"+p,func(w http.ResponseWriter,r *http.Request){ok(w)})}
- bind("POST /api/env",func(w http.ResponseWriter,r *http.Request,id uint64,a request){ok(w)})
- bind("GET /api/mail",func(w http.ResponseWriter,r *http.Request,id uint64,a request){reply(w,200,map[string]any{"mail":[]any{},"unread":0})})
- bind("POST /api/mail/read",func(w http.ResponseWriter,r *http.Request,id uint64,a request){ok(w)})
- bind("POST /api/mail/delete",func(w http.ResponseWriter,r *http.Request,id uint64,a request){failure(w,404,"missing")})
+ for _,p:=range []string{"crash","visit"} {mux.HandleFunc("POST /api/"+p,func(w http.ResponseWriter,r *http.Request){
+  var payload map[string]json.RawMessage
+  if json.NewDecoder(http.MaxBytesReader(w,r.Body,65536)).Decode(&payload)!=nil||payload==nil{failure(w,400,"bad");return}
+  if e:=recordLocalMetric(r.Context(),db,p);e!=nil{failure(w,500,"internal");return};ok(w)
+ })}
+ bind("POST /api/env",func(w http.ResponseWriter,r *http.Request,id uint64,a request){if e:=recordLocalMetric(r.Context(),db,"env");e!=nil{failure(w,500,"internal");return};ok(w)})
+ bind("GET /api/mail",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
+  v,e:=readMail(r.Context(),db,id);if e!=nil{failure(w,500,"internal");return};reply(w,200,v)
+ })
+ bind("POST /api/mail/read",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
+  if e:=mailReadAll(r.Context(),db,id);e!=nil{failure(w,500,"internal");return};ok(w)
+ })
+ bind("POST /api/mail/delete",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
+  if a.MailID<1{failure(w,400,"bad");return}
+  v,e:=mailDelete(r.Context(),db,id,a.MailID);if errors.Is(e,errTradeMissing){failure(w,404,"missing");return};if e!=nil{failure(w,500,"internal");return};reply(w,200,v)
+ })
  bind("GET /api/presets",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
   rows,err:=db.QueryContext(r.Context(),"SELECT slot_id,data,label FROM character_presets WHERE account_id=? AND char_id=?",id,r.URL.Query().Get("char"));if err!=nil {failure(w,500,"internal");return};defer rows.Close()
   out:=map[string]any{}
@@ -59,11 +73,11 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
  })
  bind("POST /api/presets/forget",func(w http.ResponseWriter,r *http.Request,id uint64,a request){if _,err:=db.ExecContext(r.Context(),"DELETE FROM character_presets WHERE account_id=? AND char_id=?",id,a.Char);err!=nil {failure(w,500,"internal");return};ok(w)})
  bind("POST /api/run",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
-  if a.Skip {failure(w,501,"notImplemented");return}
+  if a.Skip {storySkip(w,r,db,id,a.Char,a.Stage);return}
   if a.Key==""||len(a.Key)>128||a.Stage==""||len(a.Stage)>128||len(a.Char)>128 {failure(w,400,"bad");return}
   if a.Party!="" && (!a.SL || !validOpKey(a.Party) || !runs.members(a.Party)[id]) {failure(w,403,"unauthorized");return}
   _,err:=db.ExecContext(r.Context(),"INSERT INTO game_runs(account_id,run_key,stage,char_id) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE run_key=VALUES(run_key)",id,a.Key,a.Stage,a.Char);if err!=nil {log.Printf("[RUN] account=%d stage=%q error=%v",id,a.Stage,err);failure(w,500,"internal");return}
-  if err=registerOpRun(r.Context(),db,id,a.Key,a.Stage,a.Party);err!=nil {log.Printf("[RUN] register op run: %v",err);failure(w,500,"internal");return}
+  if err=registerOpRun(r.Context(),db,id,a.Key,a.Stage,a.Party,a.Speed);err!=nil {log.Printf("[RUN] register op run: %v",err);failure(w,500,"internal");return}
   log.Printf("[RUN] account=%d stage=%q sl=%t accepted",id,a.Stage,a.SL)
   reply(w,200,map[string]any{"run":a.Key,"inc":0})
  })

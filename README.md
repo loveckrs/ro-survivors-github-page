@@ -78,6 +78,6 @@ RO Survivors 是一款受《Ragnarok Online》啟發的生存動作遊戲。選�
 
 ## 本地部署版維護與後端盤點
 
-本地版開發與維護：[jzjdsg](https://github.com/jzjdsg)。原作與第三方素材署名見 [製作名單](ro-survivors-frontend-2026-12-02/credits.html)。
+本地版開發與維護：[JZJDSG](https://github.com/jzjdsg)（原署名 Reven4nt）。原始版權聲明與第三方素材署名見 [製作名單](ro-survivors-frontend-2026-12-02/credits.html)。
 
 [本地後端 API 接入狀態](docs/local-api-audit.md)
