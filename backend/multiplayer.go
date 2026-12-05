@@ -32,6 +32,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   checks:=map[*lobbyPeer]*readyCheck{}
   tradeInvites:=map[*lobbyPeer]*lobbyPeer{}
   trades:=map[*lobbyPeer]*lobbyPeer{}
+  tradeSides:=map[*lobbyPeer]*tradeSide{}
   reports:=map[[2]uint64]time.Time{}
  up:=websocket.Upgrader{HandshakeTimeout:5*time.Second}
  mux.HandleFunc("GET /ws",func(w http.ResponseWriter,r *http.Request){
@@ -64,7 +65,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    for q,l:=range parties {if l==leader {enqueue(q,map[string]any{"t":"party","p":map[string]any{"leader":leader.id,"me":q.id,"members":members}})}}
   }
   endCheck:=func(l *lobbyPeer,why,name string){if ck:=checks[l];ck!=nil {delete(checks,l);for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheckEnd","why":why,"name":name})}}}
-  endTrade:=func(q *lobbyPeer,why string){if v:=trades[q];v!=nil {delete(trades,q);delete(trades,v);enqueue(q,map[string]any{"t":"tradeEnd","why":why});enqueue(v,map[string]any{"t":"tradeEnd","why":why})};delete(tradeInvites,q);for v,k:=range tradeInvites {if k==q {delete(tradeInvites,v);enqueue(v,map[string]any{"t":"tradeEnd","why":why})}}}
+  endTrade:=func(q *lobbyPeer,why string){if v:=trades[q];v!=nil {delete(trades,q);delete(trades,v);delete(tradeSides,q);delete(tradeSides,v);enqueue(q,map[string]any{"t":"tradeEnd","why":why});enqueue(v,map[string]any{"t":"tradeEnd","why":why})};delete(tradeInvites,q);for v,k:=range tradeInvites {if k==q {delete(tradeInvites,v);enqueue(v,map[string]any{"t":"tradeEnd","why":why})}}}
   leaveParty:=func(q *lobbyPeer){l:=parties[q];if l==nil{return};endCheck(l,"gone",q.name);delete(parties,q);enqueue(q,map[string]any{"t":"party","p":nil});var next *lobbyPeer;count:=0;for v,k:=range parties {if k==l {next=v;count++}};if count<=1 {if next!=nil {delete(parties,next);enqueue(next,map[string]any{"t":"party","p":nil})};return};if l==q {for v,k:=range parties {if k==l {parties[v]=next}};l=next};partyView(l)}
   mu.Lock()
   if rooms[room]==nil{rooms[room]=map[*lobbyPeer]bool{}}
@@ -131,10 +132,23 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    case "tradeReq":
     if target==nil {enqueue(p,map[string]any{"t":"tradeEnd","why":"gone"})}else if trades[p]!=nil||trades[target]!=nil||tradeInvites[target]!=nil||tradeInvites[p]!=nil {enqueue(p,map[string]any{"t":"tradeEnd","why":"busy"})}else {tradeInvites[target]=p;enqueue(target,map[string]any{"t":"tradeAsk","id":p.id,"name":p.name});v:=target;time.AfterFunc(30*time.Second,func(){mu.Lock();defer mu.Unlock();if tradeInvites[v]==p {delete(tradeInvites,v);enqueue(p,map[string]any{"t":"tradeEnd","why":"timeout"});enqueue(v,map[string]any{"t":"tradeEnd","why":"timeout"})}})};mu.Unlock();continue
    case "tradeReply":
-    if v:=tradeInvites[p];v!=nil&&v==target {delete(tradeInvites,p);if m["ok"]==true&&trades[p]==nil&&trades[v]==nil {trades[p]=v;trades[v]=p;aff,err:=tradePairAffinity(db,p.id,v.id);if err!=nil{log.Printf("trade affinity: %v",err);endTrade(p,"unavailable")}else{for _,q:=range []*lobbyPeer{p,v}{enqueue(q,map[string]any{"t":"tradeOpen","name":trades[q].name,"aff":aff,"allow":map[string]any{"uids":[]string{},"cards":[][]int{},"kafra":0,"free":[]string{},"cardMin":map[string]int{"normal":tradeCardAffinity("normal"),"miniboss":tradeCardAffinity("miniboss"),"mvp":tradeCardAffinity("mvp")}}})}}}else{enqueue(v,map[string]any{"t":"tradeEnd","why":"declined"})}};mu.Unlock();continue
+    if v:=tradeInvites[p];v!=nil&&v==target {delete(tradeInvites,p);if m["ok"]==true&&trades[p]==nil&&trades[v]==nil {trades[p]=v;trades[v]=p;tradeSides[p]=&tradeSide{Offer:emptyTradeOffer()};tradeSides[v]=&tradeSide{Offer:emptyTradeOffer()};aff,err:=tradePairAffinity(db,p.id,v.id);if err!=nil{log.Printf("trade affinity: %v",err);endTrade(p,"unavailable")}else{for _,q:=range []*lobbyPeer{p,v}{enqueue(q,map[string]any{"t":"tradeOpen","name":trades[q].name,"aff":aff,"allow":map[string]any{"uids":[]string{},"cards":[][]int{},"kafra":0,"free":[]string{},"cardMin":map[string]int{"normal":tradeCardAffinity("normal"),"miniboss":tradeCardAffinity("miniboss"),"mvp":tradeCardAffinity("mvp")}}})}}}else{enqueue(v,map[string]any{"t":"tradeEnd","why":"declined"})}};mu.Unlock();continue
    case "tradeChat":if v:=trades[p];v!=nil {if msg,ok:=m["text"].(string);ok&&len(msg)<=500 {for _,q:=range []*lobbyPeer{p,v}{enqueue(q,map[string]any{"t":"tradeChat","id":p.id,"name":p.name,"text":msg})}}};mu.Unlock();continue
    case "tradeCancel":endTrade(p,"cancel");mu.Unlock();continue
-   case "tradeOffer","tradeLock","tradeConfirm":endTrade(p,"unavailable");mu.Unlock();continue
+   case "tradeOffer","tradeLock","tradeConfirm":
+    if v:=trades[p];v!=nil {
+     a,b:=tradeSides[p],tradeSides[v]
+     if a==nil||b==nil {endTrade(p,"unavailable");mu.Unlock();continue}
+     switch t {
+     case "tradeOffer":
+      if !a.Lock {o,ok:=parseTradeOffer(m["o"]);if !ok||!tradeEmpty(o){endTrade(p,"missing");mu.Unlock();continue};a.Offer=o;b.Lock=false;b.OK=false;a.OK=false;enqueue(v,map[string]any{"t":"tradeOffer","o":o,"free":[]string{}})}
+     case "tradeLock":a.Lock=true
+     case "tradeConfirm":
+      if a.Lock&&b.Lock {a.OK=true}
+      if a.OK&&b.OK {endTrade(p,"unavailable");mu.Unlock();continue}
+     }
+     for _,q:=range []*lobbyPeer{p,v}{own,other:=tradeSides[q],tradeSides[trades[q]];enqueue(q,map[string]any{"t":"tradeState","me":map[string]bool{"lock":own.Lock,"ok":own.OK},"them":map[string]bool{"lock":other.Lock,"ok":other.OK},"mv":0,"tv":0})}
+    };mu.Unlock();continue
    case "profile":p.profile=m["p"];mu.Unlock();continue
    case "inspect":if target!=nil&&target.profile!=nil {enqueue(p,map[string]any{"t":"profile","id":target.id,"p":target.profile,"name":target.name,"look":target.state["look"]})};mu.Unlock();continue
    case "whisper":
