@@ -8,6 +8,8 @@ import (
  "net/http"
  "os"
  "os/signal"
+ "os/exec"
+ "strings"
  "path/filepath"
  "time"
 
@@ -41,7 +43,16 @@ func main() {
  cancel()
  if err != nil { log.Fatal("MariaDB connection failed: ",err) }
  log.Println("MariaDB connected: ro_survivors")
+ version := "本地版本"
+ ctxVersion, cancelVersion := context.WithTimeout(context.Background(),3*time.Second)
+ if b,e := exec.CommandContext(ctxVersion,"git","log","-1","--format=%cs · %h").Output(); e==nil { version="v"+strings.ReplaceAll(strings.TrimSpace(string(b)),"-",".") }
+ cancelVersion()
  mux := http.NewServeMux()
+ mux.HandleFunc("GET /api/version",func(w http.ResponseWriter,r *http.Request){
+  w.Header().Set("Content-Type","application/json")
+  w.Header().Set("Cache-Control","no-store")
+  json.NewEncoder(w).Encode(map[string]string{"version":version})
+ })
  accountRoutes(mux, db)
  gameRoutes(mux, db)
  multiplayerRoutes(mux,db)
