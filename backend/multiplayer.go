@@ -1,6 +1,8 @@
 package main
 import (
  "crypto/sha256"
+ "crypto/rand"
+ "encoding/hex"
  "database/sql"
  "encoding/json"
  "net/http"
@@ -20,6 +22,8 @@ type lobbyPeer struct {
  state map[string]any
 }
 func multiplayerRoutes(mux *http.ServeMux,db *sql.DB) {
+ runs:=newRunHub(db)
+ mux.HandleFunc("GET /ws-run",runs.serve)
  var mu sync.Mutex
  rooms:=map[string]map[*lobbyPeer]bool{}
   friends:=map[uint64]map[uint64]bool{}
@@ -101,7 +105,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB) {
      }
     };mu.Unlock();continue
    case "partyReady":
-    l:=parties[p];if ck:=checks[l];ck!=nil&&ck.members[p] {if m["ok"]!=true {endCheck(l,"declined",p.name)}else if time.Now().After(ck.expires){endCheck(l,"timeout","")}else{ck.ready[p]=true;ids:=[]uint64{};for q:=range ck.ready {ids=append(ids,q.id)};for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheck","trip":ck.trip,"ready":ids})};if len(ck.ready)==len(ck.members){endCheck(l,"full","")}}};mu.Unlock();continue
+    l:=parties[p];if ck:=checks[l];ck!=nil&&ck.members[p] {if m["ok"]!=true {endCheck(l,"declined",p.name)}else if time.Now().After(ck.expires){endCheck(l,"timeout","")}else{ck.ready[p]=true;ids:=[]uint64{};for q:=range ck.ready {ids=append(ids,q.id)};for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheck","trip":ck.trip,"ready":ids})};if len(ck.ready)==len(ck.members){var key [16]byte;if _,err:=rand.Read(key[:]);err!=nil {endCheck(l,"full","")}else{gk:=hex.EncodeToString(key[:]);ids:=map[uint64]bool{};for q:=range ck.members {ids[q.id]=true};if runs.create(gk,l.id,ids){ck.trip["gk"]=gk;delete(checks,l);for q:=range ck.members {enqueue(q,map[string]any{"t":"partyStart","trip":ck.trip})}}else{endCheck(l,"full","")}}}}};mu.Unlock();continue
    case "tradeReq":
     if target==nil {enqueue(p,map[string]any{"t":"tradeEnd","why":"gone"})}else if trades[p]!=nil||trades[target]!=nil||tradeInvites[target]!=nil||tradeInvites[p]!=nil {enqueue(p,map[string]any{"t":"tradeEnd","why":"busy"})}else {tradeInvites[target]=p;enqueue(target,map[string]any{"t":"tradeAsk","id":p.id,"name":p.name});v:=target;time.AfterFunc(30*time.Second,func(){mu.Lock();defer mu.Unlock();if tradeInvites[v]==p {delete(tradeInvites,v);enqueue(p,map[string]any{"t":"tradeEnd","why":"timeout"});enqueue(v,map[string]any{"t":"tradeEnd","why":"timeout"})}})};mu.Unlock();continue
    case "tradeReply":
