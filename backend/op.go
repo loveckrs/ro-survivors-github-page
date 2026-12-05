@@ -118,10 +118,15 @@ func opValidStats(a opRequest) bool {return validOpKey(a.Key)&&a.Secs>=0&&a.Secs
 func opRandomUID() (string,error) {
  b:=make([]byte,12);if _,err:=rand.Read(b);err!=nil{return "",err};return hex.EncodeToString(b),nil
 }
-func opOneGear() (opGrant,error) {
+var opBasicPool=[]int{2302,2402,2502,2102,2201}
+func opRewardItem(key string,index int) int {
+ sum:=sha256.Sum256([]byte(fmt.Sprintf("%s:%d",key,index)))
+ return opBasicPool[int(sum[0])%len(opBasicPool)]
+}
+func opOneGear(key string,index int) (opGrant,error) {
  g:=emptyGrant();uid,err:=opRandomUID();if err!=nil{return g,err}
- // 1101 is a basic sword already present in the bundled item assets.
- g.Gear=append(g.Gear,map[string]any{"uid":uid,"itemId":1101,"quality":0,"cards":[]any{}})
+ // Equipment IDs are selected from the verified low-tier armor pool in the bundled game data.
+ g.Gear=append(g.Gear,map[string]any{"uid":uid,"itemId":opRewardItem(key,index),"quality":0,"cards":[]any{}})
  return g,nil
 }
 func opApplyGrant(tx *sql.Tx,id uint64,g opGrant)(uint64,json.RawMessage,error){
@@ -165,14 +170,14 @@ func opClaim(tx *sql.Tx,id uint64,key string,g opGrant)(uint64,json.RawMessage,o
 func opSoloLoot(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a opRequest){
  if !opValidStats(a){opFail(w,"bad",400);return}
  tx,err:=db.BeginTx(r.Context(),nil);if err!=nil{opFail(w,"internal",500);return};defer tx.Rollback()
- var stage string;var group sql.NullString;var done bool
- err=tx.QueryRow("SELECT stage,group_key,finished FROM op_runs WHERE account_id=? AND run_key=? FOR UPDATE",id,a.Key).Scan(&stage,&group,&done)
+ var stage string;var group sql.NullString;var done bool;var started time.Time
+ err=tx.QueryRow("SELECT stage,group_key,finished,started_at FROM op_runs WHERE account_id=? AND run_key=? FOR UPDATE",id,a.Key).Scan(&stage,&group,&done,&started)
  if err!=nil{opFail(w,"missing",404);return}
  if group.Valid{opFail(w,"bad",400);return}
  g:=emptyGrant()
  if !done {
   // A bounded, server-generated starter reward; never trust client-supplied item IDs.
-  if a.Secs>=10 {g,err=opOneGear();if err!=nil{opFail(w,"internal",500);return}}
+  if a.Secs>=10 && time.Since(started)>=10*time.Second {g,err=opOneGear(a.Key,0);if err!=nil{opFail(w,"internal",500);return}}
   if _,err=tx.Exec("UPDATE op_runs SET finished=1,progress=? WHERE account_id=? AND run_key=?",opStats(a),id,a.Key);err!=nil{opFail(w,"internal",500);return}
  }
  rev,doc,granted,err:=opClaim(tx,id,a.Key,g);if err!=nil{opFail(w,"internal",500);return}
@@ -256,7 +261,7 @@ func opGroupView(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,gk s
  drops:=[]opDrop{}
  if ready {
   // The safe starter loot pool can be extended with stage-specific server tables.
-  for _,m:=range members {if m.Done {drops=append(drops,opDrop{Kind:"gear",Ref:1101,Quality:0,Need:true});break}}
+  for _,m:=range members {if m.Done {drops=append(drops,opDrop{Kind:"gear",Ref:opRewardItem(gk,0),Quality:0,Need:true});break}}
  }
  if ready&&len(rawResult)==0&&(expired||allPicked){
   rolls:=opResolve(gk,members,len(drops))
@@ -280,9 +285,9 @@ func opGroupView(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,gk s
 func opGroupPick(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a opRequest){
  if !validOpKey(a.GK)||len(a.Picks)==0||len(a.Picks)>64{opFail(w,"bad",400);return}
  tx,err:=db.BeginTx(r.Context(),nil);if err!=nil{opFail(w,"internal",500);return};defer tx.Rollback()
- members,_,result,err:=opReadGroup(tx,a.GK,id)
+ members,deadline,result,err:=opReadGroup(tx,a.GK,id)
  if err!=nil{opFail(w,"missing",404);return}
- if len(result)>0{opFail(w,"closed",409);return}
+ if len(result)>0||time.Now().UTC().After(deadline){opFail(w,"closed",409);return}
  var current map[string]string
  for _,m:=range members{if m.ID==id{current=m.Picks;break}}
  for k,v:=range a.Picks{
@@ -313,7 +318,7 @@ func opGroupClaim(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,gk 
  if err!=nil{opFail(w,"missing",404);return}
  g:=emptyGrant()
  for _,roll:=range rolls {if roll!=nil&&roll.Win==ownIndex{
-  var piece opGrant;piece,err=opOneGear();if err!=nil{opFail(w,"internal",500);return}
+  var piece opGrant;piece,err=opOneGear(gk,0);if err!=nil{opFail(w,"internal",500);return}
   g.Gear=append(g.Gear,piece.Gear...)
  }}
  rev,doc,grant,err:=opClaim(tx,id,runKey,g);if err!=nil{opFail(w,"internal",500);return}
