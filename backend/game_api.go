@@ -9,7 +9,7 @@ import (
  "log"
 )
 
-func gameRoutes(mux *http.ServeMux, db *sql.DB) {
+func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
  type request struct {
   Char string `json:"char"`
   Slot json.RawMessage `json:"slot"`
@@ -20,6 +20,7 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB) {
   Skip bool `json:"skip"`
   SL bool `json:"sl"`
   Op string `json:"op"`
+  Party string `json:"party"`
  }
  type handler func(http.ResponseWriter,*http.Request,uint64,request)
  bind:=func(pattern string, h handler){
@@ -60,7 +61,9 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB) {
  bind("POST /api/run",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
   if a.Skip {failure(w,501,"notImplemented");return}
   if a.Key==""||len(a.Key)>128||a.Stage==""||len(a.Stage)>128||len(a.Char)>128 {failure(w,400,"bad");return}
+  if a.Party!="" && (!a.SL || !validOpKey(a.Party) || !runs.members(a.Party)[id]) {failure(w,403,"unauthorized");return}
   _,err:=db.ExecContext(r.Context(),"INSERT INTO game_runs(account_id,run_key,stage,char_id) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE run_key=VALUES(run_key)",id,a.Key,a.Stage,a.Char);if err!=nil {log.Printf("[RUN] account=%d stage=%q error=%v",id,a.Stage,err);failure(w,500,"internal");return}
+  if err=registerOpRun(r.Context(),db,id,a.Key,a.Stage,a.Party);err!=nil {log.Printf("[RUN] register op run: %v",err);failure(w,500,"internal");return}
   log.Printf("[RUN] account=%d stage=%q sl=%t accepted",id,a.Stage,a.SL)
   reply(w,200,map[string]any{"run":a.Key,"inc":0})
  })
