@@ -216,6 +216,16 @@ func towerStart(ctx context.Context, db *sql.DB, owner uint64, m towerMessage) (
 	if e = tx.QueryRowContext(ctx, "SELECT doc FROM account_saves WHERE account_id=? FOR UPDATE", owner).Scan(&raw); e != nil {
 		return s, e
 	}
+	if e = towerRankCanStart(tx, owner); e != nil {
+		return s, e
+	}
+	waiting, _, e := towerRankState(ctx, tx, owner, m.CharID)
+	if e != nil {
+		return s, e
+	}
+	if waiting {
+		return s, endlessRule("pending")
+	}
 	save, e := parseTradeSave(raw)
 	if e != nil {
 		return s, e
@@ -228,6 +238,9 @@ func towerStart(ctx context.Context, db *sql.DB, owner uint64, m towerMessage) (
 	if e != nil {
 		return s, e
 	}
+	if e = rankSafeSnapshot(snap); e != nil {
+		return s, e
+	}
 	if c.Promotion == "" {
 		return s, endlessRule("job")
 	}
@@ -238,8 +251,15 @@ func towerStart(ctx context.Context, db *sql.DB, owner uint64, m towerMessage) (
 	// The original UI closes a prior saved run when a new game starts.
 	prev, e := readTowerRun(tx.QueryRow("SELECT "+towerCols+" FROM endless_local_runs WHERE account_id=? AND char_id=? AND state IN ('open','suspended') ORDER BY id DESC LIMIT 1 FOR UPDATE", owner, m.CharID))
 	if e == nil {
-		if _, e = towerSettleTx(tx, prev); e != nil {
-			return s, e
+		priorStatus, closeErr := towerSettleTx(tx, prev)
+		if closeErr != nil {
+			return s, closeErr
+		}
+		if priorStatus == "pending" {
+			if closeErr = tx.Commit(); closeErr != nil {
+				return s, closeErr
+			}
+			return s, endlessRule("pending")
 		}
 		rec, e = endlessLoad(tx, owner, m.CharID, true)
 		if e != nil {
@@ -495,57 +515,65 @@ func sanitizeTowerPreset(p *towerPreset, maxCards int) ([]byte, error) {
 	}
 	return json.Marshal(out)
 }
+
+// Called only after the server replay has matched the append-only stream.
+func towerApplyProgressTx(tx *sql.Tx, s towerRun, c *towerClaim) error {
+	rec, e := endlessLoad(tx, s.Owner, s.Char, true)
+	if e != nil {
+		return e
+	}
+	rec.Progress.Best = max(rec.Progress.Best, c.BestWave)
+	if c.Cleared > 0 {
+		rec.Progress.Reached = max(rec.Progress.Reached, min(s.Last, c.BestWave+1))
+	}
+	rec.Progress.Earned += towerPoints(s.Wave, c.Cleared)
+	var preset []byte
+	replace := s.Mode == "floors" && c.Cleared > 0 && s.Wave == rec.Floors.Next
+	if replace {
+		rec.Floors.Next = s.Wave + c.Cleared
+		preset, e = sanitizeTowerPreset(c.FloorBuild, rec.Floors.Next-1)
+		if e != nil {
+			return e
+		}
+		if len(preset) > 0 {
+			var p towerPreset
+			if e = json.Unmarshal(preset, &p); e != nil {
+				return e
+			}
+			rec.Floors.Cards = len(p.Cards)
+		} else {
+			rec.Floors.Cards = 0
+		}
+	}
+	if e = endlessStore(tx, s.Owner, s.Char, rec); e != nil {
+		return e
+	}
+	if _, e = tx.Exec("UPDATE endless_progress SET earned=?,reached=?,best=? WHERE account_id=? AND char_id=?", rec.Progress.Earned, rec.Progress.Reached, rec.Progress.Best, s.Owner, s.Char); e != nil {
+		return e
+	}
+	var p any
+	if len(preset) > 0 {
+		p = preset
+	}
+	score := int64(0)
+	if s.Mode == "tower" {
+		score = c.Score
+	}
+	if _, e = tx.Exec("INSERT INTO endless_local_meta(account_id,char_id,best_score,floor_preset) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE best_score=GREATEST(best_score,VALUES(best_score)),floor_preset=IF(?,VALUES(floor_preset),floor_preset)", s.Owner, s.Char, score, p, replace); e != nil {
+		return e
+	}
+	return nil
+}
 func towerSettleTx(tx *sql.Tx, s towerRun) (string, error) {
 	if s.State == "saved" {
 		return s.Result, nil
 	}
 	status := "empty"
-	if c := s.Stream.Claim; c != nil && s.Stream.Ticks > 0 && towerClaimOK(s, *c) {
-		status = "local"
-		rec, e := endlessLoad(tx, s.Owner, s.Char, true)
-		if e != nil {
+	if c := s.Stream.Claim; c != nil && s.Stream.Ticks > 0 && towerClaimOK(s, *c) && (c.Score > 0 || c.Cleared > 0) {
+		if e := queueTowerVerification(tx, s); e != nil {
 			return "", e
 		}
-		rec.Progress.Best = max(rec.Progress.Best, c.BestWave)
-		if c.Cleared > 0 {
-			rec.Progress.Reached = max(rec.Progress.Reached, min(s.Last, c.BestWave+1))
-		}
-		rec.Progress.Earned += towerPoints(s.Wave, c.Cleared)
-		var preset []byte
-		replace := s.Mode == "floors" && c.Cleared > 0 && s.Wave == rec.Floors.Next
-		if replace {
-			rec.Floors.Next = s.Wave + c.Cleared
-			preset, e = sanitizeTowerPreset(c.FloorBuild, rec.Floors.Next-1)
-			if e != nil {
-				return "", e
-			}
-			if len(preset) > 0 {
-				var p towerPreset
-				if e = json.Unmarshal(preset, &p); e != nil {
-					return "", e
-				}
-				rec.Floors.Cards = len(p.Cards)
-			} else {
-				rec.Floors.Cards = 0
-			}
-		}
-		if e = endlessStore(tx, s.Owner, s.Char, rec); e != nil {
-			return "", e
-		}
-		if _, e = tx.Exec("UPDATE endless_progress SET earned=?,reached=?,best=? WHERE account_id=? AND char_id=?", rec.Progress.Earned, rec.Progress.Reached, rec.Progress.Best, s.Owner, s.Char); e != nil {
-			return "", e
-		}
-		var p any
-		if len(preset) > 0 {
-			p = preset
-		}
-		score := int64(0)
-		if s.Mode == "tower" {
-			score = c.Score
-		}
-		if _, e = tx.Exec("INSERT INTO endless_local_meta(account_id,char_id,best_score,floor_preset) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE best_score=GREATEST(best_score,VALUES(best_score)),floor_preset=IF(?,VALUES(floor_preset),floor_preset)", s.Owner, s.Char, score, p, replace); e != nil {
-			return "", e
-		}
+		status = "pending"
 	}
 	_, e := tx.Exec("UPDATE endless_local_runs SET state='saved',result=?,snapshot='{}',preset=NULL,stream='{}',updated_at=UTC_TIMESTAMP(3) WHERE id=?", status, s.ID)
 	return status, e

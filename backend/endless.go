@@ -18,8 +18,8 @@ import (
 var endlessDDL string
 
 func endlessSchema(db *sql.DB) error {
-	tables := []string{"endless_progress", "endless_verified_results", "endless_local_runs", "endless_local_meta"}
-	ddl := strings.TrimSpace(endlessDDL) + "\n" + strings.TrimSpace(endlessLocalDDL)
+	tables := []string{"endless_progress", "endless_verified_results", "endless_local_runs", "endless_local_meta", "endless_rank_jobs"}
+	ddl := strings.TrimSpace(endlessDDL) + "\n" + strings.TrimSpace(endlessLocalDDL) + "\n" + strings.TrimSpace(endlessVerifyDDL)
 	for i, stmt := range strings.Split(strings.TrimSuffix(ddl, ";"), ";") {
 		var count int
 		if err := db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?", tables[i]).Scan(&count); err != nil {
@@ -304,7 +304,12 @@ func endlessHTTP(w http.ResponseWriter, r *http.Request, db *sql.DB, id uint64, 
 		if rec.VerifiedSet {
 			verified = rec.Verified
 		}
-		out = map[string]any{"progress": rec.Progress, "floors": rec.Floors, "verified": verified, "bestScore": rec.BestScore, "suspended": rec.Suspended}
+		pending, verdict, err := towerRankState(ctx, tx, id, a.Char)
+		if err != nil {
+			failure(w, 500, "internal")
+			return
+		}
+		out = map[string]any{"progress": rec.Progress, "floors": rec.Floors, "verified": verified, "bestScore": rec.BestScore, "suspended": rec.Suspended, "rankPending": pending, "rankVerdict": verdict}
 	case "upgrade":
 		level := rec.Progress.Ups[a.ID]
 		cost, ok := endlessUpgradeCost(a.ID, level)
@@ -327,6 +332,15 @@ func endlessHTTP(w http.ResponseWriter, r *http.Request, db *sql.DB, id uint64, 
 		rec.Progress.Skills = a.Skills
 		out = map[string]any{"progress": rec.Progress}
 	case "floorReset":
+		pending, _, err := towerRankState(ctx, tx, id, a.Char)
+		if err != nil {
+			failure(w, 500, "internal")
+			return
+		}
+		if pending {
+			failure(w, 409, "pending")
+			return
+		}
 		if _, err = tx.ExecContext(ctx, "UPDATE endless_local_meta SET floor_preset=NULL WHERE account_id=? AND char_id=?", id, a.Char); err != nil {
 			failure(w, 500, "internal")
 			return

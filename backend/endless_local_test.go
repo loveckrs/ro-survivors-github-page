@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -142,19 +143,38 @@ func TestMariaDBEndlessLocalSocket(t *testing.T) {
 		t.Fatal("reconnect offsets")
 	}
 	send(reconnect, map[string]any{"t": "end", "claim": claim})
-	if read(reconnect, "saved")["status"] != "local" {
-		t.Fatal("local personal run not settled")
+	if read(reconnect, "saved")["status"] != "pending" {
+		t.Fatal("run not queued for server replay")
+	}
+	if v := info(); v["progress"].(map[string]any)["earned"] != float64(0) || v["rankPending"] != true {
+		t.Fatalf("unverified run escaped pending state: %+v", v)
+	}
+	job, err := nextRankJob(context.Background(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.RunID != id {
+		t.Fatal("claimed incorrect job")
+	}
+	// Exercise the database publisher with the exact result returned by the
+	// replay worker. The browser engine is exercised separately.
+	out := rankPlayback{Ticks: job.Replay.Stream.Ticks, Checks: job.Replay.Stream.Checks, Claim: *job.Replay.Stream.Claim}
+	if err = finishRankJob(context.Background(), db, job, out, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err = finishRankJob(context.Background(), db, job, out, nil); err != nil {
+		t.Fatal(err)
 	}
 	repeat := dial()
 	send(repeat, map[string]any{"t": "resume", "token": ta, "run": id})
 	read(repeat, "saved")
 	r := info()
-	if r["progress"].(map[string]any)["earned"] != float64(1) || r["bestScore"] != float64(12345) || r["suspended"] != nil || r["verified"] != nil {
+	if r["progress"].(map[string]any)["earned"] != float64(1) || r["bestScore"] != float64(12345) || r["suspended"] != nil || r["verified"] != nil || r["rankVerdict"] != "replay_match" {
 		t.Fatal(r)
 	}
 	var count int
-	if e := db.QueryRow("SELECT COUNT(*) FROM endless_verified_results WHERE account_id=?", a).Scan(&count); e != nil || count != 0 {
-		t.Fatalf("local result entered leaderboard: %d %v", count, e)
+	if e := db.QueryRow("SELECT COUNT(*) FROM endless_verified_results WHERE account_id=?", a).Scan(&count); e != nil || count != 1 {
+		t.Fatalf("verified result did not enter leaderboard exactly once: %d %v", count, e)
 	}
 	floors, first := start("floors", false)
 	fid := uint64(first["run"].(float64))
@@ -163,7 +183,17 @@ func TestMariaDBEndlessLocalSocket(t *testing.T) {
 	claim["floorBuild"] = map[string]any{"deity": "bash", "cards": []any{card}}
 	send(floors, map[string]any{"t": "in", "at": 0, "from": 0, "runs": []int{0, 0, 3620}, "checks": check(120), "picks": []int{0, 0}, "claim": claim})
 	send(floors, map[string]any{"t": "end", "claim": claim})
-	read(floors, "saved")
+	if read(floors, "saved")["status"] != "pending" {
+		t.Fatal("floor not queued")
+	}
+	job, err = nextRankJob(context.Background(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out = rankPlayback{Ticks: job.Replay.Stream.Ticks, Checks: job.Replay.Stream.Checks, Claim: *job.Replay.Stream.Claim}
+	if err = finishRankJob(context.Background(), db, job, out, nil); err != nil {
+		t.Fatal(err)
+	}
 	if f := info()["floors"].(map[string]any); f["next"] != float64(2) || f["cards"] != float64(1) {
 		t.Fatal(f)
 	}
@@ -177,5 +207,71 @@ func TestMariaDBEndlessLocalSocket(t *testing.T) {
 	_, rechoose := start("floors", true)
 	if rechoose["preset"].(map[string]any)["rechoose"] != true {
 		t.Fatal(rechoose)
+	}
+}
+
+func TestTowerRankRejectsPlaybackDifferences(t *testing.T) {
+	q := towerClaim{Wave: 1, Score: 120}
+	j := rankJob{Replay: rankEnvelope{Stream: towerStream{Ticks: 30, Checks: []string{"01234567"}, Claim: &q}}}
+	good := rankPlayback{Ticks: 30, Checks: []string{"01234567"}, Claim: q}
+	if !rankMatches(j, good) {
+		t.Fatal("matching deterministic digest rejected")
+	}
+	altered := good
+	altered.Claim.Score++
+	if rankMatches(j, altered) {
+		t.Fatal("client score trusted over replay score")
+	}
+	altered = good
+	altered.Checks = []string{"10234567"}
+	if rankMatches(j, altered) {
+		t.Fatal("hash mismatch accepted")
+	}
+	altered = good
+	altered.Checks = []string{}
+	if rankMatches(j, altered) {
+		t.Fatal("missing prefix accepted")
+	}
+	if rankSafeSnapshot(json.RawMessage(`{"name":"<script>bad</script>"}`)) == nil {
+		t.Fatal("allowed a markup-bearing render payload")
+	}
+}
+
+func TestMariaDBEndlessRankRejectsMismatchedRun(t *testing.T) {
+	db := testDB(t)
+	if e := endlessSchema(db); e != nil {
+		t.Fatal(e)
+	}
+	a, _ := testAccount(t, db, 4, 0)
+	chars := `[{"id":"rankbad","name":"Reject Fixture","job":"swordsman","promotion":"knight","mvpsDefeated":["mastering"],"equipped":{}}]`
+	data, _ := json.Marshal(map[string]string{"characters.v1": chars, "account.v1": `{"inventory":[],"cards":{},"kafra":0}`})
+	testExec(t, db, "UPDATE account_saves SET doc=? WHERE account_id=?", data, a)
+	ctx := context.Background()
+	s, e := towerStart(ctx, db, a, towerMessage{Wave: 1, Build: endlessBuild, Engine: endlessEngine, CharID: "rankbad"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	claim := &towerClaim{Wave: 1, Score: 25}
+	if e = towerUpdateStream(ctx, db, a, s.ID, s.Lease, towerMessage{Runs: []int{0, 0, 30}, Checks: []string{"01234567"}, Claim: claim}); e != nil {
+		t.Fatal(e)
+	}
+	if state, e := towerFinish(ctx, db, a, s.ID, s.Lease, towerMessage{Claim: claim}); state != "pending" || e != nil {
+		t.Fatal(state, e)
+	}
+	j, e := nextRankJob(ctx, db)
+	if e != nil || j.RunID != s.ID {
+		t.Fatal(j.RunID, e)
+	}
+	bad := rankPlayback{Ticks: 30, Checks: []string{"01234567"}, Claim: towerClaim{Wave: 1, Score: 24}}
+	if e = finishRankJob(ctx, db, j, bad, nil); e != nil {
+		t.Fatal(e)
+	}
+	var state string
+	if e = db.QueryRow("SELECT state FROM endless_rank_jobs WHERE run_id=?", s.ID).Scan(&state); state != "rejected" || e != nil {
+		t.Fatal(state, e)
+	}
+	var n int
+	if e = db.QueryRow("SELECT COUNT(*) FROM endless_verified_results WHERE account_id=?", a).Scan(&n); n != 0 || e != nil {
+		t.Fatal(n, e)
 	}
 }
