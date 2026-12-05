@@ -172,6 +172,13 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   for {
    var m map[string]any;if c.ReadJSON(&m)!=nil{return}
    t,_:=m["t"].(string)
+   var chatLinks []*lobbyChatLink
+   if t=="chat"||t=="whisper" {
+    if message,ok:=m["text"].(string);ok&&len(message)>0&&len(message)<=500 {
+     // Read the sender's save outside the shared lobby lock.
+     chatLinks=lobbyChatResolve(r.Context(),db,p.id,lobbyChatRefs(message,m["links"]))
+    }
+   }
    mu.Lock()
    if active[p.id]!=p{mu.Unlock();return}
    var target *lobbyPeer
@@ -375,7 +382,14 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    case "inspect":if target!=nil&&target.profile!=nil {enqueue(p,map[string]any{"t":"profile","id":target.id,"p":target.profile,"name":target.name,"look":target.state["look"]})};mu.Unlock();continue
    case "whisper":
     to,_:=m["to"].(string);target=findLobbyPlayer(active,p.id,to)
-    msg,ok:=m["text"].(string);if target==nil {enqueue(p,map[string]any{"t":"whisperErr","name":m["to"]})}else if ok&&len(msg)>0&&len(msg)<=500 {enqueue(target,map[string]any{"t":"whisper","id":p.id,"name":p.name,"text":msg,"out":false,"c":p.room.channel});enqueue(p,map[string]any{"t":"whisper","id":target.id,"name":target.name,"text":msg,"out":true,"c":target.room.channel})};mu.Unlock();continue
+    msg,ok:=m["text"].(string)
+    if target==nil {enqueue(p,map[string]any{"t":"whisperErr","name":m["to"]})}else if ok&&len(msg)>0&&len(msg)<=500 {
+     incoming:=map[string]any{"t":"whisper","id":p.id,"name":p.name,"text":msg,"out":false,"c":p.room.channel}
+     echo:=map[string]any{"t":"whisper","id":target.id,"name":target.name,"text":msg,"out":true,"c":target.room.channel}
+     if len(chatLinks)>0 {incoming["links"]=chatLinks;echo["links"]=chatLinks}
+     enqueue(target,incoming);enqueue(p,echo)
+    }
+    mu.Unlock();continue
    case "emote":for q:=range rooms[p.room]{enqueue(q,map[string]any{"t":"emote","id":p.id,"e":m["e"]})};mu.Unlock();continue
    }
    if t!="move"&&t!="look"&&t!="chat"{mu.Unlock();continue}
@@ -390,6 +404,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
        (ch!="local"&&ch!="general"&&ch!="trade"&&ch!="party"&&!localeLobbyChat(ch))||
        (ch=="party"&&parties[p]==nil){mu.Unlock();continue}
     out["text"]=s;out["ch"]=ch;out["c"]=p.room.channel
+    if len(chatLinks)>0 {out["links"]=chatLinks}
    }
    p.state=next
    if t=="move" {out=map[string]any{"t":"moves","m":[][]any{{p.id,next["x"],next["y"],next["f"]}}}}
