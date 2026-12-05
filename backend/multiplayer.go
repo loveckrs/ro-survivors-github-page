@@ -25,7 +25,6 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
  mux.HandleFunc("GET /ws-run",runs.serve)
  var mu sync.Mutex
  rooms:=map[string]map[*lobbyPeer]bool{}
-  friends:=map[uint64]map[uint64]bool{}
   requests:=map[uint64]map[uint64]bool{}
   parties:=map[*lobbyPeer]*lobbyPeer{}
   invites:=map[*lobbyPeer]*lobbyPeer{}
@@ -51,7 +50,12 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   enqueue:=func(q *lobbyPeer,v any){select{case q.send<-v:default:q.conn.Close()}}
   friendView:=func(q *lobbyPeer){
    list:=[]any{};asks:=[]string{}
-   for _,members:=range rooms {for v:=range members {if friends[q.id][v.id] {ch:=0;for k,rs:=range rooms {if rs[v] {ch,_=strconv.Atoi(k)}};list=append(list,map[string]any{"name":v.name,"id":v.id,"on":ch,"aff":0})};if requests[q.id][v.id] {asks=append(asks,v.name)}}}
+   rows,err:=db.Query("SELECT IF(user_id=?,friend_id,user_id),IF(user_id=?,friend_name,user_name),affinity FROM friends WHERE user_id=? OR friend_id=?",q.id,q.id,q.id,q.id)
+   if err!=nil {log.Printf("friend list: %v",err);return}
+   defer rows.Close()
+   for rows.Next(){var id uint64;var name string;var aff int;if err:=rows.Scan(&id,&name,&aff);err!=nil{log.Printf("friend scan: %v",err);return};ch:=0;for k,rs:=range rooms {for v:=range rs {if v.id==id {ch,_=strconv.Atoi(k);name=v.name}}};list=append(list,map[string]any{"name":name,"id":id,"on":ch,"aff":aff})}
+   if err:=rows.Err();err!=nil{log.Printf("friend rows: %v",err);return}
+   for _,members:=range rooms {for v:=range members {if requests[q.id][v.id] {asks=append(asks,v.name)}}}
    enqueue(q,map[string]any{"t":"friends","list":list,"asks":asks})
   }
   partyView:=func(leader *lobbyPeer){
@@ -68,9 +72,10 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   enqueue(p,map[string]any{"t":"welcome","id":p.id,"players":players,"channel":room})
   for q:=range rooms[room]{enqueue(q,map[string]any{"t":"join","p":p.state})}
   rooms[room][p]=true
+  if _,err:=db.Exec("UPDATE friends SET user_name=IF(user_id=?, ?, user_name), friend_name=IF(friend_id=?, ?, friend_name) WHERE user_id=? OR friend_id=?",p.id,p.name,p.id,p.name,p.id,p.id);err!=nil{log.Printf("friend name update: %v",err)}
   for _,rs:=range rooms {for q:=range rs {friendView(q)}}
   mu.Unlock()
-  defer func(){mu.Lock();defer mu.Unlock();endTrade(p,"gone");leaveParty(p);delete(invites,p);for q,v:=range invites {if v==p {delete(invites,q)}};delete(rooms[room],p);for _,rs:=range rooms {for q:=range rs {friendView(q)}};for q:=range rooms[room]{enqueue(q,map[string]any{"t":"leave","id":p.id})};if len(rooms[room])==0{delete(rooms,room)};close(p.send)}()
+  defer func(){mu.Lock();defer mu.Unlock();endTrade(p,"gone");leaveParty(p);delete(invites,p);for q,v:=range invites {if v==p {delete(invites,q)}};delete(rooms[room],p);delete(requests,p.id);for _,pending:=range requests {delete(pending,p.id)};for _,rs:=range rooms {for q:=range rs {friendView(q)}};for q:=range rooms[room]{enqueue(q,map[string]any{"t":"leave","id":p.id})};if len(rooms[room])==0{delete(rooms,room)};close(p.send)}()
   go func(){ticker:=time.NewTicker(20*time.Second);defer ticker.Stop();defer c.Close();for{select{case v,ok:=<-p.send:if !ok{return};c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(v)!=nil{return};case <-ticker.C:if c.WriteControl(websocket.PingMessage,nil,time.Now().Add(5*time.Second))!=nil{return}}}}()
   c.SetReadDeadline(time.Now().Add(60*time.Second));c.SetPongHandler(func(string)error{return c.SetReadDeadline(time.Now().Add(60*time.Second))})
   for {
@@ -81,11 +86,28 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    for q:=range rooms[room] {if q!=p {if id,ok:=m["id"].(float64);ok&&id==float64(q.id){target=q};if name,ok:=m["to"].(string);ok&&strings.EqualFold(name,q.name){target=q}}}
    if t=="friendAdd"||t=="friendReply"||t=="friendRemove" {name,_:=m["name"].(string);for _,rs:=range rooms {for q:=range rs {if q!=p&&strings.EqualFold(q.name,name){target=q}}}
     note:=func(what string){enqueue(p,map[string]any{"t":"friendNote","what":what,"name":name})}
-    if target==nil {note("notFound")}else {if friends[p.id]==nil {friends[p.id]=map[uint64]bool{}};if friends[target.id]==nil {friends[target.id]=map[uint64]bool{}};if requests[target.id]==nil {requests[target.id]=map[uint64]bool{}}
-     switch t {case "friendAdd":if friends[p.id][target.id]{note("already")}else if len(requests[target.id])>=50 {note("pending")}else {requests[target.id][p.id]=true;note("sent");enqueue(target,map[string]any{"t":"friendAsk","name":p.name})}
-     case "friendReply":if requests[p.id][target.id]{delete(requests[p.id],target.id);if m["ok"]==true {friends[p.id][target.id]=true;friends[target.id][p.id]=true;note("added");enqueue(target,map[string]any{"t":"friendNote","what":"added","name":p.name})}}
-     case "friendRemove":delete(friends[p.id],target.id);delete(friends[target.id],p.id);note("removed")}
-     friendView(p);friendView(target)}
+    if t=="friendRemove" {
+     var err error
+     var result sql.Result
+     if target!=nil {result,err=db.Exec("DELETE FROM friends WHERE user_id=LEAST(?,?) AND friend_id=GREATEST(?,?)",p.id,target.id,p.id,target.id)}else{result,err=db.Exec("DELETE FROM friends WHERE (user_id=? AND friend_name=?) OR (friend_id=? AND user_name=?)",p.id,name,p.id,name)}
+     if err!=nil {log.Printf("friend remove: %v",err);note("notFound")}else if n,e:=result.RowsAffected();e==nil&&n>0 {note("removed")}else{note("notFound")}
+    }else if target==nil {note("notFound")}else {
+     if requests[target.id]==nil {requests[target.id]=map[uint64]bool{}}
+     switch t {
+     case "friendAdd":
+      var exists int
+      err:=db.QueryRow("SELECT COUNT(*) FROM friends WHERE user_id=LEAST(?,?) AND friend_id=GREATEST(?,?)",p.id,target.id,p.id,target.id).Scan(&exists)
+      if err!=nil {log.Printf("friend add: %v",err);note("notFound")}else if exists>0 {note("already")}else if requests[target.id][p.id]||len(requests[target.id])>=50 {note("pending")}else {requests[target.id][p.id]=true;note("sent");enqueue(target,map[string]any{"t":"friendAsk","name":p.name})}
+     case "friendReply":
+      if requests[p.id][target.id] {
+       if m["ok"]==true {
+        lo,hi:=p,target;if lo.id>hi.id {lo,hi=hi,lo}
+        if _,err:=db.Exec("INSERT INTO friends (user_id,friend_id,user_name,friend_name) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE user_name=VALUES(user_name),friend_name=VALUES(friend_name)",lo.id,hi.id,lo.name,hi.name);err!=nil{log.Printf("friend accept: %v",err);note("notFound")}else{delete(requests[p.id],target.id);delete(requests[target.id],p.id);note("added");enqueue(target,map[string]any{"t":"friendNote","what":"added","name":p.name})}
+       }else{delete(requests[p.id],target.id)}
+      }
+     }
+    }
+    friendView(p);if target!=nil {friendView(target)}
     mu.Unlock();continue
    }
    switch t {
