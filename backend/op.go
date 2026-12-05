@@ -189,6 +189,7 @@ func opApplyGrant(tx *sql.Tx,id uint64,g opGrant)(uint64,json.RawMessage,error){
  }
  b,err:=json.Marshal(stash);if err!=nil{return 0,nil,err}
  doc["account.v1"],err=json.Marshal(string(b));if err!=nil{return 0,nil,err}
+ if err:=rewardApplyEggs(doc,g.Eggs,time.Now());err!=nil{return 0,nil,err}
  raw,err=json.Marshal(doc);if err!=nil||len(raw)>4<<20{return 0,nil,fmt.Errorf("save too large")}
  if _,err=tx.Exec("UPDATE account_saves SET rev=rev+1,doc=? WHERE account_id=?",raw,id);err!=nil{return 0,nil,err}
  return rev+1,raw,nil

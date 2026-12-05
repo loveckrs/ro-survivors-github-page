@@ -132,17 +132,20 @@ func groupRegisterDrops(ctx context.Context, db *sql.DB, runs *runHub, id uint64
 // names a monster or claims an item. These are bounded observations, not a
 // cryptographic proof that a hostile simulation host played honestly.
 type groupDropWitness struct {
-	started time.Time
-	ended   bool
-	live    map[uint64]string
-	seen    map[uint64]bool
-	kills   map[string]int
+	started   time.Time
+	ended     bool
+	live      map[uint64]string
+	elite     map[uint64]int
+	seen      map[uint64]bool
+	kills     map[string]int
+	eggCounts map[string]map[int]int
 }
 
 func (g *groupDropWitness) newHost() {
 	// Replica promotion starts a new numbering epoch; keep observed kills,
 	// but wait for the new authenticated host to send its spawn snapshots.
 	g.live = nil
+	g.elite = nil
 	g.seen = nil
 }
 func (g *groupDropWitness) goSince(at time.Time, secs *float64) {
@@ -151,7 +154,7 @@ func (g *groupDropWitness) goSince(at time.Time, secs *float64) {
 	}
 	g.started = at.Add(time.Duration(*secs * float64(time.Second)))
 }
-func (g *groupDropWitness) observe(at time.Time, raw json.RawMessage) {
+func (g *groupDropWitness) observe(at time.Time, raw json.RawMessage, players ...int) {
 	if g.ended || g.started.IsZero() || at.Before(g.started) {
 		return
 	}
@@ -165,6 +168,7 @@ func (g *groupDropWitness) observe(at time.Time, raw json.RawMessage) {
 	}
 	if g.live == nil {
 		g.live = map[uint64]string{}
+		g.elite = map[uint64]int{}
 		g.seen = map[uint64]bool{}
 	}
 	for _, x := range packet.New {
@@ -179,6 +183,12 @@ func (g *groupDropWitness) observe(at time.Time, raw json.RawMessage) {
 		if _, ok := soloDropData.Enemies[species]; ok {
 			g.seen[n] = true
 			g.live[n] = species
+			if len(x) >= 3 {
+				var e int
+				if json.Unmarshal(x[2], &e) == nil && (e == 0 || e == 1) {
+					g.elite[n] = e
+				}
+			}
 		}
 	}
 	for _, id := range packet.Dead {
@@ -187,10 +197,27 @@ func (g *groupDropWitness) observe(at time.Time, raw json.RawMessage) {
 				g.kills = map[string]int{}
 			}
 			g.kills[species] = min(g.kills[species]+1, 60000)
+			if elite, ok := g.elite[id]; ok && len(players) > 0 && players[0] > 0 && rewardRules.Eggs[species] != 0 && soloDropData.Enemies[species].Boss == "" {
+				// The original elite drop has no party divisor. Ordinary
+				// mobs use x$ indexed by the active party size at observation.
+				bucket := min(players[0], len(rewardRules.GroupDivisors)-1)
+				if elite == 1 {
+					bucket = 1
+				}
+				if g.eggCounts == nil {
+					g.eggCounts = map[string]map[int]int{}
+				}
+				if g.eggCounts[species] == nil {
+					g.eggCounts[species] = map[int]int{}
+				}
+				g.eggCounts[species][bucket] = min(g.eggCounts[species][bucket]+1, 60000)
+			}
+			delete(g.elite, id)
 			delete(g.live, id)
 		}
 	}
 	for _, id := range packet.Gone {
+		delete(g.elite, id)
 		delete(g.live, id)
 	}
 }
@@ -211,7 +238,7 @@ func (g *groupDropWitness) finish(db *sql.DB, plan groupDropPlan, group string, 
 	if kills == nil || elapsed == 0 {
 		kills = map[string]int{}
 	}
-	k, err := json.Marshal(kills)
+	k, err := json.Marshal(groupRewardObservation{Kills: kills, EggCounts: g.eggCounts})
 	if err != nil {
 		return err
 	}
@@ -298,10 +325,11 @@ func groupVerifyReportedDrops(tx *sql.Tx, key string) ([]groupDropItem, error) {
 		return items, nil
 	}
 	var progress []byte
-	err = tx.QueryRow(`SELECT r.progress FROM op_group_drop_members d JOIN op_runs r ON r.account_id=d.account_id AND r.run_key=d.run_key
+	var keyInRun string
+	err = tx.QueryRow(`SELECT r.progress,r.run_key FROM op_group_drop_members d JOIN op_runs r ON r.account_id=d.account_id AND r.run_key=d.run_key
 		INNER JOIN op_group_members m ON m.group_key=d.group_key AND m.account_id=d.account_id
 		WHERE d.group_key=? AND d.account_id=? AND r.stage=? AND r.group_key=d.group_key AND r.finished=1 AND m.done=1`,
-		key, host.Int64, stageID).Scan(&progress)
+		key, host.Int64, stageID).Scan(&progress, &keyInRun)
 	if errors.Is(err, sql.ErrNoRows) {
 		return items, nil
 	}
@@ -309,8 +337,8 @@ func groupVerifyReportedDrops(tx *sql.Tx, key string) ([]groupDropItem, error) {
 		return nil, err
 	}
 	var req opRequest
-	seen := map[string]int{}
-	if json.Unmarshal(progress, &req) != nil || json.Unmarshal(observed, &seen) != nil {
+	proof, proofErr := readGroupRewardObservation(observed)
+	if json.Unmarshal(progress, &req) != nil || proofErr != nil {
 		return items, nil
 	}
 	kills, _, err := soloDecodeClaims(req)
@@ -318,13 +346,19 @@ func groupVerifyReportedDrops(tx *sql.Tx, key string) ([]groupDropItem, error) {
 		return items, nil
 	}
 	for id, n := range kills {
-		kills[id] = min(n, seen[id])
+		kills[id] = min(n, proof.Kills[id])
 	}
 	req.Kills, err = json.Marshal(kills)
 	if err != nil {
 		return nil, err
 	}
 	rare, err := groupRecordedRare(tx, key, host.Int64, stage, kills)
+	if err != nil {
+		return nil, err
+	}
+	cfg.Party = true
+	cfg.EggObservations = proof.EggCounts
+	cfg.Job, err = rewardRunJob(tx, uint64(host.Int64), keyInRun)
 	if err != nil {
 		return nil, err
 	}

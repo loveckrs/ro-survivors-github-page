@@ -84,9 +84,16 @@ func main() {
  server := &http.Server{Addr:":8080",Handler:mux,ReadHeaderTimeout:5*time.Second,ReadTimeout:30*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
  stop,release := signal.NotifyContext(context.Background(),os.Interrupt)
  defer release()
+ if err:=adminReportsSchema(db);err!=nil {log.Printf("玩家檢舉暫停；請由 MariaDB 管理員執行 backend/admin_schema.sql: %v",err)}
+ var admin *http.Server
+ if os.Getenv("RO_ADMIN_DISABLED")!="1" {
+  admin,err=adminServer(db,root,version,stop)
+  if err!=nil {log.Printf("遊戲仍會啟動，但本機管理台未啟動: %v",err)} else {defer admin.Close()}
+ }
+ go maintainAdminReplayRetention(stop,db)
  startTowerRanking(stop,db,root)
  startArenaRanking(stop,db,root)
- go func(){ <-stop.Done(); ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second); defer cancel(); server.Shutdown(ctx) }()
+ go func(){ <-stop.Done(); ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second); defer cancel(); if admin!=nil {_=admin.Shutdown(ctx)}; _=server.Shutdown(ctx) }()
  log.Println("HTTP listening on 0.0.0.0:8080")
  if err:=server.ListenAndServe(); err!=nil && err!=http.ErrServerClosed { log.Fatal(err) }
 }

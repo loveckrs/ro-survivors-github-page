@@ -59,7 +59,7 @@ func(h *runHub)serve(w http.ResponseWriter,r *http.Request){
   now:=time.Now()
   switch d.K{
   case "go":room.dropProof.goSince(now,d.Secs)
-  case "mobs":room.dropProof.observe(now,m.D)
+  case "mobs":room.dropProof.observe(now,m.D,len(room.peers))
   case "over":if d.Win!=nil{if e:=room.dropProof.finish(h.db,room.dropPlan,room.key,p.id,now);e!=nil{log.Printf("group drop witness: %v",e)}}
   }
  }

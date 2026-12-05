@@ -57,15 +57,18 @@ func init() {
 }
 
 type soloDropRun struct {
-	Seed        uint32
-	Mult        float64
-	Speed       int
-	Easy        bool
-	wantIncense bool
-	IncenseUsed bool
-	IncenseLeft int64
-	IncenseRev  uint64
-	IncenseDoc  json.RawMessage
+	Seed            uint32
+	Mult            float64
+	Speed           int
+	Easy            bool
+	Job             string
+	Party           bool
+	EggObservations map[string]map[int]int
+	wantIncense     bool
+	IncenseUsed     bool
+	IncenseLeft     int64
+	IncenseRev      uint64
+	IncenseDoc      json.RawMessage
 }
 type soloDropCap struct {
 	Mob  int            `json:"mob"`
@@ -393,7 +396,7 @@ func soloDropGrantWithRare(stage soloStage, cfg soloDropRun, elapsed int, a opRe
 	if e != nil {
 		return g, e
 	}
-	if len(claims) == 0 && len(stage.Festival) == 0 {
+	if len(claims) == 0 && len(kills) == 0 {
 		return g, nil
 	}
 	// The browser is still the simulation host. These bounds verify candidate
@@ -403,6 +406,9 @@ func soloDropGrantWithRare(stage soloStage, cfg soloDropRun, elapsed int, a opRe
 		return g, errTradeMissing
 	}
 	g.Materials = soloFestivalMaterials(stage, secs, kills, rareAllowed)
+	if g.Eggs, e = rewardEggs(stage, cfg, secs, kills, rewardRandom); e != nil {
+		return g, e
+	}
 	// A rare ticket alone isn't a White Lady kill report. The encounter
 	// can only be reached after defeating her.
 	if stage.Rare != nil && kills["bacsojin"] < 1 {
@@ -487,7 +493,11 @@ func soloDropGrantWithRare(stage soloStage, cfg soloDropRun, elapsed int, a opRe
 			} else {
 				bossUsed[group]++
 			}
-			g.Gear = append(g.Gear, map[string]any{"uid": tradePrefix + uid, "itemId": item.ID, "quality": q, "tier": stage.Tier, "ilvl": stage.ItemLevel, "cards": make([]int, counts[q]), "affixes": []any{}})
+			affixes, e := rewardAffixes(q, stage.Tier, item.ID, cfg.Job, rewardRandom)
+			if e != nil {
+				return g, e
+			}
+			g.Gear = append(g.Gear, map[string]any{"uid": tradePrefix + uid, "itemId": item.ID, "quality": q, "tier": stage.Tier, "ilvl": stage.ItemLevel, "cards": make([]int, counts[q]), "affixes": affixes})
 		}
 		if stage.Tier >= 3 && enemy.Boss != "" && len(stage.Festival) == 0 {
 			jewelSeen := map[int]bool{}
@@ -542,6 +552,9 @@ func soloMaybeGrant(tx *sql.Tx, id uint64, stageID string, elapsed int, a opRequ
 	}
 	if e != nil {
 		return emptyGrant(), false, e
+	}
+	if cfg.Job, e = rewardRunJob(tx, id, a.Key); e != nil {
+		return emptyGrant(), true, e
 	}
 	rareAllowed := false
 	if stage.Rare != nil {

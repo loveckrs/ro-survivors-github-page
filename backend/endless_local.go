@@ -82,6 +82,9 @@ func readTowerRun(r *sql.Row) (towerRun, error) {
 	var stream, snapshot, preset []byte
 	e := r.Scan(&s.ID, &s.Owner, &s.Char, &s.Mode, &s.Wave, &s.Last, &s.Best, &s.Seed, &s.State, &s.Resumed, &s.Lease, &snapshot, &preset, &stream, &s.Result, &s.UpdatedMS, &s.AgeMS)
 	if e == nil {
+		if s.Result == towerVerifyFailed || s.Result == "verifyUnavailabl" {
+			s.Result = "verifyUnavailable"
+		}
 		s.Snapshot, s.Preset = snapshot, preset
 		e = json.Unmarshal(stream, &s.Stream)
 	}

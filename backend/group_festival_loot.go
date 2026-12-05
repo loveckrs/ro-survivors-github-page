@@ -148,8 +148,8 @@ func opGroupFestivalLoot(w http.ResponseWriter, r *http.Request, db *sql.DB, run
 			return
 		}
 		var accepted opRequest
-		var seen map[string]int
-		if json.Unmarshal(progress, &accepted) != nil || json.Unmarshal(observed, &seen) != nil {
+		proof, proofErr := readGroupRewardObservation(observed)
+		if json.Unmarshal(progress, &accepted) != nil || proofErr != nil {
 			opFail(w, "internal", 500)
 			return
 		}
@@ -159,7 +159,7 @@ func opGroupFestivalLoot(w http.ResponseWriter, r *http.Request, db *sql.DB, run
 			return
 		}
 		for creature, n := range kills {
-			kills[creature] = min(n, seen[creature])
+			kills[creature] = min(n, proof.Kills[creature])
 		}
 		secs := min(accepted.Secs, min(float64(stage.RunLength), float64(elapsed.Int64+soloSpawnToleranceSeconds)))
 		rare, rareErr := groupRecordedRare(tx, gk.String, host.Int64, stage, kills)

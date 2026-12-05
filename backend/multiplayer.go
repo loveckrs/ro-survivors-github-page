@@ -44,7 +44,6 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   tradeInvites:=map[*lobbyPeer]*lobbyPeer{}
   trades:=map[*lobbyPeer]*lobbyPeer{}
   tradeSides:=map[*lobbyPeer]*tradeSide{}
-  reports:=map[[2]uint64]time.Time{}
  up:=websocket.Upgrader{HandshakeTimeout:5*time.Second}
  mux.HandleFunc("GET /ws",func(w http.ResponseWriter,r *http.Request){
   if r.URL.Query().Get("endless")=="1"{endlessSocket(w,r,db);return}
@@ -271,7 +270,19 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
      partyErr(p,"gone",name)
     }
     mu.Unlock();continue
-   case "report":ok:=false;if target!=nil {key:=[2]uint64{p.id,target.id};if time.Since(reports[key])>time.Hour {why,_:=m["why"].(string);if len(why)<=128 {log.Printf("player report reporter=%d target=%d reason=%q",p.id,target.id,why);reports[key]=time.Now();ok=true}}};enqueue(p,map[string]any{"t":"reported","ok":ok});mu.Unlock();continue
+   case "report":
+    why,_:=m["why"].(string)
+    if target==nil {enqueue(p,map[string]any{"t":"reported","ok":false});mu.Unlock();continue}
+    targetID, targetName, reporterName := target.id, target.name, p.name
+    mu.Unlock()
+    ctx,cancel:=context.WithTimeout(r.Context(),3*time.Second)
+    ok,err:=storePlayerReport(ctx,db,p.id,targetID,reporterName,targetName,why)
+    cancel()
+    if err!=nil {log.Printf("player report storage: %v",err)}
+    mu.Lock()
+    if active[p.id]==p {enqueue(p,map[string]any{"t":"reported","ok":ok&&err==nil})}
+    mu.Unlock()
+    continue
    case "partyInvite":if target!=nil&&parties[target]==nil&&(parties[p]==nil||parties[p]==p){count:=0;for _,l:=range parties {if l==p {count++}};if count<4 {invites[target]=p;enqueue(target,map[string]any{"t":"partyAsk","id":p.id,"name":p.name})}};mu.Unlock();continue
    case "partyReply":
     l:=invites[p];delete(invites,p)

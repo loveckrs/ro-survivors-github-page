@@ -18,6 +18,9 @@ var endlessVerifyDDL string
 
 const towerClaimLease = 20 * time.Minute
 
+// Keep the persisted status within endless_local_runs.result VARCHAR(16).
+const towerVerifyFailed = "verifyFailed"
+
 type rankEnvelope struct {
 	Wave   int             `json:"wave"`
 	Seed   uint32          `json:"seed"`
@@ -156,7 +159,7 @@ func finishRankJob(ctx context.Context, db *sql.DB, j rankJob, out rankPlayback,
 			}
 			return tx.Commit()
 		}
-		state, result, verdict = "failed", "verifyUnavailable", "worker_failed"
+		state, result, verdict = "failed", towerVerifyFailed, "worker_failed"
 	} else if rankMatches(j, out) {
 		var character struct{ Name, Job, Promotion string }
 		if json.Unmarshal(j.Replay.Char, &character) != nil {
@@ -182,7 +185,7 @@ func finishRankJob(ctx context.Context, db *sql.DB, j rankJob, out rankPlayback,
 		}
 		state, result, verdict = "verified", "verified", "replay_match"
 	}
-	if _, e = tx.Exec("UPDATE endless_rank_jobs SET state=?,verdict=?,payload=NULL WHERE run_id=?", state, verdict, j.RunID); e != nil {
+	if _, e = tx.Exec("UPDATE endless_rank_jobs SET state=?,verdict=? WHERE run_id=?", state, verdict, j.RunID); e != nil {
 		return e
 	}
 	if _, e = tx.Exec("UPDATE endless_local_runs SET result=?,updated_at=UTC_TIMESTAMP(3) WHERE id=?", result, j.RunID); e != nil {

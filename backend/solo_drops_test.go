@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -104,6 +105,16 @@ func TestMariaDBSoloDropRegistrationAndSettlement(t *testing.T) {
 	if json.Unmarshal(ret["granted"], &got) != nil || json.Unmarshal(same["granted"], &prior) != nil || len(got.Gear) != 1 || len(prior.Gear) != 1 || got.Gear[0]["uid"] != prior.Gear[0]["uid"] {
 		t.Fatal("duplicate claim changed gear")
 	}
+	quality := int(got.Gear[0]["quality"].(float64))
+	affixes := got.Gear[0]["affixes"].([]any)
+	wantAffixes := len(rewardRules.Affix.Recipes[quality])
+	if quality >= rewardRules.Affix.SkillQuality {
+		wantAffixes++
+	}
+	if len(affixes) != wantAffixes || !reflect.DeepEqual(affixes, prior.Gear[0]["affixes"]) {
+		t.Fatalf("affixes differ from original formula or rerolled on retry: %v %v", affixes, prior)
+	}
+
 	_, save, view := testGet(t, db, account)
 	if save.Cards[4266] != 1 || len(view["uids"].([]string)) != 1 || view["cards"].(map[int]int64)[4266] != 1 {
 		t.Fatalf("new solo drops missing from trade list: %v", view)

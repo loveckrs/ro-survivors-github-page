@@ -1,0 +1,27 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const frontend = path.resolve(__dirname, "../ro-survivors-frontend-2026-12-02");
+const file = path.join(frontend, "build/main-B5fPZH1M.js");
+let s = fs.readFileSync(file, "utf8");
+const once = (a, b) => {
+  const i = s.indexOf(a);
+  if (i < 0 || i !== s.lastIndexOf(a)) throw Error("unexpected bundle anchor " + a);
+  s = s.slice(0,i) + b + s.slice(i+a.length);
+};
+once('async function sW(a){Gt.hide();', 'async function sW(a){Gt.hide();const roViewer=location.hostname==="127.0.0.1"&&new URLSearchParams(location.search).get("roAdminDemo");const roAdminDemo=typeof roViewer==="string"&&/^[0-9a-f]{48}$/.test(roViewer);');
+once('fetch(new URL(`api/admin/endless-run/${a}`,document.baseURI).href,{credentials:"same-origin"})', 'fetch(roAdminDemo?"/_tower_demo/"+roViewer:new URL(`api/admin/endless-run/${a}`,document.baseURI).href,{credentials:roAdminDemo?"omit":"same-origin"})');
+once('wave:t.waveStart,seed:t.seed,moves:q1(t.runs)', 'wave:t.waveStart,seed:t.seed,preset:roAdminDemo?t.preset??null:null,moves:q1(t.runs)');
+const swPath = path.join(frontend,"sw.js");
+let sw = fs.readFileSync(swPath,"utf8");
+const m = sw.match(/atob\('([^']+)'\)/);
+if (!m) throw Error("could not find service worker manifest");
+const urls = JSON.parse(Buffer.from(m[1],"base64").toString("utf8"));
+const manifestRows = urls.filter(row => row[0] === "build/main-B5fPZH1M.js");
+if (manifestRows.length !== 1) throw Error("expected one manifest entry");
+manifestRows[0][1] = Buffer.byteLength(s);
+sw = sw.replace(m[1], Buffer.from(JSON.stringify(urls)).toString("base64"));
+const cache = sw.match(/const SHELL = '([^']+)';/);
+if (!cache || cache[1].endsWith("-admindemo01")) throw Error("unexpected service worker version");
+sw = sw.replace(cache[0], "const SHELL = '" + cache[1] + "-admindemo01';");
+fs.writeFileSync(file,s);
+fs.writeFileSync(swPath,sw);
