@@ -43,6 +43,7 @@ func main() {
  log.Println("MariaDB connected: ro_survivors")
  mux := http.NewServeMux()
  accountRoutes(mux,db)
+ multiplayerRoutes(mux,db)
  mux.HandleFunc("/api/health",func(w http.ResponseWriter,r *http.Request){
   ctx,cancel := context.WithTimeout(r.Context(),2*time.Second)
   defer cancel()
