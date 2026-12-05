@@ -18,6 +18,7 @@ type accountRequest struct {
  Name string `json:"name"`
  Password string `json:"password"`
  Doc map[string]json.RawMessage `json:"doc"`
+ Guest string `json:"guest"`
  Patch map[string]json.RawMessage `json:"patch"`
  Rev uint64 `json:"rev"`
  Bound []string `json:"bound"`
@@ -72,10 +73,14 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
   if err!=nil {failure(w,500,"internal");return}
   hash,err:=bcrypt.GenerateFromPassword([]byte(a.Password),bcrypt.DefaultCost);if err!=nil {failure(w,500,"internal");return}
   if a.Doc==nil {a.Doc=map[string]json.RawMessage{}}
-  doc,err:=json.Marshal(a.Doc);if err!=nil {failure(w,400,"invalid");return}
+  chars,err:=prepareGuestImport(a.Doc,a.Guest);if err!=nil {failure(w,400,"invalid");return}
+  doc,err:=json.Marshal(a.Doc);if err!=nil||len(doc)>tradeMaxSave {failure(w,400,"invalid");return}
   tx,err:=db.BeginTx(r.Context(),nil);if err!=nil {failure(w,500,"internal");return};defer tx.Rollback()
   res,err:=tx.Exec("INSERT INTO accounts(name,password_hash) VALUES(?,?)",a.Name,string(hash));if err!=nil {failure(w,409,"taken");return}
   id,err:=res.LastInsertId();if err!=nil {failure(w,500,"internal");return}
+  if err=registerGuestNames(r.Context(),tx,id,a.Guest,chars);err!=nil {
+   if errors.Is(err,errGuestNameTaken) {failure(w,409,"nameTaken")}else{failure(w,500,"internal")};return
+  }
   if _,err=tx.Exec("INSERT INTO account_saves(account_id,doc) VALUES(?,?)",id,doc);err!=nil {failure(w,500,"internal");return}
   if state!="" {
    if _,err=tx.ExecContext(r.Context(),"INSERT INTO account_recovery(account_id,state,answer_hash) VALUES(?,?,?)",id,state,answerHash);err!=nil {failure(w,500,"internal");return}
