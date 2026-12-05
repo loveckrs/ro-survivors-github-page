@@ -22,13 +22,14 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB) {
  mux.HandleFunc("GET /ws",func(w http.ResponseWriter,r *http.Request){
   c,err:=up.Upgrade(w,r,nil);if err!=nil{return};defer c.Close()
   c.SetReadLimit(16384);c.SetReadDeadline(time.Now().Add(10*time.Second))
-  var hello struct {T string `json:"t"`;Token string `json:"token"`;Look json.RawMessage `json:"look"`}
+  var hello struct {T string `json:"t"`;Token string `json:"token"`;Look json.RawMessage `json:"look"`; X float64 `json:"x"`; Y float64 `json:"y"`; F float64 `json:"f"`}
   if c.ReadJSON(&hello)!=nil||hello.T!="hello"||hello.Token=="" {return}
   h:=sha256.Sum256([]byte(hello.Token))
   p:=&lobbyPeer{conn:c,send:make(chan any,64)}
   if db.QueryRowContext(r.Context(),"SELECT a.id,a.name FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()",h[:]).Scan(&p.id,&p.name)!=nil{return}
   room:=r.URL.Query().Get("l");if len(room)>32{return};if room==""{room="1"}
-  p.state=map[string]any{"id":p.id,"name":p.name,"x":0,"y":0,"f":0,"look":hello.Look}
+  if hello.X < -100000 || hello.X > 100000 || hello.Y < -100000 || hello.Y > 100000 || hello.F < -100000 || hello.F > 100000 {return}
+  p.state=map[string]any{"id":p.id,"name":p.name,"x":hello.X,"y":hello.Y,"f":hello.F,"look":hello.Look}
   enqueue:=func(q *lobbyPeer,v any){select{case q.send<-v:default:q.conn.Close()}}
   mu.Lock()
   if rooms[room]==nil{rooms[room]=map[*lobbyPeer]bool{}}
@@ -54,7 +55,8 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB) {
    case "chat":s,ok:=m["text"].(string);ch,chOK:=m["ch"].(string);if !ok||len(s)>500||!chOK||ch==""||len(ch)>32||ch=="party"||ch=="system"||ch=="announce"||ch=="whisper"{mu.Unlock();continue};out["text"]=s;out["ch"]=ch
    }
    p.state=next
-   for q:=range rooms[room]{enqueue(q,out)}
+   if t=="move" {out=map[string]any{"t":"moves","m":[][]any{{p.id,next["x"],next["y"],next["f"]}}}}
+   for q:=range rooms[room]{if t=="move"&&q==p{continue};enqueue(q,out)}
    mu.Unlock()
   }
  })
