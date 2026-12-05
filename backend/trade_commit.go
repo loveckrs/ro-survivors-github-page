@@ -5,10 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"sort"
-	"strings"
 	"time"
 )
 
@@ -157,10 +155,10 @@ func tradeAllow(tx *sql.Tx, p tradePlayer, other uint64, aff int) (map[string]an
 	}
 	return map[string]any{"uids": ids, "free": free, "cards": cardStacks(avail), "kafra": avail.Kafra}, nil
 }
-func quoteTrade(tx *sql.Tx, p tradePlayer, other uint64, aff int, requested tradeOfferData, sale bool) (tradeQuote, error) {
+func quoteTrade(tx *sql.Tx, p tradePlayer, other uint64, aff int, requested tradeOfferData) (tradeQuote, error) {
 	o := tradeQuote{Offer: emptyTradeOffer(), Free: []string{}}
 	avail := p.Ledger.available(p.Save)
-	if requested.Kafra < 0 || (!sale && requested.Kafra > avail.Kafra) {
+	if requested.Kafra < 0 || requested.Kafra > avail.Kafra {
 		return o, errTradeMissing
 	}
 	o.Offer.Kafra = requested.Kafra
@@ -168,20 +166,6 @@ func quoteTrade(tx *sql.Tx, p tradePlayer, other uint64, aff int, requested trad
 	for _, g := range requested.Gear {
 		uid, _ := g["uid"].(string)
 		record, ok := avail.Gear[uid]
-		if sale && !ok {
-			record, ok = p.Ledger.Gear[uid]
-			found := false
-			if ok {
-				for _, rr := range p.Save.Gear {
-					live, e := pieceOf(rr)
-					if e == nil && live.UID == uid && live.Owner == "" && !p.Save.Worn[uid] {
-						found = true
-						break
-					}
-				}
-			}
-			ok = ok && found
-		}
 		if !ok {
 			return o, errTradeMissing
 		}
@@ -193,20 +177,8 @@ func quoteTrade(tx *sql.Tx, p tradePlayer, other uint64, aff int, requested trad
 		if err != nil {
 			return o, err
 		}
-		if sale {
-			for _, rr := range p.Save.Gear {
-				live, e := pieceOf(rr)
-				if e == nil && live.UID == uid && live.Safe {
-					return o, errTradeMissing
-				}
-			}
-		}
 		o.Offer.Gear = append(o.Offer.Gear, clean)
 		cash := gearSale(piece)
-		if sale {
-			o.Value += cash
-			continue
-		}
 		free, err := tradeFreeGear(tx, piece, record, aff, other)
 		if err != nil {
 			return o, err
@@ -236,10 +208,6 @@ func quoteTrade(tx *sql.Tx, p tradePlayer, other uint64, aff int, requested trad
 			return o, errTradeMissing
 		}
 		o.Offer.Cards = append(o.Offer.Cards, stack)
-		if sale {
-			o.Value += n * price
-			continue
-		}
 		if !tradeAffinityExempt(aff, "card", 0, tradeCatalog.Cards[id].Kind) {
 			o.Value += 17 * n * price
 		}
@@ -274,7 +242,7 @@ func tradePreview(db *sql.DB, a, b uint64, offers [2]tradeOfferData, opening boo
 		if opening {
 			allow[i], err = tradeAllow(tx, p, other, aff)
 		} else {
-			quotes[i], err = quoteTrade(tx, p, other, aff, offers[i], false)
+			quotes[i], err = quoteTrade(tx, p, other, aff, offers[i])
 		}
 		if err != nil {
 			return
@@ -395,7 +363,7 @@ func commitTrade(db *sql.DB, key string, a, b uint64, offers [2]tradeOfferData, 
 		return
 	}
 	for i := range players {
-		quotes[i], err = quoteTrade(tx, players[i], players[1-i].ID, aff, offers[i], false)
+		quotes[i], err = quoteTrade(tx, players[i], players[1-i].ID, aff, offers[i])
 		if err != nil {
 			return
 		}
@@ -426,83 +394,6 @@ func commitTrade(db *sql.DB, key string, a, b uint64, offers [2]tradeOfferData, 
 	}
 	err = tx.Commit()
 	return
-}
-
-func tradeSell(ctx context.Context, db *sql.DB, id uint64, uids []string, cards [][]int) (data map[string]any, err error) {
-	if len(uids) > 512 || len(cards) > 512 || len(uids)+len(cards) == 0 {
-		return nil, errTradeMissing
-	}
-	o := emptyTradeOffer()
-	seen := map[string]bool{}
-	stackIDs := map[int]bool{}
-	for _, uid := range uids {
-		if !strings.HasPrefix(uid, tradePrefix) || len(uid) > 128 || seen[uid] {
-			return nil, errTradeMissing
-		}
-		seen[uid] = true
-		o.Gear = append(o.Gear, map[string]any{"uid": uid})
-	}
-	for _, s := range cards {
-		if len(s) != 2 || s[0] <= 0 || s[1] <= 0 || stackIDs[s[0]] {
-			return nil, errTradeMissing
-		}
-		stackIDs[s[0]] = true
-		o.Cards = append(o.Cards, s)
-	}
-	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	p, err := tradeLoadPlayer(tx, id, true)
-	if err != nil {
-		return nil, err
-	}
-	q, err := quoteTrade(tx, p, 0, 0, o, true)
-	if err != nil {
-		return nil, err
-	}
-	if q.Value <= 0 {
-		return nil, errTradeMissing
-	}
-	if err = takeTradeOffer(&p, q.Offer); err != nil {
-		return nil, err
-	}
-	tradableProceeds := q.Value
-	for _, g := range q.Offer.Gear {
-		uid := g["uid"].(string)
-		if rec := p.Ledger.Gear[uid]; rec.Status == 3 {
-			piece, e := pieceOf(rec.Raw)
-			if e != nil {
-				return nil, e
-			}
-			tradableProceeds -= gearSale(piece)
-		}
-		if _, err = tx.Exec("UPDATE trade_gear SET state=2 WHERE uid=? AND account_id=?", g["uid"], p.ID); err != nil {
-			return nil, err
-		}
-		delete(p.Ledger.Gear, g["uid"].(string))
-	}
-	p.Save.Kafra += q.Value
-	p.Ledger.Kafra += tradableProceeds
-	if !validTradeAmount(p.Save.Kafra) || !validTradeAmount(p.Ledger.Kafra) {
-		return nil, errTradeMissing
-	}
-	raw, err := updateTradeSave(tx, id, p.Save)
-	if err != nil {
-		return nil, err
-	}
-	if err = writeTradeWallet(tx, id, p.Ledger); err != nil {
-		return nil, err
-	}
-	var rev uint64
-	if err = tx.QueryRow("SELECT rev FROM account_saves WHERE account_id=?", id).Scan(&rev); err != nil {
-		return nil, err
-	}
-	if err = tx.Commit(); err != nil {
-		return nil, fmt.Errorf("merchant trade commit: %w", err)
-	}
-	return map[string]any{"gained": q.Value, "rev": rev, "doc": json.RawMessage(raw), "trade": tradePublic(p.Save, p.Ledger)}, nil
 }
 
 func logTradeFailure(action string, e error) {
