@@ -42,6 +42,7 @@ func main() {
  if err != nil { log.Fatal("MariaDB connection failed: ",err) }
  log.Println("MariaDB connected: ro_survivors")
  mux := http.NewServeMux()
+ accountRoutes(mux,db)
  mux.HandleFunc("/api/health",func(w http.ResponseWriter,r *http.Request){
   ctx,cancel := context.WithTimeout(r.Context(),2*time.Second)
   defer cancel()
