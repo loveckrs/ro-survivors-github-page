@@ -50,6 +50,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   enqueue:=func(q *lobbyPeer,v any){select{case q.send<-v:default:q.conn.Close()}}
   friendView:=func(q *lobbyPeer){
    list:=[]any{};asks:=[]string{}
+   if err:=decayFriendAffinity(db,q.id);err!=nil{log.Printf("friend affinity decay: %v",err)}
    rows,err:=db.Query("SELECT IF(user_id=?,friend_id,user_id),IF(user_id=?,friend_name,user_name),affinity FROM friends WHERE user_id=? OR friend_id=?",q.id,q.id,q.id,q.id)
    if err!=nil {log.Printf("friend list: %v",err);return}
    defer rows.Close()
