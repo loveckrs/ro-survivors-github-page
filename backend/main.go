@@ -1,0 +1,66 @@
+package main
+
+import (
+ "context"
+ "database/sql"
+ "encoding/json"
+ "log"
+ "net/http"
+ "os"
+ "os/signal"
+ "path/filepath"
+ "time"
+
+ "github.com/go-sql-driver/mysql"
+)
+
+func main() {
+ password, ok := os.LookupEnv("RO_DB_PASSWORD")
+ if !ok { log.Fatal("RO_DB_PASSWORD is required") }
+ root, err := filepath.Abs("../ro-survivors-frontend-2026-12-02")
+ if err != nil { log.Fatal(err) }
+ if _, err = os.Stat(filepath.Join(root,"index.html")); err != nil { log.Fatal(err) }
+ cfg := mysql.NewConfig()
+ cfg.User = "ro_game"
+ cfg.Passwd = password
+ cfg.Net = "tcp"
+ cfg.Addr = "127.0.0.1:3306"
+ cfg.DBName = "ro_survivors"
+ cfg.ParseTime = true
+ cfg.Timeout = 5*time.Second
+ cfg.ReadTimeout = 10*time.Second
+ cfg.WriteTimeout = 10*time.Second
+ db, err := sql.Open("mysql",cfg.FormatDSN())
+ if err != nil { log.Fatal(err) }
+ defer db.Close()
+ db.SetMaxOpenConns(10)
+ db.SetMaxIdleConns(5)
+ db.SetConnMaxLifetime(3*time.Minute)
+ ctx,cancel := context.WithTimeout(context.Background(),5*time.Second)
+ err = db.PingContext(ctx)
+ cancel()
+ if err != nil { log.Fatal("MariaDB connection failed: ",err) }
+ log.Println("MariaDB connected: ro_survivors")
+ mux := http.NewServeMux()
+ mux.HandleFunc("/api/health",func(w http.ResponseWriter,r *http.Request){
+  ctx,cancel := context.WithTimeout(r.Context(),2*time.Second)
+  defer cancel()
+  w.Header().Set("Content-Type","application/json")
+  w.Header().Set("Cache-Control","no-store")
+  ok := db.PingContext(ctx)==nil
+  if !ok { w.WriteHeader(http.StatusServiceUnavailable) }
+  json.NewEncoder(w).Encode(map[string]bool{"ok":ok,"database":ok})
+ })
+ mux.HandleFunc("/api/",func(w http.ResponseWriter,r *http.Request){
+  w.Header().Set("Content-Type","application/json")
+  w.WriteHeader(http.StatusNotImplemented)
+  json.NewEncoder(w).Encode(map[string]string{"error":"not_implemented"})
+ })
+ mux.Handle("/",http.FileServer(http.Dir(root)))
+ server := &http.Server{Addr:":8080",Handler:mux,ReadHeaderTimeout:5*time.Second,ReadTimeout:30*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
+ stop,release := signal.NotifyContext(context.Background(),os.Interrupt)
+ defer release()
+ go func(){ <-stop.Done(); ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second); defer cancel(); server.Shutdown(ctx) }()
+ log.Println("HTTP listening on 0.0.0.0:8080")
+ if err:=server.ListenAndServe(); err!=nil && err!=http.ErrServerClosed { log.Fatal(err) }
+}
