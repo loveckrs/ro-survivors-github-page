@@ -170,14 +170,14 @@ func opClaim(tx *sql.Tx,id uint64,key string,g opGrant)(uint64,json.RawMessage,o
 func opSoloLoot(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a opRequest){
  if !opValidStats(a){opFail(w,"bad",400);return}
  tx,err:=db.BeginTx(r.Context(),nil);if err!=nil{opFail(w,"internal",500);return};defer tx.Rollback()
- var stage string;var group sql.NullString;var done bool;var started time.Time
- err=tx.QueryRow("SELECT stage,group_key,finished,started_at FROM op_runs WHERE account_id=? AND run_key=? FOR UPDATE",id,a.Key).Scan(&stage,&group,&done,&started)
+ var stage string;var group sql.NullString;var done bool;var elapsed int
+ err=tx.QueryRow("SELECT stage,group_key,finished,TIMESTAMPDIFF(SECOND,started_at,CURRENT_TIMESTAMP()) FROM op_runs WHERE account_id=? AND run_key=? FOR UPDATE",id,a.Key).Scan(&stage,&group,&done,&elapsed)
  if err!=nil{opFail(w,"missing",404);return}
  if group.Valid{opFail(w,"bad",400);return}
  g:=emptyGrant()
  if !done {
   // A bounded, server-generated starter reward; never trust client-supplied item IDs.
-  if a.Secs>=10 && time.Since(started)>=10*time.Second {g,err=opOneGear(a.Key,0);if err!=nil{opFail(w,"internal",500);return}}
+  if a.Secs>=10 && elapsed>=10 {g,err=opOneGear(a.Key,0);if err!=nil{opFail(w,"internal",500);return}}
   if _,err=tx.Exec("UPDATE op_runs SET finished=1,progress=? WHERE account_id=? AND run_key=?",opStats(a),id,a.Key);err!=nil{opFail(w,"internal",500);return}
  }
  rev,doc,granted,err:=opClaim(tx,id,a.Key,g);if err!=nil{opFail(w,"internal",500);return}
