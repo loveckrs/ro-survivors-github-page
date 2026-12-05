@@ -286,7 +286,6 @@ func soloDecodeClaims(a opRequest) (map[string]int, map[string][][]int, error) {
 }
 func soloDropGrant(stage soloStage, cfg soloDropRun, elapsed int, a opRequest) (opGrant, error) {
 	g := emptyGrant()
-	g.Bound = true
 	kills, claims, e := soloDecodeClaims(a)
 	if e != nil {
 		return g, e

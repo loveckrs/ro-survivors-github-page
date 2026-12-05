@@ -52,7 +52,7 @@ func TestSoloDropsCheckStageTimeAndDuplicateIndices(t *testing.T) {
 		t.Fatal("unelapsed run accepted")
 	}
 	g, e := soloDropGrant(stage, cfg, 160, raw)
-	if e != nil || !g.Bound || len(g.Cards) != 1 || g.Cards[0] != 4266 || len(g.Gear) != 1 {
+	if e != nil || g.Bound || len(g.Cards) != 1 || g.Cards[0] != 4266 || len(g.Gear) != 1 {
 		t.Fatalf("%+v %v", g, e)
 	}
 	cfg.Easy = true
@@ -104,8 +104,8 @@ func TestMariaDBSoloDropRegistrationAndSettlement(t *testing.T) {
 		t.Fatal("duplicate claim changed gear")
 	}
 	_, save, view := testGet(t, db, account)
-	if save.Cards[4266] != 1 || len(view["uids"].([]string)) != 0 || len(view["cards"].(map[int]int64)) != 0 {
-		t.Fatalf("loot got into verified balance: %v", view)
+	if save.Cards[4266] != 1 || len(view["uids"].([]string)) != 1 || view["cards"].(map[int]int64)[4266] != 1 {
+		t.Fatalf("new solo drops missing from trade list: %v", view)
 	}
 	uid := got.Gear[0]["uid"].(string)
 	cash := call("/api/op", fmt.Sprintf(`{"op":"sell","uids":[%q]}`, uid), 200)
@@ -113,7 +113,7 @@ func TestMariaDBSoloDropRegistrationAndSettlement(t *testing.T) {
 		t.Fatal("gear sale did not credit the local balance")
 	}
 	_, save, view = testGet(t, db, account)
-	if save.Kafra == 0 || view["kafra"] != int64(0) || len(save.Gear) != 0 {
-		t.Fatal("bound loot sale enabled tradeable currency or kept gear")
+	if save.Kafra == 0 || view["kafra"] != save.Kafra || len(save.Gear) != 0 {
+		t.Fatal("eligible loot sale failed to credit tradeable currency or remove gear")
 	}
 }
