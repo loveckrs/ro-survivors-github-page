@@ -21,8 +21,7 @@ type lobbyPeer struct {
  send chan any
  state map[string]any
 }
-func multiplayerRoutes(mux *http.ServeMux,db *sql.DB) {
- runs:=newRunHub(db)
+func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
  mux.HandleFunc("GET /ws-run",runs.serve)
  var mu sync.Mutex
  rooms:=map[string]map[*lobbyPeer]bool{}
