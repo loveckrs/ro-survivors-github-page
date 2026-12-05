@@ -31,6 +31,8 @@ type soloStage struct {
 	Tier, ItemLevel, RunLength int
 	Waves                      []soloWave
 	Bosses                     []soloBoss
+	Rare                       *soloBoss
+	Festival                   map[string]int
 }
 type soloGear struct {
 	ID                       int
@@ -55,10 +57,15 @@ func init() {
 }
 
 type soloDropRun struct {
-	Seed  uint32
-	Mult  float64
-	Speed int
-	Easy  bool
+	Seed        uint32
+	Mult        float64
+	Speed       int
+	Easy        bool
+	wantIncense bool
+	IncenseUsed bool
+	IncenseLeft int64
+	IncenseRev  uint64
+	IncenseDoc  json.RawMessage
 }
 type soloDropCap struct {
 	Mob  int            `json:"mob"`
@@ -78,10 +85,18 @@ func soloBossGroup(id string, e soloEnemy) string {
 }
 func soloMakeCap(stage soloStage) soloDropCap {
 	c := soloDropCap{Mob: soloMobCap, Card: soloCardCap, Boss: map[string]int{}}
-	for _, boss := range stage.Bosses {
+	record := func(boss soloBoss) {
 		e := soloDropData.Enemies[boss.ID]
 		g := soloBossGroup(boss.ID, e)
 		c.Boss[g] = max(c.Boss[g], max(1, e.Rolls))
+	}
+	for _, boss := range stage.Bosses {
+		record(boss)
+	}
+	// The account/run's DB decision still gates settlement for rare bosses.
+	// The cap only tells the browser how many candidates it can report.
+	if stage.Rare != nil {
+		record(*stage.Rare)
 	}
 	return c
 }
@@ -92,7 +107,7 @@ func newSoloSeed() (uint32, error) {
 	}
 	return binary.LittleEndian.Uint32(buf[:])&0x7fffffff | 1, nil
 }
-func soloSettings(mult, speed float64, easy bool) soloDropRun {
+func soloSettings(mult, speed float64, easy bool, incense ...bool) soloDropRun {
 	if math.IsNaN(mult) || math.IsInf(mult, 0) || mult < 1 {
 		mult = 1
 	}
@@ -100,7 +115,7 @@ func soloSettings(mult, speed float64, easy bool) soloDropRun {
 	if speed == 2 || speed == 3 {
 		pace = int(speed)
 	}
-	return soloDropRun{Mult: min(3, mult), Speed: pace, Easy: easy}
+	return soloDropRun{Mult: min(3, mult), Speed: pace, Easy: easy, wantIncense: len(incense) > 0 && incense[0]}
 }
 func soloRegister(ctx context.Context, db *sql.DB, id uint64, key, stage string, cfg soloDropRun) (soloDropRun, error) {
 	seed, e := newSoloSeed()
@@ -121,13 +136,26 @@ func soloRegister(ctx context.Context, db *sql.DB, id uint64, key, stage string,
 	if group.Valid || actual != stage || done {
 		return cfg, errTradeMissing
 	}
-	if _, e = tx.ExecContext(ctx, "INSERT INTO op_solo_drop_runs(account_id,run_key,seed,mult,speed,easy) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE seed=seed", id, key, seed, cfg.Mult, cfg.Speed, cfg.Easy); e != nil {
+	old, e := soloReadConfig(tx, id, key)
+	created := errors.Is(e, sql.ErrNoRows)
+	if e != nil && !created {
 		return cfg, e
 	}
-	cfg, e = soloReadConfig(tx, id, key)
-	if e != nil {
-		return cfg, e
+	requested := cfg.wantIncense
+	if created {
+		if _, e = tx.ExecContext(ctx, "INSERT INTO op_solo_drop_runs(account_id,run_key,seed,mult,speed,easy) VALUES(?,?,?,?,?,?)", id, key, seed, cfg.Mult, cfg.Speed, cfg.Easy); e != nil {
+			return cfg, e
+		}
+		cfg.Seed = seed
+	} else {
+		cfg = old
 	}
+	if stage == rareStage {
+		if e = soloFestivalRegister(ctx, tx, id, key, created, requested, &cfg); e != nil {
+			return cfg, e
+		}
+	}
+
 	return cfg, tx.Commit()
 }
 func soloReadConfig(tx *sql.Tx, id uint64, key string) (cfg soloDropRun, e error) {
@@ -240,6 +268,23 @@ func soloQuality(r float64, kind string, disc int, easy bool) int {
 	return minQ
 }
 
+// The original boss jewel generator uses the same seeded mob index as
+// equipment, but independent roll lanes 4/5/6. Unlike tier-3 equipment it
+// calls the quality routine without the t3Loot flag.
+func soloJewelRoll(cfg soloDropRun, id string, e soloEnemy, idx, disc int) (string, bool) {
+	chance := 1.0
+	if cfg.Easy {
+		chance = .33
+	}
+	if soloRoll(cfg.Seed, id, idx, 4) >= chance {
+		return "", false
+	}
+	stats := [...]string{"str", "agi", "vit", "int", "dex", "luk"}
+	stat := stats[int(soloRoll(cfg.Seed, id, idx, 5)*float64(len(stats)))]
+	q := soloQuality(soloRoll(cfg.Seed, id, idx, 6), e.Boss, disc, cfg.Easy)
+	return "g." + stat + "." + strconv.Itoa(q), true
+}
+
 func soloMobsByTime(stage soloStage, id string, secs float64) int {
 	budget := 0.0
 	for _, w := range stage.Waves {
@@ -265,6 +310,60 @@ func soloBossKillsByTime(stage soloStage, id string, secs float64) int {
 	}
 	return count
 }
+
+func soloBossLimit(stage soloStage, id string, secs float64, rareAllowed bool) int {
+	if stage.Rare != nil && stage.Rare.ID == id {
+		if rareAllowed && secs >= stage.Rare.T {
+			return 1
+		}
+		return 0
+	}
+	return soloBossKillsByTime(stage, id, secs)
+}
+
+// Original grouped encounters give rewards only once, when the last member
+// is defeated. The report contains counters, not the order of boss kills.
+func soloBossGroupCleared(stage soloStage, group string, secs float64, kills map[string]int) bool {
+	found := false
+	for _, boss := range stage.Bosses {
+		if soloDropData.Enemies[boss.ID].Group != group {
+			continue
+		}
+		found = true
+		if secs < boss.T || kills[boss.ID] < 1 {
+			return false
+		}
+	}
+	return found
+}
+
+func soloFestivalMaterials(stage soloStage, secs float64, kills map[string]int, rareAllowed bool) map[int]int64 {
+	if len(stage.Festival) == 0 {
+		return nil
+	}
+	materials := map[int]int64{}
+	rewarded := map[string]bool{}
+	for id, material := range stage.Festival {
+		if kills[id] < 1 || soloBossLimit(stage, id, secs, rareAllowed) < 1 {
+			continue
+		}
+		enemy := soloDropData.Enemies[id]
+		group := soloBossGroup(id, enemy)
+		if rewarded[group] || (enemy.Group != "" && !soloBossGroupCleared(stage, group, secs, kills)) {
+			continue
+		}
+		if stage.Rare != nil && id == stage.Rare.ID && kills["bacsojin"] < 1 {
+			continue
+		}
+		materials[material]++
+		rewarded[group] = true
+	}
+	if len(materials) == 0 {
+		return nil
+	}
+	return materials
+}
+
 func soloDecodeClaims(a opRequest) (map[string]int, map[string][][]int, error) {
 	kills := map[string]int{}
 	claims := map[string][][]int{}
@@ -285,12 +384,16 @@ func soloDecodeClaims(a opRequest) (map[string]int, map[string][][]int, error) {
 	return kills, claims, nil
 }
 func soloDropGrant(stage soloStage, cfg soloDropRun, elapsed int, a opRequest) (opGrant, error) {
+	return soloDropGrantWithRare(stage, cfg, elapsed, a, false)
+}
+
+func soloDropGrantWithRare(stage soloStage, cfg soloDropRun, elapsed int, a opRequest, rareAllowed bool) (opGrant, error) {
 	g := emptyGrant()
 	kills, claims, e := soloDecodeClaims(a)
 	if e != nil {
 		return g, e
 	}
-	if len(claims) == 0 {
+	if len(claims) == 0 && len(stage.Festival) == 0 {
 		return g, nil
 	}
 	// The browser is still the simulation host. These bounds verify candidate
@@ -299,6 +402,12 @@ func soloDropGrant(stage soloStage, cfg soloDropRun, elapsed int, a opRequest) (
 	if a.Secs > float64(elapsed*cfg.Speed)+soloSpawnToleranceSeconds && a.Secs-float64(elapsed*cfg.Speed) > 10 {
 		return g, errTradeMissing
 	}
+	g.Materials = soloFestivalMaterials(stage, secs, kills, rareAllowed)
+	// A rare ticket alone isn't a White Lady kill report. The encounter
+	// can only be reached after defeating her.
+	if stage.Rare != nil && kills["bacsojin"] < 1 {
+		rareAllowed = false
+	}
 	cap := soloMakeCap(stage)
 	ids := make([]string, 0, len(claims))
 	for id := range claims {
@@ -306,6 +415,7 @@ func soloDropGrant(stage soloStage, cfg soloDropRun, elapsed int, a opRequest) (
 	}
 	sort.Strings(ids)
 	bossUsed := map[string]int{}
+	groupClaimant := map[string]string{}
 	mobCount := 0
 	for _, id := range ids {
 		enemy, ok := soloDropData.Enemies[id]
@@ -314,7 +424,10 @@ func soloDropGrant(stage soloStage, cfg soloDropRun, elapsed int, a opRequest) (
 		}
 		limit := soloMobsByTime(stage, id, secs)
 		if enemy.Boss != "" {
-			limit = soloBossKillsByTime(stage, id, secs)
+			limit = soloBossLimit(stage, id, secs, rareAllowed)
+			if enemy.Group != "" && !soloBossGroupCleared(stage, enemy.Group, secs, kills) {
+				limit = 0
+			}
 		}
 		k := min(kills[id], limit)
 		if k < 1 {
@@ -323,6 +436,23 @@ func soloDropGrant(stage soloStage, cfg soloDropRun, elapsed int, a opRequest) (
 		bids := claims[id]
 		if len(bids) < 3 || len(bids) > 5 || len(bids[0]) != len(bids[2]) || len(bids[0]) > soloMobCap+32 || len(bids[1]) > soloCardCap {
 			return g, errTradeMissing
+		}
+		var jewelIndices, jewelDiscovery []int
+		if len(bids) > 3 {
+			jewelIndices = bids[3]
+		}
+		if len(bids) > 4 {
+			jewelDiscovery = bids[4]
+		}
+		if len(jewelIndices) != len(jewelDiscovery) || len(jewelIndices) > soloMobCap {
+			return g, errTradeMissing
+		}
+		if enemy.Group != "" && (len(bids[0]) > 0 || len(bids[1]) > 0 || len(jewelIndices) > 0) {
+			// Only the enemy whose death completed the group can have a report.
+			if previous := groupClaimant[enemy.Group]; previous != "" && previous != id {
+				return emptyGrant(), errTradeMissing
+			}
+			groupClaimant[enemy.Group] = id
 		}
 		equipmentSeen := map[int]bool{}
 		for j, idx := range bids[0] {
@@ -339,6 +469,11 @@ func soloDropGrant(stage soloStage, cfg soloDropRun, elapsed int, a opRequest) (
 				continue
 			}
 			q := soloQuality(soloRoll(cfg.Seed, id, idx, 3), enemy.Boss, bids[2][j], cfg.Easy)
+			// Original RJ(t,e,a,o,s,n,r) returns Relic directly when r is
+			// t3Loot. It is based on stage tier, not enabled challenge count.
+			if stage.Tier >= 3 {
+				q = 5
+			}
 			uid, e := opRandomUID()
 			if e != nil {
 				return g, e
@@ -354,7 +489,23 @@ func soloDropGrant(stage soloStage, cfg soloDropRun, elapsed int, a opRequest) (
 			}
 			g.Gear = append(g.Gear, map[string]any{"uid": tradePrefix + uid, "itemId": item.ID, "quality": q, "tier": stage.Tier, "ilvl": stage.ItemLevel, "cards": make([]int, counts[q]), "affixes": []any{}})
 		}
-		if enemy.Card == 0 || enemy.Boss != "" && cfg.Easy {
+		if stage.Tier >= 3 && enemy.Boss != "" && len(stage.Festival) == 0 {
+			jewelSeen := map[int]bool{}
+			for j, idx := range jewelIndices {
+				disc := jewelDiscovery[j]
+				if idx < 1 || idx > k*max(1, enemy.Rolls) || jewelSeen[idx] || disc < 0 || disc > 3000 {
+					continue
+				}
+				jewelSeen[idx] = true
+				if key, ok := soloJewelRoll(cfg, id, enemy, idx, disc); ok {
+					if g.Jewels == nil {
+						g.Jewels = map[string]int64{}
+					}
+					g.Jewels[key]++
+				}
+			}
+		}
+		if enemy.Card == 0 || enemy.Boss != "" && (cfg.Easy || len(stage.Festival) > 0) {
 			continue
 		}
 		chance := .001
@@ -392,6 +543,15 @@ func soloMaybeGrant(tx *sql.Tx, id uint64, stageID string, elapsed int, a opRequ
 	if e != nil {
 		return emptyGrant(), false, e
 	}
-	g, e := soloDropGrant(stage, cfg, elapsed, a)
+	rareAllowed := false
+	if stage.Rare != nil {
+		var decision sql.NullBool
+		e = tx.QueryRow("SELECT rare FROM op_rare_rolls WHERE account_id=? AND run_key=?", id, a.Key).Scan(&decision)
+		if e != nil && !errors.Is(e, sql.ErrNoRows) {
+			return emptyGrant(), true, e
+		}
+		rareAllowed = decision.Valid && decision.Bool
+	}
+	g, e := soloDropGrantWithRare(stage, cfg, elapsed, a, rareAllowed)
 	return g, true, e
 }

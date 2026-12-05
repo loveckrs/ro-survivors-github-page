@@ -30,8 +30,20 @@ func groupBallot(tx *sql.Tx, key string, collectingUntil time.Time, members []op
 	}
 	// The collection deadline is separate from the 20 second pick window:
 	// a missing teammate must not make the remaining teammates auto-pass.
-	if !complete && time.Now().UTC().Before(collectingUntil) {
-		return false, collectingUntil, nil
+	if time.Now().UTC().Before(collectingUntil) {
+		if !complete {
+			return false, collectingUntil, nil
+		}
+		// HTTP summary can race the last authenticated WebSocket message.
+		// Keep it until the proof arrives, without letting it stall forever.
+		var terminal sql.NullInt64
+		err := tx.QueryRow("SELECT terminal_account FROM op_group_drop_runs WHERE group_key=?", key).Scan(&terminal)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return false, time.Time{}, err
+		}
+		if err == nil && !terminal.Valid {
+			return false, collectingUntil, nil
+		}
 	}
 	if _, err := tx.Exec("INSERT IGNORE INTO op_group_ballots(group_key,closes_at) VALUES(?,UTC_TIMESTAMP()+INTERVAL 20 SECOND)", key); err != nil {
 		return false, time.Time{}, err
@@ -49,7 +61,7 @@ func groupStarterDrops(tx *sql.Tx, key string) ([]opDrop, error) {
 	err := tx.QueryRow(`SELECT EXISTS(
 		SELECT 1 FROM op_runs r
 		INNER JOIN op_group_members m ON m.group_key=r.group_key AND m.account_id=r.account_id
-		WHERE r.group_key=? AND r.finished=1 AND m.done=1
+		WHERE r.group_key=? AND r.finished=1 AND m.done=1 AND r.stage<>'mvp_arena'
 		AND TIMESTAMPDIFF(SECOND,r.started_at,r.last_tick)>=10
 		AND CAST(JSON_VALUE(r.progress,'$.secs') AS DECIMAL(12,2))>=10
 	)`, key).Scan(&eligible)

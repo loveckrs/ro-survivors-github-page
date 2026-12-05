@@ -74,9 +74,15 @@ func rareRollDecision(ctx context.Context, db *sql.DB, account uint64, run strin
 	if elapsed < wait {
 		return false, 425, nil
 	}
-	ok, err := roll()
+	ok, err := soloFestivalUsed(tx, account, run)
 	if err != nil {
 		return false, 500, err
+	}
+	if !ok {
+		ok, err = roll()
+		if err != nil {
+			return false, 500, err
+		}
 	}
 	_, err = tx.ExecContext(ctx, "INSERT INTO op_rare_rolls(account_id,run_key,after_seconds,rare) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE rare=VALUES(rare)", account, run, wait, ok)
 	if err != nil {

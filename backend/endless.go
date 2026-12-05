@@ -239,11 +239,8 @@ func endlessRoutes(mux *http.ServeMux, db *sql.DB) {
 		})
 	}
 	bind("GET /api/ladder", func(w http.ResponseWriter, r *http.Request, id uint64) { endlessLadder(w, r, db, id) })
-	bind("POST /api/arena-prize", func(w http.ResponseWriter, r *http.Request, id uint64) {
-		// A client-submitted count is not proof of an Arena finish. The upstream
-		// eligibility/award verifier and corresponding mail producer aren't bundled.
-		failure(w, 501, "verificationUnavailable")
-	})
+	bind("POST /api/arena/start", func(w http.ResponseWriter, r *http.Request, id uint64) { arenaHTTP(w, r, db, id, true) })
+	bind("POST /api/arena-prize", func(w http.ResponseWriter, r *http.Request, id uint64) { arenaHTTP(w, r, db, id, false) })
 	// The client requests this from an upstream admin session. Local account
 	// sessions do not carry an administrator role, so there is no valid caller.
 	mux.HandleFunc("GET /api/admin/endless-run/{id}", func(w http.ResponseWriter, r *http.Request) { failure(w, 403, "forbidden") })

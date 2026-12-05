@@ -1,0 +1,26 @@
+CREATE TABLE IF NOT EXISTS arena_runs (
+ account_id BIGINT UNSIGNED NOT NULL,
+ run_key VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+ char_id VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+ seed INT UNSIGNED NOT NULL,
+ bank TINYINT UNSIGNED NOT NULL,
+ snapshot JSON NOT NULL,
+ contexts JSON NOT NULL,
+ replay JSON NULL,
+ state ENUM('open','queued','working','verified','rejected','failed') NOT NULL DEFAULT 'open',
+ attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ lease BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ created_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+ available_at DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
+ PRIMARY KEY(account_id,run_key),
+ INDEX arena_next(state,available_at),
+ FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS arena_prizes (
+ account_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+ run_key VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+ mail_id BIGINT UNSIGNED NOT NULL,
+ created_at DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
+ FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

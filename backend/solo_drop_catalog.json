@@ -547,6 +547,363 @@
       "tier": 2,
       "itemLevel": 30,
       "runLength": 1020
+    },
+    "geffen": {
+      "waves": [
+        {
+          "from": 0,
+          "to": 60,
+          "pool": [
+            "coco",
+            "petite"
+          ],
+          "perSecond": 1.2
+        },
+        {
+          "from": 60,
+          "to": 120,
+          "pool": [
+            "coco",
+            "petite",
+            "flora",
+            "petite_sky"
+          ],
+          "perSecond": 2
+        },
+        {
+          "from": 120,
+          "to": 210,
+          "pool": [
+            "petite",
+            "petite_sky",
+            "flora",
+            "argos",
+            "kobold"
+          ],
+          "perSecond": 2.8
+        },
+        {
+          "from": 210,
+          "to": 300,
+          "pool": [
+            "argos",
+            "kobold",
+            "kobold_2",
+            "kobold_archer"
+          ],
+          "perSecond": 3.6
+        },
+        {
+          "from": 300,
+          "to": 390,
+          "pool": [
+            "kobold",
+            "kobold_2",
+            "kobold_3",
+            "kobold_archer"
+          ],
+          "perSecond": 4.6
+        },
+        {
+          "from": 390,
+          "to": 540,
+          "pool": [
+            "kobold_2",
+            "kobold_3",
+            "kobold_archer",
+            "argos"
+          ],
+          "perSecond": 5.6
+        }
+      ],
+      "bosses": [
+        {
+          "t": 180,
+          "id": "gef_argiope"
+        },
+        {
+          "t": 360,
+          "id": "kobold_axe"
+        },
+        {
+          "t": 360,
+          "id": "kobold_hammer"
+        },
+        {
+          "t": 360,
+          "id": "kobold_mace"
+        },
+        {
+          "t": 540,
+          "id": "kobold_leader"
+        }
+      ],
+      "tier": 3,
+      "itemLevel": 34,
+      "runLength": 540
+    },
+    "goblin_camp": {
+      "waves": [
+        {
+          "from": 0,
+          "to": 60,
+          "pool": [
+            "goblin_1",
+            "goblin_2"
+          ],
+          "perSecond": 1.2
+        },
+        {
+          "from": 60,
+          "to": 120,
+          "pool": [
+            "goblin_1",
+            "goblin_2",
+            "goblin_3"
+          ],
+          "perSecond": 2
+        },
+        {
+          "from": 120,
+          "to": 210,
+          "pool": [
+            "goblin_1",
+            "goblin_2",
+            "goblin_3",
+            "goblin_4"
+          ],
+          "perSecond": 2.8
+        },
+        {
+          "from": 210,
+          "to": 300,
+          "pool": [
+            "goblin_2",
+            "goblin_3",
+            "goblin_4",
+            "goblin_archer"
+          ],
+          "perSecond": 3.6
+        },
+        {
+          "from": 300,
+          "to": 390,
+          "pool": [
+            "goblin_2",
+            "goblin_3",
+            "goblin_4",
+            "goblin_5",
+            "goblin_archer"
+          ],
+          "perSecond": 4.6
+        },
+        {
+          "from": 390,
+          "to": 540,
+          "pool": [
+            "goblin_3",
+            "goblin_4",
+            "goblin_5",
+            "goblin_archer",
+            "goblin_1",
+            "goblin_steam"
+          ],
+          "perSecond": 5.6
+        }
+      ],
+      "bosses": [
+        {
+          "t": 180,
+          "id": "goblin_leader"
+        },
+        {
+          "t": 390,
+          "id": "goblin_king"
+        }
+      ],
+      "tier": 3,
+      "itemLevel": 37,
+      "runLength": 540
+    },
+    "goblin_throne": {
+      "waves": [
+        {
+          "from": 0,
+          "to": 90,
+          "pool": [
+            "coco",
+            "petite",
+            "goblin_1_t",
+            "goblin_2_t",
+            "kobold"
+          ],
+          "perSecond": 1.4
+        },
+        {
+          "from": 90,
+          "to": 240,
+          "pool": [
+            "petite_sky",
+            "flora",
+            "argos",
+            "kobold_2",
+            "goblin_3_t",
+            "goblin_archer_t"
+          ],
+          "perSecond": 2.4
+        },
+        {
+          "from": 240,
+          "to": 420,
+          "pool": [
+            "kobold_3",
+            "kobold_archer",
+            "argiope",
+            "goblin_4_t",
+            "goblin_5_t",
+            "goblin_steam"
+          ],
+          "perSecond": 3.2
+        },
+        {
+          "from": 420,
+          "to": 600,
+          "pool": [
+            "kobold_2",
+            "kobold_3",
+            "argiope",
+            "goblin_4_t",
+            "goblin_5_t",
+            "goblin_archer_t",
+            "goblin_steam"
+          ],
+          "perSecond": 4
+        }
+      ],
+      "bosses": [
+        {
+          "t": 1,
+          "id": "goblin_king_t"
+        }
+      ],
+      "tier": 3,
+      "itemLevel": 40,
+      "runLength": 540
+    },
+    "louyang": {
+      "waves": [
+        {
+          "from": 0,
+          "to": 90,
+          "pool": [
+            "leaf_cat",
+            "the_paper"
+          ],
+          "perSecond": 1.2
+        },
+        {
+          "from": 90,
+          "to": 180,
+          "pool": [
+            "leaf_cat",
+            "the_paper",
+            "kapha"
+          ],
+          "perSecond": 2
+        },
+        {
+          "from": 180,
+          "to": 330,
+          "pool": [
+            "the_paper",
+            "kapha",
+            "chung_e",
+            "stone_shooter"
+          ],
+          "perSecond": 2.8
+        },
+        {
+          "from": 330,
+          "to": 540,
+          "pool": [
+            "kapha",
+            "chung_e",
+            "stone_shooter",
+            "iron_fist"
+          ],
+          "perSecond": 3.6
+        },
+        {
+          "from": 540,
+          "to": 720,
+          "pool": [
+            "chung_e",
+            "iron_fist",
+            "stone_shooter",
+            "leaf_cat"
+          ],
+          "perSecond": 4.6
+        },
+        {
+          "from": 720,
+          "to": 1020,
+          "pool": [
+            "iron_fist",
+            "chung_e",
+            "kapha",
+            "stone_shooter",
+            "the_paper"
+          ],
+          "perSecond": 7.7
+        }
+      ],
+      "bosses": [
+        {
+          "t": 150,
+          "id": "dancing_dragon"
+        },
+        {
+          "t": 300,
+          "id": "live_peach_tree"
+        },
+        {
+          "t": 450,
+          "id": "wanderer"
+        },
+        {
+          "t": 600,
+          "id": "wooden_golem"
+        },
+        {
+          "t": 720,
+          "id": "rice_cake_boy"
+        },
+        {
+          "t": 720,
+          "id": "spring_rabbit"
+        },
+        {
+          "t": 840,
+          "id": "bacsojin"
+        }
+      ],
+      "tier": 2,
+      "itemLevel": 30,
+      "runLength": 1020,
+      "rare": {
+        "id": "dark_snake_lord",
+        "t": 846
+      },
+      "festival": {
+        "dancing_dragon": 25761,
+        "live_peach_tree": 25761,
+        "wanderer": 25761,
+        "wooden_golem": 25761,
+        "rice_cake_boy": 25761,
+        "spring_rabbit": 25761,
+        "bacsojin": 25764,
+        "dark_snake_lord": 25759
+      }
     }
   },
   "enemies": {
@@ -579,6 +936,57 @@
         }
       ]
     },
+    "argiope": {
+      "card": 4114,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2406,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2321,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "argos": {
+      "card": 4075,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2329,
+          "rate": 15,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2406,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2321,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
     "baby_desert_wolf": {
       "card": 4023,
       "boss": "",
@@ -595,6 +1003,28 @@
         {
           "id": 13011,
           "rate": 5,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "bacsojin": {
+      "card": 4372,
+      "boss": "mvp",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2553,
+          "rate": 300,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1663,
+          "rate": 50,
           "weapon": true,
           "physical": true,
           "unique": false
@@ -654,6 +1084,57 @@
         {
           "id": 2603,
           "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "chung_e": {
+      "card": 0,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2708,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1221,
+          "rate": 50,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "coco": {
+      "card": 4041,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2402,
+          "rate": 25,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2502,
+          "rate": 20,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2296,
+          "rate": 10,
           "weapon": false,
           "physical": false,
           "unique": false
@@ -721,6 +1202,57 @@
         {
           "id": 2207,
           "rate": 2,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "dancing_dragon": {
+      "card": 0,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2526,
+          "rate": 300,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 18893,
+          "rate": 200,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 13030,
+          "rate": 50,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1724,
+          "rate": 50,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "dark_snake_lord": {
+      "card": 4330,
+      "boss": "mvp",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2986,
+          "rate": 300,
           "weapon": false,
           "physical": false,
           "unique": false
@@ -1027,6 +1559,50 @@
         }
       ]
     },
+    "flora": {
+      "card": 4080,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2253,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2291,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "gef_argiope": {
+      "card": 4114,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2252,
+          "rate": 200,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2607,
+          "rate": 3000,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
     "ghostring": {
       "card": 4047,
       "boss": "mini",
@@ -1043,6 +1619,477 @@
         {
           "id": 2336,
           "rate": 50,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_1": {
+      "card": 95061,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2297,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1158,
+          "rate": 10,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2335,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_1_t": {
+      "card": 95061,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1126,
+          "rate": 10,
+          "weapon": true,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2305,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_2": {
+      "card": 95062,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 5010,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1158,
+          "rate": 10,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2297,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2314,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_2_t": {
+      "card": 95062,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1407,
+          "rate": 10,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1302,
+          "rate": 10,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_3": {
+      "card": 95063,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2275,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 5088,
+          "rate": 15,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2505,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2280,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_3_t": {
+      "card": 95063,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1163,
+          "rate": 10,
+          "weapon": true,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2605,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_4": {
+      "card": 95064,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 5087,
+          "rate": 15,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2263,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1508,
+          "rate": 10,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2314,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2251,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_4_t": {
+      "card": 95064,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2124,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_5": {
+      "card": 95065,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1607,
+          "rate": 15,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 5089,
+          "rate": 15,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2505,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2320,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_5_t": {
+      "card": 95065,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2511,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_archer": {
+      "card": 4157,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1704,
+          "rate": 25,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2297,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2411,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2214,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_archer_t": {
+      "card": 4157,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2268,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_king": {
+      "card": 300297,
+      "boss": "mvp",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2235,
+          "rate": 6,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1460,
+          "rate": 2,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_king_t": {
+      "card": 300297,
+      "boss": "mvp",
+      "group": "",
+      "rolls": 3,
+      "gear": [
+        {
+          "id": 2235,
+          "rate": 6,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1460,
+          "rate": 2,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1107,
+          "rate": 4,
+          "weapon": true,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1207,
+          "rate": 4,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2265,
+          "rate": 4,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1228,
+          "rate": 4,
+          "weapon": true,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1377,
+          "rate": 4,
+          "weapon": true,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2619,
+          "rate": 4,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_leader": {
+      "card": 4155,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 5090,
+          "rate": 300,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 5113,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2617,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "goblin_steam": {
+      "card": 4156,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2205,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1508,
+          "rate": 10,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2307,
+          "rate": 3,
           "weapon": false,
           "physical": false,
           "unique": false
@@ -1181,6 +2228,64 @@
         }
       ]
     },
+    "iron_fist": {
+      "card": 4239,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 13152,
+          "rate": 40,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2359,
+          "rate": 30,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1277,
+          "rate": 20,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "kapha": {
+      "card": 4287,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2323,
+          "rate": 80,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2108,
+          "rate": 60,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1518,
+          "rate": 40,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
     "king_dramoh": {
       "card": 4524,
       "boss": "mini",
@@ -1206,6 +2311,182 @@
           "rate": 100,
           "weapon": false,
           "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "kobold": {
+      "card": 4091,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2104,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1416,
+          "rate": 2,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "kobold_2": {
+      "card": 95092,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2114,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1452,
+          "rate": 3,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "kobold_3": {
+      "card": 95093,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1355,
+          "rate": 5,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2316,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "kobold_archer": {
+      "card": 4292,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1718,
+          "rate": 5,
+          "weapon": true,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2604,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "kobold_axe": {
+      "card": 4091,
+      "boss": "mini",
+      "group": "kobold",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 5017,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1452,
+          "rate": 50,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "kobold_hammer": {
+      "card": 95093,
+      "boss": "mini",
+      "group": "kobold",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2260,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1355,
+          "rate": 50,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "kobold_leader": {
+      "card": 4291,
+      "boss": "mvp",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1416,
+          "rate": 6,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1613,
+          "rate": 2,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "kobold_mace": {
+      "card": 95092,
+      "boss": "mini",
+      "group": "kobold",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2110,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1513,
+          "rate": 50,
+          "weapon": true,
+          "physical": true,
           "unique": false
         }
       ]
@@ -1262,6 +2543,57 @@
         {
           "id": 2405,
           "rate": 40,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "leaf_cat": {
+      "card": 4195,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 18677,
+          "rate": 300,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2403,
+          "rate": 200,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1218,
+          "rate": 80,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
+    "live_peach_tree": {
+      "card": 4217,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2666,
+          "rate": 200,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 18713,
+          "rate": 200,
           "weapon": false,
           "physical": false,
           "unique": false
@@ -1546,6 +2878,50 @@
         }
       ]
     },
+    "petite": {
+      "card": 4118,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 1416,
+          "rate": 150,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 2330,
+          "rate": 20,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "petite_sky": {
+      "card": 4120,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2276,
+          "rate": 5,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 5012,
+          "rate": 3,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
     "phen": {
       "card": 4077,
       "boss": "",
@@ -1658,6 +3034,21 @@
         {
           "id": 2102,
           "rate": 2,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "rice_cake_boy": {
+      "card": 0,
+      "boss": "mini",
+      "group": "festival",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 18753,
+          "rate": 300,
           "weapon": false,
           "physical": false,
           "unique": false
@@ -1878,6 +3269,50 @@
         }
       ]
     },
+    "spring_rabbit": {
+      "card": 4227,
+      "boss": "mini",
+      "group": "festival",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 18725,
+          "rate": 300,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "stone_shooter": {
+      "card": 4225,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2328,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1707,
+          "rate": 60,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 1710,
+          "rate": 40,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
     "strouf": {
       "card": 4111,
       "boss": "mini",
@@ -2031,6 +3466,35 @@
         }
       ]
     },
+    "the_paper": {
+      "card": 4172,
+      "boss": "",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 28560,
+          "rate": 150,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 2700,
+          "rate": 100,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1612,
+          "rate": 40,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
     "thief_bug": {
       "card": 4016,
       "boss": "",
@@ -2157,6 +3621,35 @@
         }
       ]
     },
+    "wanderer": {
+      "card": 4210,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 20813,
+          "rate": 200,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1166,
+          "rate": 50,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        },
+        {
+          "id": 13420,
+          "rate": 30,
+          "weapon": true,
+          "physical": true,
+          "unique": false
+        }
+      ]
+    },
     "whisper": {
       "card": 4102,
       "boss": "",
@@ -2205,6 +3698,28 @@
           "rate": 10,
           "weapon": false,
           "physical": false,
+          "unique": false
+        }
+      ]
+    },
+    "wooden_golem": {
+      "card": 4259,
+      "boss": "mini",
+      "group": "",
+      "rolls": 1,
+      "gear": [
+        {
+          "id": 2399,
+          "rate": 200,
+          "weapon": false,
+          "physical": false,
+          "unique": false
+        },
+        {
+          "id": 1479,
+          "rate": 40,
+          "weapon": true,
+          "physical": true,
           "unique": false
         }
       ]

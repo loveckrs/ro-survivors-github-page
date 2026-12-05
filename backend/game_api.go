@@ -24,6 +24,7 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
   Mult float64 `json:"mult"`
   Easy bool `json:"easy"`
   SL bool `json:"sl"`
+  Inc bool `json:"inc"`
   Op string `json:"op"`
   Party string `json:"party"`
  }
@@ -77,16 +78,35 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
  bind("POST /api/run",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
   if a.Skip {storySkip(w,r,db,id,a.Char,a.Stage);return}
   if a.Key==""||len(a.Key)>128||a.Stage==""||len(a.Stage)>128||len(a.Char)>128 {failure(w,400,"bad");return}
-  if a.Party!="" && (!a.SL || !validOpKey(a.Party) || !runs.members(a.Party)[id]) {failure(w,403,"unauthorized");return}
+  if a.Party!="" {
+   if !a.SL||!validOpKey(a.Party) {failure(w,403,"unauthorized");return}
+   plan,ok:=runs.groupDropPlan(a.Party,id)
+   if !ok {failure(w,403,"unauthorized");return}
+   if plan.stage!=""&&plan.stage!=a.Stage {failure(w,409,"closed");return}
+  }
   _,err:=db.ExecContext(r.Context(),"INSERT INTO game_runs(account_id,run_key,stage,char_id) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE run_key=VALUES(run_key)",id,a.Key,a.Stage,a.Char);if err!=nil {log.Printf("[RUN] account=%d stage=%q error=%v",id,a.Stage,err);failure(w,500,"internal");return}
-  if err=registerOpRun(r.Context(),db,id,a.Key,a.Stage,a.Party,a.Speed);err!=nil {log.Printf("[RUN] register op run: %v",err);failure(w,500,"internal");return}
+  speed:=a.Speed;if a.Party!=""{speed=1}
+  if err=registerOpRun(r.Context(),db,id,a.Key,a.Stage,a.Party,speed);err!=nil {log.Printf("[RUN] register op run: %v",err);failure(w,500,"internal");return}
   log.Printf("[RUN] account=%d stage=%q sl=%t accepted",id,a.Stage,a.SL)
-  response:=map[string]any{"run":a.Key,"inc":0}
+  response:=map[string]any{"run":a.Key}
+  if a.SL&&a.Party!="" {
+   cfg,cap,enabled,err:=groupRegisterDrops(r.Context(),db,runs,id,a.Party,a.Key,a.Stage)
+   if errors.Is(err,errTradeMissing){failure(w,409,"closed");return}
+   if err!=nil {log.Printf("[RUN] group drop registration: %v",err);failure(w,500,"internal");return}
+   if enabled {response["seed"],response["cap"]=cfg.Seed,cap}
+  }
   if stage,ok:=soloDropData.Stages[a.Stage];ok&&a.SL&&a.Party=="" {
-   cfg,err:=soloRegister(r.Context(),db,id,a.Key,a.Stage,soloSettings(a.Mult,a.Speed,a.Easy))
+   cfg,err:=soloRegister(r.Context(),db,id,a.Key,a.Stage,soloSettings(a.Mult,a.Speed,a.Easy,a.Inc))
    if errors.Is(err,errTradeMissing){failure(w,409,"closed");return}
    if err!=nil {log.Printf("[RUN] solo drop registration: %v",err);failure(w,500,"internal");return}
    response["seed"],response["cap"]=cfg.Seed,soloMakeCap(stage)
+   if a.Stage==rareStage {
+    if cfg.IncenseUsed {
+     response["used"],response["inc"]=1,0
+     if cfg.IncenseLeft>0 {response["inc"]=1}
+     response["rev"],response["doc"]=cfg.IncenseRev,cfg.IncenseDoc
+    } else if a.Inc {response["inc"]=0}
+   }
   }
   reply(w,200,response)
  })

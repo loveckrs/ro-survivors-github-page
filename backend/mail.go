@@ -166,7 +166,7 @@ func applyMailAttachment(tx *sql.Tx, p *tradePlayer, a mailAttachment) error {
 		return errTradeMissing
 	}
 	for cid, n := range a.Cards {
-		if cardSale(cid) == 0 || n <= 0 || !validTradeAmount(n) || !validTradeAmount(p.Save.Cards[cid]+n) {
+		if (cardSale(cid) == 0 && !(cid == arenaPrizeCard && a.Bound && n == 1)) || n <= 0 || !validTradeAmount(n) || !validTradeAmount(p.Save.Cards[cid]+n) {
 			return errTradeMissing
 		}
 		p.Save.Cards[cid] += n

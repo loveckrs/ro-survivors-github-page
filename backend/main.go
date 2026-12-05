@@ -59,6 +59,7 @@ func main() {
  if err:=localMetricsSchema(db);err!=nil {log.Fatal(err)}
  if err:=recoverySchema(db);err!=nil {log.Fatal(err)}
  if err:=endlessSchema(db);err!=nil {log.Fatal(err)}
+ if err:=arenaSchema(db);err!=nil {log.Fatal(err)}
  runs:=newRunHub(db)
  accountRoutes(mux, db)
  gameRoutes(mux, db,runs)
@@ -84,6 +85,7 @@ func main() {
  stop,release := signal.NotifyContext(context.Background(),os.Interrupt)
  defer release()
  startTowerRanking(stop,db,root)
+ startArenaRanking(stop,db,root)
  go func(){ <-stop.Done(); ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second); defer cancel(); server.Shutdown(ctx) }()
  log.Println("HTTP listening on 0.0.0.0:8080")
  if err:=server.ListenAndServe(); err!=nil && err!=http.ErrServerClosed { log.Fatal(err) }

@@ -23,6 +23,7 @@ type opRequest struct {
  UIDs []string `json:"uids"`
  Cards [][]int `json:"cards"`
  Key string `json:"key"`
+ GS int `json:"gs"`
  GK string `json:"gk"`
  RK json.RawMessage `json:"rk"`
  Picks map[string]string `json:"picks"`
@@ -57,6 +58,9 @@ type opGrant struct {
  Gear []map[string]any `json:"gear"`
  Cards []int `json:"cards"`
  Eggs []int `json:"eggs"`
+ Materials map[int]int64 `json:"materials,omitempty"`
+ Balls []int `json:"balls,omitempty"`
+ Jewels map[string]int64 `json:"jewels,omitempty"`
  Bound bool `json:"-"`
 }
 func emptyGrant() opGrant {return opGrant{Gear:[]map[string]any{},Cards:[]int{},Eggs:[]int{}}}
@@ -68,9 +72,9 @@ func opSchema(db *sql.DB) error {
   "CREATE TABLE IF NOT EXISTS op_groups (group_key VARCHAR(128) PRIMARY KEY,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,deadline DATETIME NOT NULL,result JSON NULL) ENGINE=InnoDB",
   "CREATE TABLE IF NOT EXISTS op_group_members (group_key VARCHAR(128) NOT NULL,account_id BIGINT UNSIGNED NOT NULL,member_index INT NOT NULL,member_name VARCHAR(128) NOT NULL,done TINYINT(1) NOT NULL DEFAULT 0,claimed TINYINT(1) NOT NULL DEFAULT 0,picks JSON NOT NULL,PRIMARY KEY(group_key,account_id),UNIQUE KEY(group_key,member_index),FOREIGN KEY(group_key) REFERENCES op_groups(group_key) ON DELETE CASCADE,FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE) ENGINE=InnoDB",
   "CREATE TABLE IF NOT EXISTS op_claims (account_id BIGINT UNSIGNED NOT NULL,run_key VARCHAR(128) NOT NULL,granted JSON NOT NULL,PRIMARY KEY(account_id,run_key),FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE) ENGINE=InnoDB",
-  rareRollTable, groupReceiptTable, groupBallotTable, soloDropDDL,
+  rareRollTable, groupReceiptTable, groupBallotTable, soloDropDDL, groupDropRunTable, groupDropBallotTable, soloFestivalIncenseDDL, groupFestivalClaimTable, groupDropMemberTable,
  }
- tables:=[]string{"op_runs","op_groups","op_group_members","op_claims","op_rare_rolls","op_group_receipts","op_group_ballots","op_solo_drop_runs"}
+ tables:=[]string{"op_runs","op_groups","op_group_members","op_claims","op_rare_rolls","op_group_receipts","op_group_ballots","op_solo_drop_runs","op_group_drop_runs","op_group_drop_items","op_solo_festival_incense","op_group_festival_claims","op_group_drop_members"}
  for i,stmt:=range schemas {
   var count int
   if err:=db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?",tables[i]).Scan(&count);err!=nil{return err}
@@ -111,7 +115,7 @@ func opRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub){
    out,err:=tradeSell(r.Context(),db,id,req.UIDs,req.Cards);if errors.Is(err,errTradeMissing){opFail(w,"missing",400);return};if err!=nil{logTradeFailure("merchant",err);opFail(w,"internal",500);return};reply(w,200,out)
   case "runstate":opRunState(w,r,db,id,req)
   case "tick":opTick(w,r,db,id,req)
-  case "loot":opSoloLoot(w,r,db,id,req)
+  case "loot":if req.GS==1 {opGroupFestivalLoot(w,r,db,runs,id,req)} else {opSoloLoot(w,r,db,id,req)}
   case "gloot":opGroupLoot(w,r,db,runs,id,req)
   case "gview":opGroupView(w,r,db,id,req.GK)
   case "gpick":opGroupPick(w,r,db,id,req)
@@ -174,11 +178,39 @@ func opApplyGrant(tx *sql.Tx,id uint64,g opGrant)(uint64,json.RawMessage,error){
  cards,ok:=stash["cards"].(map[string]any);if !ok{cards=map[string]any{}}
  for _,card:=range g.Cards{key:=strconv.Itoa(card);n,_:=cards[key].(float64);cards[key]=n+1}
  stash["cards"]=cards
+ if len(g.Materials)>0 {
+  delta:=make(map[string]int64,len(g.Materials))
+  for id,q:=range g.Materials {if id<1{return 0,nil,errTradeMissing};delta[strconv.Itoa(id)]=q}
+  if err:=opMergeGrantedCounts(stash,"materials",delta);err!=nil{return 0,nil,err}
+ }
+ if len(g.Jewels)>0 {
+  for key:=range g.Jewels {if _,ok:=economyParseJewel(key);!ok{return 0,nil,errTradeMissing}}
+  if err:=opMergeGrantedCounts(stash,"jewels",g.Jewels);err!=nil{return 0,nil,err}
+ }
  b,err:=json.Marshal(stash);if err!=nil{return 0,nil,err}
  doc["account.v1"],err=json.Marshal(string(b));if err!=nil{return 0,nil,err}
  raw,err=json.Marshal(doc);if err!=nil||len(raw)>4<<20{return 0,nil,fmt.Errorf("save too large")}
  if _,err=tx.Exec("UPDATE account_saves SET rev=rev+1,doc=? WHERE account_id=?",raw,id);err!=nil{return 0,nil,err}
  return rev+1,raw,nil
+}
+func opMergeGrantedCounts(stash map[string]any,key string,delta map[string]int64) error {
+ counts:=map[string]int64{}
+ if v:=stash[key];v!=nil {
+  raw,err:=json.Marshal(v)
+  if err!=nil||json.Unmarshal(raw,&counts)!=nil||counts==nil{return errTradeMissing}
+ }
+ for k,n:=range delta {
+  if !validTradeAmount(counts[k])||n<1||!validTradeAmount(n)||!validTradeAmount(counts[k]+n){return errTradeMissing}
+  counts[k]+=n
+ }
+ stash[key]=counts
+ return nil
+}
+func opAnnotateFestivalBalls(g *opGrant) {
+ g.Balls=nil
+ for index,item:=range []int{25761,25764,25759} {
+  for j:=int64(0);j<min(g.Materials[item],32);j++ {g.Balls=append(g.Balls,index)}
+ }
 }
 func opClaim(tx *sql.Tx,id uint64,key string,g opGrant,group *string)(uint64,json.RawMessage,opGrant,error){
  var previous []byte
@@ -191,6 +223,7 @@ func opClaim(tx *sql.Tx,id uint64,key string,g opGrant,group *string)(uint64,jso
   return rev,doc,result,e
  }
  if !errors.Is(err,sql.ErrNoRows){return 0,nil,g,err}
+ opAnnotateFestivalBalls(&g)
  b,_:=json.Marshal(g)
  if _,err=tx.Exec("INSERT INTO op_claims(account_id,run_key,granted) VALUES(?,?,?)",id,key,b);err!=nil{return 0,nil,g,err}
  rev,doc,err:=opApplyGrant(tx,id,g)
@@ -203,7 +236,7 @@ func opSoloLoot(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a opR
  var stage string;var group sql.NullString;var done bool;var elapsed int
  err=tx.QueryRow("SELECT stage,group_key,finished,TIMESTAMPDIFF(SECOND,started_at,CURRENT_TIMESTAMP()) FROM op_runs WHERE account_id=? AND run_key=? FOR UPDATE",id,a.Key).Scan(&stage,&group,&done,&elapsed)
  if err!=nil{opFail(w,"missing",404);return}
- if group.Valid{opFail(w,"bad",400);return}
+ if group.Valid||stage==arenaStage {opFail(w,"bad",400);return}
  g:=emptyGrant()
  if !done {
   var seeded bool
@@ -228,13 +261,9 @@ func opGroupLoot(w http.ResponseWriter,r *http.Request,db *sql.DB,runs *runHub,i
  tx,err:=db.BeginTx(r.Context(),nil);if err!=nil{opFail(w,"internal",500);return};defer tx.Rollback()
  members,_,result,err:=opReadGroup(tx,gk,id)
  if err!=nil{opFail(w,"missing",404);return}
- wasDone:=false
- for _,m:=range members{if m.ID==id{wasDone=m.Done}}
- if !wasDone&&len(result)==0 {
-  res,e:=tx.ExecContext(r.Context(),"UPDATE op_runs SET finished=1,progress=?,last_tick=CURRENT_TIMESTAMP() WHERE account_id=? AND run_key=? AND group_key=? AND finished=0",opStats(a),id,a.Key,gk)
-  if e!=nil{opFail(w,"internal",500);return};n,_:=res.RowsAffected();if n==0{opFail(w,"missing",404);return}
-  if _,err=tx.ExecContext(r.Context(),"UPDATE op_group_members SET done=1 WHERE group_key=? AND account_id=?",gk,id);err!=nil{opFail(w,"internal",500);return}
-
+ if err=groupRecordProgress(tx,r.Context(),gk,id,a,members,result);err!=nil {
+  if errors.Is(err,errTradeMissing){opFail(w,"missing",404);return}
+  opFail(w,"internal",500);return
  }
  if err=tx.Commit();err!=nil{opFail(w,"internal",500);return}
  opGroupView(w,r,db,id,gk)
@@ -294,8 +323,6 @@ func opGroupView(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,gk s
  tx,err:=db.BeginTx(r.Context(),nil);if err!=nil{opFail(w,"internal",500);return};defer tx.Rollback()
  members,deadline,rawResult,err:=opReadGroup(tx,gk,id)
  if err!=nil{opFail(w,"missing",404);return}
- allPicked:=true
- for _,m:=range members {if m.Done&&len(m.Picks)==0{allPicked=false}}
  ready:=len(rawResult)>0
  if !ready {
   if ready,deadline,err=groupBallot(tx,gk,deadline,members);err!=nil{opFail(w,"internal",500);return}
@@ -303,16 +330,17 @@ func opGroupView(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,gk s
  expired:=!time.Now().UTC().Before(deadline)
  drops:=[]opDrop{}
  if ready {
+  legacyResult:=-1
   if len(rawResult)>0 {
-   // Preserve the displayed legacy starter entry for an existing result.
    var resolved []*opRoll
    if err=json.Unmarshal(rawResult,&resolved);err!=nil{opFail(w,"internal",500);return}
-   for range resolved{drops=append(drops,opDrop{Kind:"gear",Ref:opRewardItem(gk,0),Quality:0,Need:true})}
-  }else{
-   if drops,err=groupStarterDrops(tx,gk);err!=nil{opFail(w,"internal",500);return}
+   legacyResult=len(resolved)
   }
+  items,e:=groupFrozenDrops(tx,gk,legacyResult)
+  if e!=nil{opFail(w,"internal",500);return}
+  drops=groupDropViews(items)
  }
- if ready&&len(rawResult)==0&&(expired||allPicked||len(drops)==0){
+ if ready&&len(rawResult)==0&&(expired||groupAllPicked(members,len(drops))){
   rolls:=opResolve(gk,members,len(drops))
   rawResult,err=json.Marshal(rolls);if err!=nil{opFail(w,"internal",500);return}
   if _,err=tx.Exec("UPDATE op_groups SET result=? WHERE group_key=? AND result IS NULL",rawResult,gk);err!=nil{opFail(w,"internal",500);return}
@@ -332,7 +360,7 @@ func opGroupView(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,gk s
  reply(w,200,map[string]any{"view":map[string]any{"members":people,"picks":picks,"drops":drops,"needsLeft":myNeeds,"ready":ready,"left":left,"result":result}})
 }
 func opGroupPick(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a opRequest){
- if !validOpKey(a.GK)||len(a.Picks)==0||len(a.Picks)>64{opFail(w,"bad",400);return}
+ if !validOpKey(a.GK)||len(a.Picks)==0||len(a.Picks)>128{opFail(w,"bad",400);return}
  tx,err:=db.BeginTx(r.Context(),nil);if err!=nil{opFail(w,"internal",500);return};defer tx.Rollback()
  members,deadline,result,err:=opReadGroup(tx,a.GK,id)
  if err!=nil{opFail(w,"missing",404);return}
@@ -347,10 +375,12 @@ func opGroupPick(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,a op
   if m.ID==id{ownDone=m.Done;if m.Picks!=nil{current=m.Picks};break}
  }
  if !ownDone{opFail(w,"wait",425);return}
- drops,err:=groupStarterDrops(tx,a.GK);if err!=nil{opFail(w,"internal",500);return}
+ items,err:=groupFrozenDrops(tx,a.GK,-1);if err!=nil{opFail(w,"internal",500);return}
+ drops:=groupDropViews(items)
  for k,v:=range a.Picks{
   idx,err:=strconv.Atoi(k)
   if err!=nil||idx<0||idx>=len(drops)||k!=strconv.Itoa(idx)||(v!="need"&&v!="greed"&&v!="pass"){opFail(w,"bad",400);return}
+  if (v=="need"&&!drops[idx].Need)||(current[k]!=""&&current[k]!=v){opFail(w,"bad",400);return}
   current[k]=v
  }
  needCount:=0;for _,v:=range current{if v=="need"{needCount++}}
@@ -379,11 +409,8 @@ func opGroupClaim(w http.ResponseWriter,r *http.Request,db *sql.DB,id uint64,gk 
  if again {
   rev,doc,grant,err=readClaimedGroup(tx,id,runKey)
  }else{
-  g:=emptyGrant()
-  for _,roll:=range rolls {if roll!=nil&&roll.Win==own.Index{
-   var piece opGrant;piece,err=opOneGear(gk,0);if err!=nil{opFail(w,"internal",500);return}
-   g.Gear=append(g.Gear,piece.Gear...)
-  }}
+  items,e:=groupFrozenDrops(tx,gk,len(rolls));if e!=nil{opFail(w,"internal",500);return}
+  g,e:=groupWonGrant(items,rolls,own.Index,gk);if e!=nil{opFail(w,"internal",500);return}
   rev,doc,grant,err=opClaim(tx,id,runKey,g,&gk)
   if err==nil{_,err=tx.Exec("INSERT INTO op_group_receipts(group_key,account_id,run_key) VALUES(?,?,?)",gk,id,runKey)}
   if err==nil{_,err=tx.Exec("UPDATE op_group_members SET claimed=1 WHERE group_key=? AND account_id=?",gk,id)}
