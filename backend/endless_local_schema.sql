@@ -1,0 +1,29 @@
+CREATE TABLE IF NOT EXISTS endless_local_runs (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ account_id BIGINT UNSIGNED NOT NULL,
+ char_id VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+ mode ENUM('tower','floors') NOT NULL,
+ wave SMALLINT UNSIGNED NOT NULL,
+ last_wave SMALLINT UNSIGNED NOT NULL,
+ best_at_start SMALLINT UNSIGNED NOT NULL,
+ seed INT UNSIGNED NOT NULL,
+ state ENUM('open','suspended','saved') NOT NULL DEFAULT 'open',
+ resumed TINYINT(1) NOT NULL DEFAULT 0,
+ lease BIGINT UNSIGNED NOT NULL DEFAULT 1,
+ snapshot JSON NOT NULL,
+ preset JSON NULL,
+ stream JSON NOT NULL,
+ result VARCHAR(16) NOT NULL DEFAULT '',
+ updated_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+ started_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+ INDEX endless_local_owner (account_id,char_id,state,id),
+ FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS endless_local_meta (
+ account_id BIGINT UNSIGNED NOT NULL,
+ char_id VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+ best_score BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ floor_preset JSON NULL,
+ PRIMARY KEY(account_id,char_id),
+ FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

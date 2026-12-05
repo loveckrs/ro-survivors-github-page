@@ -12,17 +12,15 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
-	"time"
-
-	"github.com/gorilla/websocket"
 )
 
 //go:embed endless_schema.sql
 var endlessDDL string
 
 func endlessSchema(db *sql.DB) error {
-	tables := []string{"endless_progress", "endless_verified_results"}
-	for i, stmt := range strings.Split(strings.TrimSuffix(strings.TrimSpace(endlessDDL), ";"), ";") {
+	tables := []string{"endless_progress", "endless_verified_results", "endless_local_runs", "endless_local_meta"}
+	ddl := strings.TrimSpace(endlessDDL) + "\n" + strings.TrimSpace(endlessLocalDDL)
+	for i, stmt := range strings.Split(strings.TrimSuffix(ddl, ";"), ";") {
 		var count int
 		if err := db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?", tables[i]).Scan(&count); err != nil {
 			return err
@@ -55,11 +53,12 @@ type endlessVerified struct {
 	Promotion *string  `json:"promotion"`
 }
 type endlessRecord struct {
-	Progress  endlessProgress `json:"progress"`
-	Floors    endlessFloors   `json:"floors"`
-	Verified  endlessVerified `json:"verified"`
-	BestScore int64           `json:"bestScore"`
-	Suspended any             `json:"suspended"`
+	Progress    endlessProgress `json:"progress"`
+	Floors      endlessFloors   `json:"floors"`
+	Verified    endlessVerified `json:"verified"`
+	VerifiedSet bool            `json:"-"`
+	BestScore   int64           `json:"bestScore"`
+	Suspended   any             `json:"suspended"`
 }
 
 func emptyEndlessRecord() endlessRecord {
@@ -123,7 +122,8 @@ func endlessLoad(tx *sql.Tx, id uint64, char string, lock bool) (endlessRecord, 
 	if err = json.Unmarshal(skills, &rec.Progress.Skills); err != nil {
 		return rec, err
 	}
-	if len(verified) > 0 {
+	if len(verified) > 0 && string(verified) != "null" {
+		rec.VerifiedSet = true
 		if err = json.Unmarshal(verified, &rec.Verified); err != nil {
 			return rec, err
 		}
@@ -296,7 +296,15 @@ func endlessHTTP(w http.ResponseWriter, r *http.Request, db *sql.DB, id uint64, 
 			failure(w, 500, "internal")
 			return
 		}
-		out = rec
+		if err = towerReadMeta(ctx, tx, id, a.Char, &rec); err != nil {
+			failure(w, 500, "internal")
+			return
+		}
+		var verified any
+		if rec.VerifiedSet {
+			verified = rec.Verified
+		}
+		out = map[string]any{"progress": rec.Progress, "floors": rec.Floors, "verified": verified, "bestScore": rec.BestScore, "suspended": rec.Suspended}
 	case "upgrade":
 		level := rec.Progress.Ups[a.ID]
 		cost, ok := endlessUpgradeCost(a.ID, level)
@@ -319,6 +327,14 @@ func endlessHTTP(w http.ResponseWriter, r *http.Request, db *sql.DB, id uint64, 
 		rec.Progress.Skills = a.Skills
 		out = map[string]any{"progress": rec.Progress}
 	case "floorReset":
+		if _, err = tx.ExecContext(ctx, "UPDATE endless_local_meta SET floor_preset=NULL WHERE account_id=? AND char_id=?", id, a.Char); err != nil {
+			failure(w, 500, "internal")
+			return
+		}
+		if _, err = tx.ExecContext(ctx, "UPDATE endless_local_runs SET state='saved',result='empty',snapshot='{}',preset=NULL,stream='{}' WHERE account_id=? AND char_id=? AND mode='floors' AND state='open'", id, a.Char); err != nil {
+			failure(w, 500, "internal")
+			return
+		}
 		rec.Floors = endlessFloors{Next: 1}
 		out = map[string]any{"floors": rec.Floors}
 	default:
@@ -408,30 +424,4 @@ func endlessResetUpgrades(w http.ResponseWriter, r *http.Request, db *sql.DB, id
 		return
 	}
 	reply(w, 200, map[string]any{"rev": rev + 1, "doc": json.RawMessage(updated), "trade": tradePublic(save, ledger), "progress": rec.Progress})
-}
-
-func endlessSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	up := websocket.Upgrader{HandshakeTimeout: 5 * time.Second}
-	c, err := up.Upgrade(w, r, nil)
-	if err != nil {
-		return
-	}
-	defer c.Close()
-	c.SetReadLimit(8192)
-	c.SetReadDeadline(time.Now().Add(5 * time.Second))
-	var m struct {
-		T     string
-		Token string
-	}
-	if err = c.ReadJSON(&m); err != nil {
-		return
-	}
-	why := "unavailable"
-	if m.T != "start" && m.T != "resume" {
-		why = "bad"
-	} else if _, err = endlessAuth(r.Context(), db, m.Token); errors.Is(err, sql.ErrNoRows) {
-		why = "auth"
-	}
-	c.SetWriteDeadline(time.Now().Add(5 * time.Second))
-	c.WriteJSON(map[string]string{"t": "error", "why": why})
 }
