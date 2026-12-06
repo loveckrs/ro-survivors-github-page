@@ -1,0 +1,55 @@
+// Handset-only backpack and album layout; keep the native filters and item actions.
+const css=`
+#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag{
+  --ro-bag-row:clamp(22px,min((100vw - 56px) / 7,(92dvh - 188px) / 6),51px);
+  --ro-bag-gap:3px;
+}
+#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag>.panel-window{height:auto;max-height:96dvh}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .panel-window>.panel-body{flex:0 1 auto}
+#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag .panel-body>:is(#cp-tab-inv,#cp-tab-cards):not(.hidden){display:flex;flex-direction:column;flex:0 1 auto;overflow:hidden}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-tab-inv,#cp-tab-cards)>.browse-layout{display:flex;flex-direction:column;min-height:0;gap:0}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .browse-layout>.inv-box{display:flex;flex-direction:column;min-height:0;min-width:0;padding:4px;overflow:hidden}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .browse-layout>.inv-box>.box-title{margin:0 0 3px;font-size:11px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag #cp-tab-cards .browse-layout>.inv-box>.box-title{display:none}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .browse-layout :is(.inv-filters,.inv-sort){flex:none;margin:0 0 4px;gap:3px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .browse-layout :is(.inv-chip,.inv-mine,.inv-sort-label){font-size:clamp(9px,2.65vw,11px);line-height:1.2}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .browse-layout .inv-chip{padding:3px 5px;min-height:22px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards){
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:var(--ro-bag-row);
+  flex:0 1 auto;min-height:0;height:calc(var(--ro-bag-row)*6 + var(--ro-bag-gap)*5);gap:var(--ro-bag-gap);
+  align-content:start;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;
+}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell{
+  box-sizing:border-box;min-width:0;width:100%;height:100%;aspect-ratio:auto;padding:0;border-radius:6px;overflow:hidden;
+}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell img{max-width:82%;max-height:85%;object-fit:contain}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards) .new-tag{right:0;top:0}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-cp-sub{height:auto;max-height:min(78dvh,570px)}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .browse-detail{min-height:0;margin:0}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .browse-detail>.box-title{display:none}
+`;
+module.exports=function bagSheet(source){
+  function edit(s,a,b){if(s.split(a).length!==2)throw Error("Handset bag sheet anchor: "+a);return s.replace(a,()=>b);}
+  const start=source.indexOf("function roCharPhonePanel("),end=source.indexOf("const roCharHandset=",start);
+  if(start<0||end<0)throw Error("Handset character controller missing");
+  let b=source.slice(start,end);
+  b=edit(b,'let _=null,F=null;','let _=null,F=null;const roBagOpen=id=>{if(!roBagMode)return;po();const detail=Se(id);for(const pane of Se("cp-ro-bag-body").children)pane.hidden=pane!==detail;roCharView.open("bag",S("Detalle","Item details","詳細資訊","Detalhes","詳細"),Se(id==="cp-card-detail"?"cp-cards":"cp-inventory").querySelector(".item-cell.sel"));};');
+  b=edit(b,'F=Number(xe.dataset.ore),J()','F=Number(xe.dataset.ore),J(),roBagOpen("cp-inv-detail")');
+  b=edit(b,'_=xe.dataset.uid,M(_)&&z(),J()','_=xe.dataset.uid,M(_)&&z(),J(),roBagOpen("cp-inv-detail")');
+  b=edit(b,'oe=Number(Pe.dataset.card),ht()','oe=Number(Pe.dataset.card),ht(),roBagOpen("cp-card-detail")');
+  for(const [marker,endMarker,expr] of [['data-ore="${xe}"','</div>','kt(xe)'],['data-uid="${xe.uid}"','</div>','l(xe)'],['data-card="${Pe}"','</div>','jt(Pe)']]){
+    const i=b.indexOf(marker),begin=b.lastIndexOf('<div class=',i),end=b.indexOf(endMarker,i);
+    if(i<0||begin<0||end<0)throw Error("Missing item cell "+marker);
+    b=b.slice(0,begin)+'<button type="button" title="${ot('+expr+').replace(/"/g,\"&quot;\")}" '+b.slice(begin+5,end)+'</button>'+b.slice(end+6);
+  }
+  b=edit(b,'J5(t,P.uid),F4(P.uid),_=null,n(),Ja()','J5(t,P.uid),F4(P.uid),_=null,roCharView.closeBag(),n(),Ja()');
+  source=source.slice(0,start)+b+source.slice(end);
+  source=edit(source,'  const work=equip.querySelector(".eq-work");create("equip").append(work);',
+    '  const work=equip.querySelector(".eq-work");create("equip").append(work);\n  const bag=create("bag");bag.append(Se("cp-inv-detail"),Se("cp-card-detail"));\n  const bagStyle=node("style");bagStyle.textContent='+JSON.stringify(css)+';document.head.append(bagStyle);');
+  source=edit(source,'for(const key of ["equip","stats"])Se','for(const key of ["equip","stats","bag"])Se');
+  source=edit(source,'for(const key of ["stats","equip"])if','for(const key of ["bag","stats","equip"])if');
+  source=edit(source,'for(const key of ["equip","stats"]){','for(const key of ["equip","stats","bag"]){');
+  source=edit(source,'    else if(key==="equip")cp.querySelector(".equip-slot.sel")?.focus();','    else if(key==="equip")cp.querySelector(".equip-slot.sel")?.focus();\n    else if(key==="bag")cp.querySelector(".tab:not(.hidden) .item-cell.sel")?.focus();');
+  source=edit(source,'return {open,hideAll,openSlot:', 'return {open,hideAll,closeBag:()=>{if(!hidden(Se("cp-ro-bag-shade")))dismiss("bag");},openSlot:');
+  return source;
+};
