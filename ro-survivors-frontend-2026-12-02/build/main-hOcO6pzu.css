@@ -79,3 +79,35 @@ html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-plaza-nav-ic
 #trade.ro-trade-phone #tr-input{height:29px}
 #trade.ro-trade-phone .btn-row.pad{flex:none;margin:0;padding:5px 8px;background:var(--ro-panel-2);border-top:1px solid var(--ro-line)}
 #trade.ro-trade-phone .btn-row.pad .ro-btn{min-height:31px}
+
+/* Trade uses the backpack cell dimensions in all three grids. */
+#trade.ro-trade-phone .panel-body{container-type:inline-size}
+#trade.ro-trade-phone :is(.tr-items,.tr-inv){--ro-trade-tile:min(45px,calc((100cqw - 38px) / 7));grid-auto-rows:var(--ro-trade-tile);height:calc(2 * var(--ro-trade-tile) + 4px);max-height:calc(2 * var(--ro-trade-tile) + 4px);justify-content:center}
+#trade.ro-trade-phone .tr-items{grid-template-columns:repeat(3,var(--ro-trade-tile))}
+#trade.ro-trade-phone .tr-inv{grid-template-columns:repeat(7,var(--ro-trade-tile))}
+#trade.ro-trade-phone .item-cell:focus-visible{outline:2px solid var(--ro-blue-2);outline-offset:-3px}
+/* Anchored item preview: use the equipment hero and property sections, plus trade actions. */
+dialog.ro-trade-quick{position:fixed;inset:auto;box-sizing:border-box;margin:0;padding:7px;color:var(--ro-text);font:inherit;font-size:12px;line-height:1.28;overflow:hidden;background:var(--ro-panel)}
+dialog.ro-trade-quick[open]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start}
+dialog.ro-trade-quick::backdrop{background:rgba(13,26,51,.16)}
+.ro-trade-quick-content{min-width:0;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.ro-trade-quick-content>.eq-item{display:grid;grid-template-columns:48px minmax(0,1fr);gap:6px;align-items:start}
+.ro-trade-quick-content .ro-bag-detail-hero{display:contents}
+.ro-trade-quick-content .ro-gear-quick-visual{grid-column:1;grid-row:1 / span 2;display:grid;justify-items:center;gap:3px;min-width:0}
+.ro-trade-quick-content :is(.ro-bag-detail-copy,.ro-bag-detail-content){grid-column:2;min-width:0;overflow-wrap:anywhere}
+.ro-trade-quick-content .eq-item .big{box-sizing:border-box;width:42px;height:42px;padding:5px;object-fit:contain;image-rendering:pixelated}
+.ro-trade-quick-content .eq-item .ro-trade-card-art{width:42px;height:57px;padding:0}
+.ro-trade-quick-content .eq-name b{font-size:12px;line-height:1.2}
+.ro-trade-quick-content .gs{box-sizing:border-box;padding:0 4px;max-width:48px;font-size:10px;gap:2px}
+.ro-trade-quick-content .gs b{font-size:10px}
+.ro-trade-quick-content .ro-bag-detail-copy .muted{display:block;line-height:1.22;margin-top:2px}
+.ro-trade-quick-content .ro-bag-detail-block+.ro-bag-detail-block{margin-top:4px}
+.ro-trade-quick-content .ro-bag-detail-subtitle{display:block;color:var(--ro-blue-2);font-weight:800}
+.ro-trade-quick-content .bon-list{margin:2px 0;padding-left:12px}
+.ro-trade-quick-content .bon-list :is(.bon-card,.bon-jewel) img{max-width:14px;max-height:16px;object-fit:contain}
+.ro-trade-quick-content .card-slots{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
+.ro-trade-quick-content .card-slot{width:17px;height:22px;cursor:default}
+.ro-trade-quick-content .card-slot img{width:100%;height:100%;object-fit:contain}
+.ro-trade-quick-content .two-hand-tag{white-space:normal;text-align:center}
+.ro-trade-quick-actions{display:flex;flex-direction:column-reverse;align-items:stretch;gap:4px}
+.ro-trade-quick-actions .ro-btn{min-height:29px;min-width:45px;padding:2px 5px;margin:0;white-space:nowrap;font-size:11px}
