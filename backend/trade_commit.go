@@ -43,7 +43,7 @@ func tradeWhy(err error, id uint64) string {
 const tradeDailyLimit = 5
 const tradeAgeSeconds = 3 * 24 * 60 * 60
 
-func tradeCheckAccount(tx *sql.Tx, id uint64, lock bool) error {
+func tradeCheckAccount(tx *sql.Tx, id uint64, lock bool, rules tradeRules) error {
 	q := "SELECT TIMESTAMPDIFF(SECOND,created_at,CURRENT_TIMESTAMP) FROM accounts WHERE id=?"
 	if lock {
 		q += " FOR UPDATE"
@@ -52,15 +52,15 @@ func tradeCheckAccount(tx *sql.Tx, id uint64, lock bool) error {
 	if err := tx.QueryRow(q, id).Scan(&age); err != nil {
 		return err
 	}
-	if age < tradeAgeSeconds {
-		return tradeDenial{"young", id}
+	if rules.MinAgeDays > 0 && age < int64(rules.MinAgeDays)*86400 {
+		return tradeRequirementDenial{tradeDenial{"young", id}, rules.MinAgeDays}
 	}
 	var count int
 	if err := tx.QueryRow("SELECT COUNT(*) FROM trade_history WHERE trade_day=UTC_DATE() AND (account_lo=? OR account_hi=?)", id, id).Scan(&count); err != nil {
 		return err
 	}
-	if count >= tradeDailyLimit {
-		return tradeDenial{"limit", id}
+	if count >= rules.DailyLimit {
+		return tradeRequirementDenial{tradeDenial{"limit", id}, rules.DailyLimit}
 	}
 	return nil
 }
@@ -73,10 +73,14 @@ func tradeAccountChecks(ctx context.Context, db *sql.DB, a, b uint64) error {
 		return err
 	}
 	defer tx.Rollback()
-	if err = tradeCheckAccount(tx, a, false); err != nil {
+	mode, e := readTradeMode(ctx, tx, false)
+	if e != nil {
+		return e
+	}
+	if err = tradeCheckAccount(tx, a, false, mode.requirements()); err != nil {
 		return err
 	}
-	if err = tradeCheckAccount(tx, b, false); err != nil {
+	if err = tradeCheckAccount(tx, b, false, mode.requirements()); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -118,8 +122,8 @@ func tradeGroupFree(tx *sql.Tx, g ownedTradeGear, other uint64) (bool, error) {
 	err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM op_group_members WHERE group_key=? AND account_id=? AND done=1)", g.Group, other).Scan(&found)
 	return found != 0, err
 }
-func tradeFreeGear(tx *sql.Tx, p tradePiece, record ownedTradeGear, aff int, other uint64) (bool, error) {
-	if tradeAffinityExempt(aff, "gear", p.Quality, "") {
+func tradeFreeGear(tx *sql.Tx, p tradePiece, record ownedTradeGear, aff int, other uint64, rules tradeRules) (bool, error) {
+	if rules.affinityExempt(aff, "gear", p.Quality, "") {
 		return true, nil
 	}
 	return tradeGroupFree(tx, record, other)
@@ -133,7 +137,7 @@ func tradeAllow(tx *sql.Tx, p tradePlayer, other uint64, aff int) (map[string]an
 		if e != nil {
 			return nil, e
 		}
-		yes, e := tradeFreeGear(tx, g, o, aff, other)
+		yes, e := tradeFreeGear(tx, g, o, aff, other, p.Ledger.Mode.requirements())
 		if e != nil {
 			return nil, e
 		}
@@ -153,7 +157,7 @@ func tradeAllow(tx *sql.Tx, p tradePlayer, other uint64, aff int) (map[string]an
 			}
 		}
 	}
-	return map[string]any{"uids": ids, "free": free, "cards": cardStacks(avail), "kafra": avail.Kafra, "mode": p.Ledger.Mode.Mode, "generation": p.Ledger.Mode.Generation}, nil
+	return map[string]any{"uids": ids, "free": free, "cards": cardStacks(avail), "kafra": avail.Kafra, "mode": p.Ledger.Mode.Mode, "generation": p.Ledger.Mode.Generation, "rules": p.Ledger.Mode.requirements()}, nil
 }
 func quoteTrade(tx *sql.Tx, p tradePlayer, other uint64, aff int, requested tradeOfferData) (tradeQuote, error) {
 	o := tradeQuote{Offer: emptyTradeOffer(), Free: []string{}}
@@ -179,7 +183,7 @@ func quoteTrade(tx *sql.Tx, p tradePlayer, other uint64, aff int, requested trad
 		}
 		o.Offer.Gear = append(o.Offer.Gear, clean)
 		cash := gearSale(piece)
-		free, err := tradeFreeGear(tx, piece, record, aff, other)
+		free, err := tradeFreeGear(tx, piece, record, aff, other, p.Ledger.Mode.requirements())
 		if err != nil {
 			return o, err
 		}
@@ -208,7 +212,7 @@ func quoteTrade(tx *sql.Tx, p tradePlayer, other uint64, aff int, requested trad
 			return o, errTradeMissing
 		}
 		o.Offer.Cards = append(o.Offer.Cards, stack)
-		if !tradeAffinityExempt(aff, "card", 0, tradeCatalog.Cards[id].Kind) {
+		if !p.Ledger.Mode.requirements().affinityExempt(aff, "card", 0, tradeCatalog.Cards[id].Kind) {
 			o.Value += 17 * n * price
 		}
 	}
@@ -233,6 +237,13 @@ func tradePreview(db *sql.DB, a, b uint64, offers [2]tradeOfferData, opening boo
 	}
 	if err = mode.check(expected); err != nil {
 		return
+	}
+	if opening {
+		for _, id := range []uint64{a, b} {
+			if err = tradeCheckAccount(tx, id, false, mode.requirements()); err != nil {
+				return
+			}
+		}
 	}
 	if aff, err = tradeAffinityInTx(tx, min(a, b), max(a, b)); err != nil {
 		return
@@ -365,7 +376,7 @@ func commitTrade(db *sql.DB, key string, a, b uint64, offers [2]tradeOfferData, 
 	}
 	lo, hi := min(a, b), max(a, b)
 	for _, id := range []uint64{lo, hi} {
-		if err = tradeCheckAccount(tx, id, true); err != nil {
+		if err = tradeCheckAccount(tx, id, true, mode.requirements()); err != nil {
 			return
 		}
 	}
@@ -390,7 +401,7 @@ func commitTrade(db *sql.DB, key string, a, b uint64, offers [2]tradeOfferData, 
 			return
 		}
 	}
-	if !tradeBalanced(quotes[0].Value, quotes[1].Value) || quotes[0].Value != lockedValue[0] || quotes[1].Value != lockedValue[1] {
+	if !mode.requirements().balanced(quotes[0].Value, quotes[1].Value) || quotes[0].Value != lockedValue[0] || quotes[1].Value != lockedValue[1] {
 		return quotes, tradeDenial{"balance", 0}
 	}
 	if _, err = tx.Exec("INSERT INTO trade_history(trade_id,account_lo,account_hi,trade_day) VALUES(?,?,?,UTC_DATE())", key, lo, hi); err != nil {

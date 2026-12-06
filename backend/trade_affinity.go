@@ -31,11 +31,21 @@ func tradeCardAffinity(kind string) int {
 // Values must be computed from authoritative inventory and item metadata.
 // Kafra is never exempt; unknown item classifications are never exempt.
 func tradeAffinityExempt(aff int, kind string, quality int, cardKind string) bool {
+	return defaultTradeRules().affinityExempt(aff, kind, quality, cardKind)
+}
+func (r tradeRules) affinityExempt(aff int, kind string, quality int, cardKind string) bool {
+	if aff < 0 || aff > 30 {
+		return false
+	}
 	switch kind {
 	case "gear":
-		return aff >= tradeGearAffinity(quality) && aff <= 30
+		return quality >= 0 && quality < len(r.Gear) && aff >= r.Gear[quality]
 	case "card":
-		return aff >= tradeCardAffinity(cardKind) && aff <= 30
+		for i, k := range [...]string{"normal", "miniboss", "mvp"} {
+			if cardKind == k {
+				return aff >= r.Cards[i]
+			}
+		}
 	}
 	return false
 }

@@ -19,9 +19,11 @@ import (
 var tradeModeSQL string
 
 type tradeMode struct {
-	Mode       string `json:"mode"`
-	Generation uint64 `json:"generation"`
-	Ready      bool   `json:"ready"`
+	Mode       string     `json:"mode"`
+	Generation uint64     `json:"generation"`
+	Ready      bool       `json:"ready"`
+	RulesReady bool       `json:"rulesReady"`
+	Rules      tradeRules `json:"rules"`
 }
 
 func tradeModeSchema(db *sql.DB) error {
@@ -52,7 +54,7 @@ type tradeModeReader interface {
 }
 
 func readTradeMode(ctx context.Context, q tradeModeReader, lock bool) (tradeMode, error) {
-	s := tradeMode{Mode: "original"}
+	s := tradeMode{Mode: "original", Rules: defaultTradeRules()}
 	query := "SELECT mode,generation FROM trade_mode WHERE id=1"
 	if lock {
 		query += " LOCK IN SHARE MODE"
@@ -61,7 +63,11 @@ func readTradeMode(ctx context.Context, q tradeModeReader, lock bool) (tradeMode
 	if publicMissingMigration(err) || errors.Is(err, sql.ErrNoRows) {
 		return s, nil
 	}
-	s.Ready = err == nil
+	if err != nil {
+		return s, err
+	}
+	s.Ready = true
+	s.Rules, s.RulesReady, err = readTradeRules(ctx, q)
 	return s, err
 }
 
@@ -124,8 +130,9 @@ func (a *localAdmin) tradeMode(w http.ResponseWriter, r *http.Request) {
 }
 func (a *localAdmin) setTradeMode(w http.ResponseWriter, r *http.Request) {
 	var v struct {
-		Mode       string `json:"mode"`
-		Generation uint64 `json:"generation"`
+		Mode       string          `json:"mode"`
+		Generation uint64          `json:"generation"`
+		Rules      json.RawMessage `json:"rules"`
 	}
 	if !readAdminJSON(w, r, &v) {
 		return
@@ -154,7 +161,33 @@ func (a *localAdmin) setTradeMode(w http.ResponseWriter, r *http.Request) {
 		failure(w, 409, "tradeModeChanged")
 		return
 	}
-	changed := v.Mode != s.Mode
+	s.Rules, s.RulesReady, e = readTradeRules(r.Context(), tx)
+	if e != nil {
+		failure(w, 503, "database")
+		return
+	}
+	rulesChanged := false
+	if len(v.Rules) > 0 {
+		if !s.RulesReady {
+			failure(w, 503, "tradeModeSchema")
+			return
+		}
+		rules, ok := parseTradeRules(v.Rules)
+		if !ok {
+			failure(w, 400, "tradeRules")
+			return
+		}
+		rulesChanged = rules != s.Rules
+		if rulesChanged {
+			raw, _ := json.Marshal(rules)
+			if _, e = tx.Exec("INSERT INTO trade_rule_settings(id,settings) VALUES(1,?) ON DUPLICATE KEY UPDATE settings=VALUES(settings)", raw); e != nil {
+				failure(w, 503, "database")
+				return
+			}
+			s.Rules = rules
+		}
+	}
+	changed := v.Mode != s.Mode || rulesChanged
 	if changed {
 		s.Mode = v.Mode
 		s.Generation++
@@ -169,7 +202,7 @@ func (a *localAdmin) setTradeMode(w http.ResponseWriter, r *http.Request) {
 	}
 	if changed {
 		pushTradeMode(s.Generation)
-		log.Printf("本機管理台已切換交易模式為 %s (revision %d)", s.Mode, s.Generation)
+		log.Printf("本機管理台已更新交易設定：%s (revision %d)", s.Mode, s.Generation)
 	}
 	reply(w, 200, s)
 }

@@ -14,7 +14,7 @@ finally { $reader.Dispose() }
 $ui = @{}
 foreach ($name in @('RefreshButton','VersionLabel','DbValue','BrowserValue','ReportsValue','TowerValue','ArenaValue','Tabs','ReportTab','TowerTab','ReportFilter','ReportGrid','TowerGrid','NoticeLabel','ReportDetail','ReviewedButton','DismissButton','ReopenButton','ViewButton','RetryButton',
     'ModerateReportButton','ModerationTab','AccountGrid','AccountDetail','AccountSearch','SearchAccountButton','ModerationMinutes','ModerationReason','BanButton','UnbanButton','MuteButton','UnmuteButton',
-    'NoticeTab','ActiveNoticeLabel','NoticeMode','NoticeMessage','NoticeMinutes','NoticeReason','PublishNoticeButton','AuditGrid','ArenaTab','ArenaFilter','ArenaGrid','ArenaDetail','TradeModeTab','TradeModeStatus','TradeModeChoice','ApplyTradeModeButton')) {
+    'NoticeTab','ActiveNoticeLabel','NoticeMode','NoticeMessage','NoticeMinutes','NoticeReason','PublishNoticeButton','AuditGrid','ArenaTab','ArenaFilter','ArenaGrid','ArenaDetail','TradeModeTab','TradeModeStatus','TradeModeChoice','ApplyTradeModeButton','TradeRulesPreset','TradeRulesFields','TradeRulesStatus','TradeBalanceEnabled','TradeBalancePercent','TradeAge','TradeDaily','TradeGear0','TradeGear1','TradeGear2','TradeGear3','TradeGear4','TradeCard0','TradeCard1','TradeCard2')) {
     $ui[$name] = $window.FindName($name)
     if ($null -eq $ui[$name]) { throw "Missing desktop control: $name" }
 }
@@ -157,6 +157,10 @@ function Set-ControlState {
         "帳號 #$($account['Id']) $($account['Name'])$ban$mute"
     } else { '選擇帳號後才可管理。' }
     $ui.ApplyTradeModeButton.IsEnabled = $ready -and $null -ne $script:tradeMode -and $script:tradeMode.ready
+    $ui.TradeRulesPreset.IsEnabled = $ui.ApplyTradeModeButton.IsEnabled -and $script:tradeMode.rulesReady
+    $ui.TradeRulesFields.IsEnabled = $ui.TradeRulesPreset.IsEnabled -and $ui.TradeRulesPreset.SelectedItem.Tag -eq 'custom'
+    $ui.TradeRulesFields.Visibility = if ($ui.TradeRulesPreset.SelectedItem.Tag -eq 'custom') { 'Visible' } else { 'Collapsed' }
+    $ui.TradeBalancePercent.IsEnabled = $ui.TradeBalanceEnabled.IsChecked -eq $true
     $ui.PublishNoticeButton.IsEnabled = $ready
     $mode = [string]$ui.NoticeMode.SelectedItem.Tag
     $ui.NoticeMessage.IsEnabled = $mode -ne 'ok'
@@ -386,13 +390,39 @@ $ui.MuteButton.Add_Click({ Invoke-AccountManagement 'mute' })
 $ui.UnmuteButton.Add_Click({ Invoke-AccountManagement 'unmute' })
 $ui.NoticeMode.Add_SelectionChanged({ Set-ControlState })
 $ui.PublishNoticeButton.Add_Click({ Invoke-NoticeUpdate })
+function Read-TradeNumber([string]$Name, [int]$Min, [int]$Max) {
+    $n = 0
+    if (-not [int]::TryParse($ui[$Name].Text, [ref]$n) -or $n -lt $Min -or $n -gt $Max) { throw "請輸入 $Min 到 $Max 的整數。" }
+    return $n
+}
+$ui.TradeRulesPreset.Add_SelectionChanged({ Set-ControlState })
+$ui.TradeBalanceEnabled.Add_Checked({ Set-ControlState })
+$ui.TradeBalanceEnabled.Add_Unchecked({ Set-ControlState })
 $ui.ApplyTradeModeButton.Add_Click({
     if ($null -eq $script:tradeMode -or -not $script:tradeMode.ready) { return }
-    $target = [string]$ui.TradeModeChoice.SelectedItem.Tag
-    if ($target -eq [string]$script:tradeMode.mode) { return }
-    $label = if ($target -eq 'open') { '開放交易' } else { '原版交易' }
-    if ([System.Windows.MessageBox]::Show($window, "確定切換成$label？進行中的交易會取消。", '切換交易模式', 'YesNo', 'Question') -ne 'Yes') { return }
-    Start-Api 'set-trade-mode' 'trade-mode' $true (@{ mode=$target; generation=[uint64]$script:tradeMode.generation } | ConvertTo-Json -Compress)
+    $payload = @{ mode=[string]$ui.TradeModeChoice.SelectedItem.Tag; generation=[uint64]$script:tradeMode.generation }
+    if ($script:tradeMode.rulesReady) {
+        $previous = $script:tradeMode.rules
+        $preset = [string]$ui.TradeRulesPreset.SelectedItem.Tag
+        $rules = @{
+            preset=$preset; minAgeDays=[int]$previous.minAgeDays; dailyLimit=[int]$previous.dailyLimit
+            balanceEnabled=[bool]$previous.balanceEnabled; balancePercent=[int]$previous.balancePercent
+            gear=@($previous.gear); cards=@($previous.cards)
+        }
+        if ($preset -eq 'custom') {
+            try {
+                $rules.minAgeDays = Read-TradeNumber 'TradeAge' 0 3650
+                $rules.dailyLimit = Read-TradeNumber 'TradeDaily' 1 1000
+                $rules.balanceEnabled = $ui.TradeBalanceEnabled.IsChecked -eq $true
+                $rules.balancePercent = Read-TradeNumber 'TradeBalancePercent' 0 100
+                $rules.gear = @(0..4 | ForEach-Object { Read-TradeNumber "TradeGear$_" 0 30 })
+                $rules.cards = @(0..2 | ForEach-Object { Read-TradeNumber "TradeCard$_" 0 30 })
+            } catch { Show-Notice $_.Exception.Message; return }
+        }
+        $payload.rules = $rules
+    }
+    if ([System.Windows.MessageBox]::Show($window, '確定套用交易設定？有變更時，進行中的交易會取消，已成交的不受影響。', '交易設定', 'YesNo', 'Question') -ne 'Yes') { return }
+    Start-Api 'set-trade-mode' 'trade-mode' $true ($payload | ConvertTo-Json -Depth 4 -Compress)
 })
 
 $timer = [System.Windows.Threading.DispatcherTimer]::new()
@@ -450,9 +480,20 @@ $timer.Add_Tick({
                 { $_ -eq 'trade-mode' -or $_ -eq 'set-trade-mode' } {
                     $changed = $null -eq $script:tradeMode -or $script:tradeMode.generation -ne $data.generation
                     $script:tradeMode = $data
-                    if ($changed) { $ui.TradeModeChoice.SelectedIndex = if ($data.mode -eq 'open') { 1 } else { 0 } }
+                    if ($changed -or $job.Kind -eq 'set-trade-mode') {
+                        $ui.TradeModeChoice.SelectedIndex = if ($data.mode -eq 'open') { 1 } else { 0 }
+                        $rules = $data.rules
+                        $ui.TradeRulesPreset.SelectedIndex = if ($rules.preset -eq 'custom') { 1 } else { 0 }
+                        $ui.TradeAge.Text = [string]$rules.minAgeDays
+                        $ui.TradeDaily.Text = [string]$rules.dailyLimit
+                        $ui.TradeBalancePercent.Text = [string]$rules.balancePercent
+                        $ui.TradeBalanceEnabled.IsChecked = [bool]$rules.balanceEnabled
+                        for ($i=0; $i -lt 5; $i++) { $ui["TradeGear$i"].Text = [string]$rules.gear[$i] }
+                        for ($i=0; $i -lt 3; $i++) { $ui["TradeCard$i"].Text = [string]$rules.cards[$i] }
+                    }
+                    $ui.TradeRulesStatus.Text = if (-not $data.rulesReady) { '使用原廠規則。請以 MariaDB 管理員執行最新版 trade_mode_schema.sql 後重新整理控制台。' } elseif ($data.rules.preset -eq 'custom') { '目前使用自訂規則。' } else { '目前使用原廠：3 天、每日 5 次、價差 10%，原版親密度門檻。' }
                     $ui.TradeModeStatus.Text = if (-not $data.ready) { '未啟用：請由 MariaDB 管理員執行 trade_mode_schema.sql。' } elseif ($data.mode -eq 'open') { '目前模式：開放交易' } else { '目前模式：原版交易' }
-                    if ($job.Kind -eq 'set-trade-mode') { Show-Notice '交易模式已更新。'; $script:flashUntil = [DateTime]::UtcNow.AddSeconds(5) }
+                    if ($job.Kind -eq 'set-trade-mode') { Show-Notice '交易設定已套用。'; $script:flashUntil = [DateTime]::UtcNow.AddSeconds(5) }
                 }
                 'arena-solo' { Set-ArenaHistory $data 'solo' }
                 'arena-group' { Set-ArenaHistory $data 'group' }

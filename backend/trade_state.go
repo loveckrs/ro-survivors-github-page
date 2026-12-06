@@ -11,9 +11,10 @@ type tradeOfferData struct {
 	Kafra int64            `json:"kafra"`
 }
 type tradePair struct {
-	Key     string
-	Version uint64
-	Rules   uint64
+	Key      string
+	Version  uint64
+	Rules    uint64
+	Settings tradeRules
 }
 type tradeSide struct {
 	Pair  *tradePair

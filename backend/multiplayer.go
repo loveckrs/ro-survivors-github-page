@@ -126,7 +126,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    for q,v:=range tradeInvites{if q.id==id||v.id==id{return true}}
    return false
   }
-  tradeErr:=func(q *lobbyPeer,e error){enqueue(q,map[string]any{"t":"tradeEnd","why":tradeWhy(e,q.id)})}
+  tradeErr:=func(q *lobbyPeer,e error){msg:=map[string]any{"t":"tradeEnd","why":tradeWhy(e,q.id)};if d,ok:=e.(tradeRequirementDenial);ok{msg["required"]=d.required};enqueue(q,msg)}
   tradeChecks:=func(a,b uint64)error{ctx,cancel:=context.WithTimeout(context.Background(),3*time.Second);defer cancel();return tradeAccountChecks(ctx,db,a,b)}
   tradeState:=func(q,v *lobbyPeer){
    a,b:=tradeSides[q],tradeSides[v]
@@ -437,7 +437,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
       if e==nil{
        _,allow,aff,e2:=tradePreview(db,p.id,v.id,[2]tradeOfferData{},true);e=e2
        if e==nil{
-        rules,_:=allow[0]["generation"].(uint64);pair:=&tradePair{Key:key,Rules:rules}
+        rules,_:=allow[0]["generation"].(uint64);settings,_:=allow[0]["rules"].(tradeRules);pair:=&tradePair{Key:key,Rules:rules,Settings:settings}
         for i,q:=range []*lobbyPeer{p,v}{
          other:=[]*lobbyPeer{v,p}[i];trades[q]=other;tradeSides[q]=&tradeSide{Offer:emptyTradeOffer(),Pair:pair}
          enqueue(q,map[string]any{"t":"tradeOpen","name":other.name,"aff":aff,"allow":allow[i],"v":pair.Version,"tid":pair.Key})
@@ -471,9 +471,9 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
        enqueue(v,map[string]any{"t":"tradeOffer","o":a.Offer,"free":a.Quote.Free})
       }
      case "tradeLock":
-      if !b.Lock||tradeBalanced(a.Quote.Value,b.Quote.Value){a.Lock=true}
+      if !b.Lock||a.Pair.Settings.balanced(a.Quote.Value,b.Quote.Value){a.Lock=true}
      case "tradeConfirm":
-      if a.Lock&&b.Lock&&tradeBalanced(a.Quote.Value,b.Quote.Value){a.OK=true}
+      if a.Lock&&b.Lock&&a.Pair.Settings.balanced(a.Quote.Value,b.Quote.Value){a.OK=true}
       if a.OK&&b.OK{
        current,e:=commitTrade(db,a.Pair.Key,p.id,v.id,[2]tradeOfferData{a.Offer,b.Offer},[2]int64{a.Quote.Value,b.Quote.Value},a.Pair.Rules)
        clearTrade(p,v)
