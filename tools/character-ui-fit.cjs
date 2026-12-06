@@ -20,6 +20,8 @@ const css=`
 #charpanel.ro-char-sheet #cp-trees :is(.tree-col,.tree-wrap,.tree-board){box-sizing:border-box;width:100%;max-width:100%;min-width:0}
 #charpanel.ro-char-sheet #cp-trees .tree-col{padding-inline:7px}
 #charpanel.ro-char-sheet #cp-trees .tree-board{margin-inline:0}
+#charpanel.ro-char-sheet #cp-trees .tree-board>.tier{left:0;right:0}
+#charpanel.ro-char-sheet #cp-trees .tree-board>.tier>span{left:3px}
 #charpanel.ro-char-sheet #cp-trees .tree-board .talent{width:clamp(30px,10vw,42px);height:clamp(30px,10vw,42px)}
 #charpanel.ro-char-sheet #cp-trees .tree-board .talent img{max-width:74%;max-height:74%}
 #charpanel.ro-char-sheet #cp-trees .ro-cp-tree-branch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0 -7px 5px;padding:4px;background:#dce6fb;border-bottom:1px solid var(--ro-line);border-radius:0}
@@ -53,6 +55,8 @@ const css=`
 #charpanel.ro-char-sheet #cp-trees .tree-board .talent{width:clamp(26px,5.3dvh,37px);height:clamp(26px,5.3dvh,37px)}
 #charpanel.ro-char-sheet #cp-tab-talents>.cp-reset-row{position:static;flex:0 0 auto;margin:4px 0 0;padding:2px 0;justify-content:flex-end}
 #charpanel.ro-char-sheet #cp-tab-talents>.cp-reset-row>.muted{display:none}
+#charpanel.ro-char-sheet #cp-tab-talents>.cp-reset-row>.muted.touch-only{display:block!important;flex:1 1 92px;min-width:0;white-space:normal;text-align:left;font-size:10px;line-height:1.25}
+#charpanel.ro-char-sheet #cp-tab-talents>.cp-reset-row>.spacer{display:none}
 #charpanel.ro-char-sheet #cp-tab-talents>.cp-reset-row>.ro-btn{min-height:26px;font-size:11px;padding:3px 7px}
 @media(max-height:620px){
 #charpanel.ro-char-sheet .ro-cp-head{min-height:35px;padding-block:3px}
@@ -79,6 +83,8 @@ function roCharFitRadar(base,total){
   }
 }
 function roCharFitBranches(tree,scrollTop){
+  const hint=tree.parentElement?.querySelector(".cp-reset-row>.muted.touch-only");
+  if(hint)hint.textContent=S("Toca un talento para ver su ficha y subirlo o bajarlo","Tap a skill to see details and change its level","點擊技能查看詳情，並可升級或降級","Toque numa habilidade para ver detalhes e ajustar o nível","スキルをタップして詳細の確認やレベル調整");
   const branches=tree.querySelector(":scope > .tree-tabs");
   const head=tree.querySelector(":scope > .tree-col.active > .tree-head");
   if(!branches||!head)return;
