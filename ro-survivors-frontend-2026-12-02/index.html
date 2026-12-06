@@ -872,5 +872,7 @@
       .catch(() => {});
   })();
 </script>
+<div id="ro-update-download" role="status" hidden style="position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:#214174;color:white;padding:8px 14px;border-radius:8px;white-space:nowrap">正在下載更新…</div>
+<script>if(new URL(location.href).searchParams.has("ro-update"))document.getElementById("ro-update-download").hidden=false;</script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 // generado por game/pwa-plugin.ts: no editar a mano
-const SHELL = 'ro-shell-6291633abf4e-expedition-zh1-trade01-jzjdsg02-towerrank01-guest01-drops01-arena01-presets01-admindemo01-arena-team01-mailpush01-groupresume01-towermail01-arena-long01-online-checkpoint01-notice-expiry01-drop-preview02-char-ui11-fixed-equip-details-trade-modes-talent-labels-card-preview-gs-below-gear-popovers-asgard-default-phone-chat-fixed-preview-gear-action-rail';
+const SHELL = 'ro-shell-6291633abf4e-expedition-zh1-trade01-jzjdsg02-towerrank01-guest01-drops01-arena01-presets01-admindemo01-arena-team01-mailpush01-groupresume01-towermail01-arena-long01-online-checkpoint01-notice-expiry01-drop-preview02-char-ui11-fixed-equip-details-trade-modes-talent-labels-card-preview-gs-below-gear-popovers-asgard-default-phone-chat-fixed-preview-gear-action-rail-plaza-update';
 const ASSETS = 'ro-assets-0fc5a76e4765';
 const FONTS = 'ro-fonts';
-const PRECACHE = JSON.parse(atob('W1siaW5kZXguaHRtbCIsNTAxMzhdLFsiYXBwLW1hbmlmZXN0Lmpzb24iLDY2NV0sWyJidWlsZC9CaXRtYXBGb250LUIyTUlxNTZOLmpzIiwxMzM2NF0sWyJidWlsZC9DYW52YXNQb29sLWJMcURXYlVxLmpzIiw3ODYyXSxbImJ1aWxkL0NhbnZhc1JlbmRlcmVyLUNWdEhtaTZZLmpzIiwxODgyN10sWyJidWlsZC9GaWx0ZXItQ2RnSFlVMHouanMiLDExMzFdLFsiYnVpbGQvUmVuZGVyVGFyZ2V0U3lzdGVtLURGdmhwNWR0LmpzIiw1NDIyNF0sWyJidWlsZC9UZXh0U3R5bGUtQ0s5TUs3dk8uanMiLDIyMTUyXSxbImJ1aWxkL1dlYkdMUmVuZGVyZXItRGphWlZQak0uanMiLDc0MTg5XSxbImJ1aWxkL1dlYkdQVVJlbmRlcmVyLURrd3drVl9TLmpzIiw1Njc3Nl0sWyJidWlsZC9icm93c2VyQWxsLTFRUXNpQXpHLmpzIiw0NDQ1NV0sWyJidWlsZC9nZXRQbzJUZXh0dXJlRnJvbVNvdXJjZS1CaUh3MDViay5qcyIsNzAwXSxbImJ1aWxkL2dldFRleGVsUmFuZ2VSZWN0cy1ENjRGZlRlVC5qcyIsMTA1NjJdLFsiYnVpbGQvbWFpbi1CNWZQWkgxTS5qcyIsMjAwMjMzNF0sWyJidWlsZC9tYWluLWhPY082cHp1LmNzcyIsMjUzMTQ1XSxbImJ1aWxkL3NvdWxfbGlua2VyLUpJN19aekZ3LmpzIiwzMjcyNDM0XSxbImJ1aWxkL3RhbGVudHMtQzNxZ2VhMDMuanMiLDk0NzZdLFsiYnVpbGQvd2Vid29ya2VyQWxsLUNLT1BOTm5WLmpzIiwxNTUwMl0sWyJhcHAtaWNvbnMvYXBwLXJvLTE5Mi5wbmciLDMwOTk0XSxbImFwcC1pY29ucy9hcHAtcm8tNTEyLnBuZyIsMTM3NjU0XSxbImFwcC1pY29ucy9hcHAtcm8tYXBwbGUtMTgwLnBuZyIsMjQ1OTFdLFsiYXBwLWljb25zL2FwcC1yby1tYXNrYWJsZS01MTIucG5nIiwxMDgwNzddLFsiYXBwLWljb25zL2Zhdmljb24tcm8tNjQucG5nIiw1MDA5XV0='));
+const PRECACHE = JSON.parse(atob('W1siaW5kZXguaHRtbCIsNTA1NDldLFsiYXBwLW1hbmlmZXN0Lmpzb24iLDY2NV0sWyJidWlsZC9CaXRtYXBGb250LUIyTUlxNTZOLmpzIiwxMzM2NF0sWyJidWlsZC9DYW52YXNQb29sLWJMcURXYlVxLmpzIiw3ODYyXSxbImJ1aWxkL0NhbnZhc1JlbmRlcmVyLUNWdEhtaTZZLmpzIiwxODgyN10sWyJidWlsZC9GaWx0ZXItQ2RnSFlVMHouanMiLDExMzFdLFsiYnVpbGQvUmVuZGVyVGFyZ2V0U3lzdGVtLURGdmhwNWR0LmpzIiw1NDIyNF0sWyJidWlsZC9UZXh0U3R5bGUtQ0s5TUs3dk8uanMiLDIyMTUyXSxbImJ1aWxkL1dlYkdMUmVuZGVyZXItRGphWlZQak0uanMiLDc0MTg5XSxbImJ1aWxkL1dlYkdQVVJlbmRlcmVyLURrd3drVl9TLmpzIiw1Njc3Nl0sWyJidWlsZC9icm93c2VyQWxsLTFRUXNpQXpHLmpzIiw0NDQ1NV0sWyJidWlsZC9nZXRQbzJUZXh0dXJlRnJvbVNvdXJjZS1CaUh3MDViay5qcyIsNzAwXSxbImJ1aWxkL2dldFRleGVsUmFuZ2VSZWN0cy1ENjRGZlRlVC5qcyIsMTA1NjJdLFsiYnVpbGQvbWFpbi1CNWZQWkgxTS5qcyIsMjAwNjI5Nl0sWyJidWlsZC9tYWluLWhPY082cHp1LmNzcyIsMjUzMTQ1XSxbImJ1aWxkL3NvdWxfbGlua2VyLUpJN19aekZ3LmpzIiwzMjcyNDM0XSxbImJ1aWxkL3RhbGVudHMtQzNxZ2VhMDMuanMiLDk0NzZdLFsiYnVpbGQvd2Vid29ya2VyQWxsLUNLT1BOTm5WLmpzIiwxNTUwMl0sWyJhcHAtaWNvbnMvYXBwLXJvLTE5Mi5wbmciLDMwOTk0XSxbImFwcC1pY29ucy9hcHAtcm8tNTEyLnBuZyIsMTM3NjU0XSxbImFwcC1pY29ucy9hcHAtcm8tYXBwbGUtMTgwLnBuZyIsMjQ1OTFdLFsiYXBwLWljb25zL2FwcC1yby1tYXNrYWJsZS01MTIucG5nIiwxMDgwNzddLFsiYXBwLWljb25zL2Zhdmljb24tcm8tNjQucG5nIiw1MDA5XV0='));
 const SCOPE = new URL(self.registration.scope);
 const INDEX = new URL('index.html', SCOPE).href;
 
@@ -152,9 +152,19 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
 
+  if (url.pathname === SCOPE.pathname + 'api/frontend-release') {
+    e.respondWith(fetch(req, { cache: 'no-store' }));
+    return;
+  }
+  const versioned = /^__ro\/[a-f0-9]{24}\/(.+)$/.exec(url.pathname.slice(SCOPE.pathname.length));
+  if (versioned) {
+    e.respondWith(fetch(req).catch(() => caches.match(new URL(versioned[1], SCOPE).href, { cacheName: SHELL, ignoreSearch: true, ignoreVary: true })));
+    return;
+  }
+
   // solo la portada es el juego; otras páginas (legal.html) van a la red como cualquier web
   if (req.mode === 'navigate' && (url.pathname === SCOPE.pathname || url.pathname === SCOPE.pathname + 'index.html')) {
-    e.respondWith(caches.match(INDEX, { cacheName: SHELL, ignoreVary: true }).catch(() => undefined).then((r) => r || fetch(req)));
+    e.respondWith(fetch(req, { cache: 'no-store' }).catch(() => caches.match(INDEX, { cacheName: SHELL, ignoreVary: true })));
     return;
   }
   if (url.pathname === SCOPE.pathname + 'assets/manifest.json') {

@@ -102,7 +102,7 @@ func main() {
   w.WriteHeader(http.StatusNotImplemented)
   json.NewEncoder(w).Encode(map[string]string{"error":"not_implemented"})
  })
- mux.Handle("/",http.FileServer(http.Dir(root)))
+ frontendReleaseRoutes(mux,root)
  server := &http.Server{Addr:listenAddr,Handler:publicGameGate(db,mux),ReadHeaderTimeout:5*time.Second,ReadTimeout:30*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
  stop,release := signal.NotifyContext(context.Background(),os.Interrupt)
  defer release()
