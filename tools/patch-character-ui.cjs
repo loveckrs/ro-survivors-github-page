@@ -9,7 +9,8 @@ function apply(s) {
   s=require("./character-ui-fit.cjs")(restrictToPhone(s,desktop));
   s=require("./character-ui-appearance-fit.cjs")(s);
   s=require("./character-ui-stat-pop.cjs")(s);
-  return require("./character-ui-stat-room.cjs")(s);
+  s=require("./character-ui-stat-room.cjs")(s);
+  return require("./character-ui-backpack.cjs")(s);
 }
 module.exports=apply;
 if(require.main===module){
@@ -23,5 +24,5 @@ if(require.main===module){
   asset[1]=Buffer.byteLength(next);
   fs.writeFileSync(main,next);
   fs.writeFileSync(sw,source.replace(list[1],Buffer.from(JSON.stringify(entries)).toString("base64"))
-    .replace("-drop-preview02';","-drop-preview02-char-ui06-compact';"));
+    .replace("-drop-preview02';","-drop-preview02-char-ui07-bag';"));
 }
