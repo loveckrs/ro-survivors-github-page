@@ -331,6 +331,7 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-effect{min-width:76px
 #npc-dialog:has(.ro-bag-hand-target){z-index:20000}
 .ro-bag-hand-target{display:grid;gap:4px;overflow-wrap:anywhere}
 
-/* Give card effects their own cells without increasing the popup width for metadata. */
-dialog.ro-trade-card-book .ro-card-quick-effect .bon-list{list-style:none;padding:0;display:grid;gap:2px}
-dialog.ro-trade-card-book .ro-card-quick-effect .bon-list>li{padding:1px 3px;border:1px solid var(--ro-line);border-radius:4px;background:var(--ro-panel-2);overflow-wrap:anywhere}
+
+/* Give card names a natural width instead of sizing only from effect text. */
+dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy{min-width:min(124px,39vw)}
+dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-name{contain:none;overflow-wrap:break-word}

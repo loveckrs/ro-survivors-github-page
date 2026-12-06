@@ -186,7 +186,7 @@ func TestMariaDBTradeAtomic(t *testing.T) {
 	}
 	r, sa, va := testGet(t, db, a)
 	_, sb, vb := testGet(t, db, b)
-	if len(sa.Gear) != 0 || len(sb.Gear) != 1 || sb.Cards[4001] != 2 || sb.Cards[4266] != 1 || len(vb["uids"].([]string)) != 0 || vb["cards"].(map[int]int64)[4001] != 1 || r != 2 {
+	if len(sa.Gear) != 0 || len(sb.Gear) != 1 || sb.Cards[4001] != 2 || sb.Cards[4266] != 1 || len(vb["uids"].([]string)) != 0 || vb["cards"].(map[int]int64)[4001] != 2 || vb["cards"].(map[int]int64)[4266] != 0 || r != 2 {
 		t.Fatalf("settlement state: %d %v %v %v %v", r, sa, va, sb, vb)
 	}
 	if _, e = commitTrade(db, key, a, b, [2]tradeOfferData{x, z}, [2]int64{0, 0}); e == nil {
@@ -430,7 +430,7 @@ func TestMariaDBTradeConcurrentDailyLimit(t *testing.T) {
 		t.Fatalf("committed=%d, blocked=%d", wins, limited)
 	}
 	_, save, view := testGet(t, db, a)
-	if save.Cards[4001] != 1 || len(view["cards"].(map[int]int64)) != 0 {
+	if save.Cards[4001] != 1 || view["cards"].(map[int]int64)[4001] != 1 {
 		t.Fatal("unexpected received card totals")
 	}
 }
@@ -465,5 +465,32 @@ func TestMariaDBTradeRecheckAfterQuote(t *testing.T) {
 	var n int
 	if e = db.QueryRow("SELECT COUNT(*) FROM trade_history WHERE account_lo=? OR account_hi=?", a, a).Scan(&n); e != nil || n != 0 {
 		t.Fatalf("failed trade was counted: %d %v", n, e)
+	}
+}
+
+func TestMariaDBTradeOrdinaryCardCanBeRetraded(t *testing.T) {
+	db := testDB(t)
+	a, _ := testAccount(t, db, 4, 0)
+	b, _ := testAccount(t, db, 4, 0)
+	c, _ := testAccount(t, db, 4, 0)
+	testGrant(t, db, a, false, []int{4001})
+	for _, pair := range [][2]uint64{{a, b}, {b, c}} {
+		testExec(t, db, "INSERT INTO friends(user_id,friend_id,user_name,friend_name,affinity) VALUES(?,?, 'giver','receiver',30)", pair[0], pair[1])
+	}
+	offer := emptyTradeOffer()
+	offer.Cards = [][]int{{4001, 1}}
+	for _, pair := range [][2]uint64{{a, b}, {b, c}} {
+		if _, err := commitTrade(db, testKey(t), pair[0], pair[1], [2]tradeOfferData{offer, emptyTradeOffer()}, [2]int64{}); err != nil {
+			t.Fatal(err)
+		}
+		_, before, ledgerBefore := testGet(t, db, pair[0])
+		_, after, ledgerAfter := testGet(t, db, pair[1])
+		if before.Cards[4001] != 0 || ledgerBefore["cards"].(map[int]int64)[4001] != 0 ||
+			after.Cards[4001] != 1 || ledgerAfter["cards"].(map[int]int64)[4001] != 1 {
+			t.Fatalf("ordinary card or its proof duplicated or lost: %v %v", ledgerBefore, ledgerAfter)
+		}
+	}
+	if _, err := commitTrade(db, testKey(t), b, c, [2]tradeOfferData{offer, emptyTradeOffer()}, [2]int64{}); !errors.Is(err, errTradeMissing) {
+		t.Fatalf("an already transferred copy was still offerable: %v", err)
 	}
 }
