@@ -32,9 +32,12 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail .ro-btn{min-height:22px;padding-block:1px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.muted{line-height:1.18}
 }
+#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag #cp-inventory>.item-cell>.ro-eq-slot-badge,
 #charpanel.ro-char-sheet.ro-cp-bag-nav .equip-slot>.ro-eq-slot-badge{position:absolute;z-index:2;display:flex;align-items:center;pointer-events:none;font-variant-numeric:tabular-nums;font-size:clamp(7px,2.4vw,10px);line-height:1;font-weight:900;white-space:nowrap}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-refine{top:2px;right:3px;padding:0;background:none;color:#f47f20;text-shadow:0 1px #fff9}
+#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag #cp-inventory>.item-cell,
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot{isolation:isolate;--ro-socket-height:4px;--ro-socket-bottom:2px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag #cp-inventory>.item-cell>.ro-eq-slot-cards,
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot>.ro-eq-slot-cards{z-index:4;right:5px;bottom:var(--ro-socket-bottom);gap:.75px;max-width:calc(100% - 10px)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole{display:block;flex:0 1 auto;width:clamp(4px,1.5vw,6px);min-width:2px;height:var(--ro-socket-height);box-sizing:border-box;border:1px solid #566479;border-radius:1px;background:#252832;transform:skew(-23deg)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole.t1{background:#fff}
@@ -54,6 +57,7 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot{width:clamp(40px,12vw,49px);max-height:43px}
 }
 @media(min-height:540px){
+#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag #cp-inventory>.item-cell,
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot{--ro-socket-height:5px;--ro-socket-bottom:3px}
 }
 
@@ -92,6 +96,7 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot.q4{--ro-eq-frame:#f08a20}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot.q5{--ro-eq-frame:#e0394f}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot:is(.q1,.q2,.q3,.q4,.q5){border-color:var(--ro-eq-frame);box-shadow:inset 0 0 0 1px var(--ro-eq-frame),inset 0 0 8px var(--qg)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag #cp-inventory>.item-cell:has(>.ro-eq-slot-refine)>.new-tag{inset:auto auto 9px 1px}
 `;
 module.exports=function polish(source){
   const edit=(a,b)=>{if(source.split(a).length!==2)throw Error("Handset polish anchor: "+a);source=source.replace(a,()=>b);};
@@ -120,8 +125,8 @@ module.exports=function polish(source){
   adjustPreview("return d(\"Logro del Cronista: mata {n} veces a {m} (llevas {k}).\",{n:Fu,m:d(ae),k:Math.min(Z,Fu)})","const goal=d(\"Logro del Cronista: mata {n} veces a {m} (llevas {k}).\",{n:Fu,m:d(ae),k:Math.min(Z,Fu)});return Be.lang===\"zh-TW\"?`${goal.split(/[：:]/u,1)[0]}：擊敗 ${d(ae)} ${Math.min(Z,Fu)}/${Fu}次`:goal");
   adjustPreview("[$t.length?d(\"Tapa también: {s}.\",{s:$t.join(\", \")}):\"\",Ye??\"\"].filter(Boolean).join(\" \")","(Ye??\"\")");
   adjustPreview("</b></div>${Ce?`<div class=\"muted ro-appearance-source\">${Ce}</div>`:\"\"}","</b></div>${Ge!==null&&Ge!==rm&&$t.length?`<div class=\"muted ro-appearance-cover\">${Be.lang===\"zh-TW\"?\"同時遮住 \"+$t.join(\"、\").replace(/（/g,\"(\").replace(/）/g,\")\"):d(\"Tapa también: {s}.\",{s:$t.join(\", \")})}</div>`:\"\"}${Ce?`<div class=\"muted ro-appearance-source\">${Ce}</div>`:\"\"}");
-  adjustPreview("      <div class=\"ico\">${P?`<img src=\"${Ee(P.itemId)}\">`:\"\"}</div>\n      <div><span class=\"lbl\">${I.name}${k(I.gear)?E:\"\"}</span><span class=\"nm\">${P?ot(l(P)):\"—\"}</span></div>","      <div class=\"ico\">${P?`<img src=\"${Ee(P.itemId)}\"${Ae[P.itemId]?.rare?` data-ro-eq-rare`:\"\"}>`:\"\"}</div>\n      ${P?.refine>0?`<span class=\"ro-eq-slot-badge ro-eq-slot-refine\">+${P.refine}</span>`:\"\"}\n      ${P?.cards.length?`<span class=\"ro-eq-slot-badge ro-eq-slot-cards\" aria-hidden=\"true\">${Array.from(P.cards,card=>`<i class=\"ro-eq-slot-hole ${roEquipCardTone(card)}\"></i>`).join(\"\")}</span>`:\"\"}\n      <div><span class=\"lbl\">${I.name}${k(I.gear)?E:\"\"}</span><span class=\"nm\">${P?ot(l(P)):\"—\"}</span></div>");
+  adjustPreview("      <div class=\"ico\">${P?`<img src=\"${Ee(P.itemId)}\">`:\"\"}</div>\n      <div><span class=\"lbl\">${I.name}${k(I.gear)?E:\"\"}</span><span class=\"nm\">${P?ot(l(P)):\"—\"}</span></div>","      <div class=\"ico\">${P?`<img src=\"${Ee(P.itemId)}\"${Ae[P.itemId]?.rare?` data-ro-eq-rare`:\"\"}>`:\"\"}</div>\n      ${roEquipSlotBadges(P)}\n      <div><span class=\"lbl\">${I.name}${k(I.gear)?E:\"\"}</span><span class=\"nm\">${P?ot(l(P)):\"—\"}</span></div>");
   edit("const captions={inv:roMobileBagLabel(),cards:d(\"Cartas\"),","const captions={inv:roMobileBagLabel(),cards:tr(\"Cartas\",\"Cards\",\"卡冊\",\"Cartas\",\"カード\"),");
-  edit("function roCharBind(close,switchTab) {","function roEquipCardTone(id){\n  if(!id)return \"empty\";\n  const kind=zU(id);\n  if(kind===\"mvp\")return \"mvp\";\n  if(kind===\"mini\"||kind===\"miniboss\")return \"mini\";\n  return \"t\"+Math.max(1,Math.min(3,HU(id)));\n}\nfunction roCharBind(close,switchTab) {");
+  edit("function roCharBind(close,switchTab) {","function roEquipCardTone(id){\n  if(!id)return \"empty\";\n  const kind=zU(id);\n  if(kind===\"mvp\")return \"mvp\";\n  if(kind===\"mini\"||kind===\"miniboss\")return \"mini\";\n  return \"t\"+Math.max(1,Math.min(3,HU(id)));\n}\nfunction roEquipSlotBadges(item){\n  return `${item?.refine>0?`<span class=\"ro-eq-slot-badge ro-eq-slot-refine\">+${item.refine}</span>`:\"\"}${item?.cards.length?`<span class=\"ro-eq-slot-badge ro-eq-slot-cards\" aria-hidden=\"true\">${Array.from(item.cards,card=>`<i class=\"ro-eq-slot-hole ${roEquipCardTone(card)}\"></i>`).join(\"\")}</span>`:\"\"}`;\n}\nfunction roCharBind(close,switchTab) {");
   return source;
 };

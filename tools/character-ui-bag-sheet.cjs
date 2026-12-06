@@ -251,6 +251,7 @@ module.exports=function bagSheet(source){
   if(start<0||end<0)throw Error("Handset character controller missing");
   let b=source.slice(start,end);
   b=edit(b,'let _=null,F=null;','let _=null,F=null;const roBagOpen=id=>{if(!roBagMode)return;po();const detail=Se(id);for(const pane of Se("cp-ro-bag-body").children)pane.hidden=pane!==detail;roCharView.open("bag",S("Detalle","Item details","詳細資訊","Detalhes","詳細"),Se(id==="cp-card-detail"?"cp-cards":"cp-inventory").querySelector(".item-cell.sel"));roBagDetailFit();};');
+  b=edit(b,'${TM(xe)}','${roBagMode&&At?.slot?roEquipSlotBadges(xe):TM(xe)}');
   b=edit(b,'F=Number(xe.dataset.ore),J()','F=Number(xe.dataset.ore),J(),roBagOpen("cp-inv-detail")');
   b=edit(b,'_=xe.dataset.uid,M(_)&&z(),J()','_=xe.dataset.uid,M(_)&&z(),J(),roBagOpen("cp-inv-detail")');
   b=edit(b,'oe=Number(Pe.dataset.card),ht()','oe=Number(Pe.dataset.card),ht(),roBagOpen("cp-card-detail")');
