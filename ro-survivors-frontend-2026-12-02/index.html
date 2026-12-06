@@ -1,7 +1,9 @@
 <!doctype html>
-<html lang="en" translate="no" data-game-mode="multiplayer">
+<html lang="zh-TW" translate="no" data-game-mode="multiplayer">
   <head>
     <meta charset="UTF-8" />
+    <script>document.documentElement.classList.add("ro-home-localizing")</script>
+    <style>.ro-home-localizing :is(#splash .sp-logo, #splash .sp-card, #splash .sp-foot, #sp-top, #loading .loading-text){visibility:hidden}</style>
     <!-- el juego trae su propio inglés: el traductor del navegador rompía textos («+1 VIT» salía como «+1 years») -->
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
@@ -848,6 +850,61 @@
 
     <div id="loading" class="overlay hidden"><div class="loading-ring"></div><div class="loading-text">Cargando assets de Ragnarok…</div></div>
 
+    <script id="ro-home-locale">
+(() => {
+  function roInitialLocale(settings){return ["es","en","zh-TW","pt-BR","ja"].includes(settings?.lang)?settings.lang:"zh-TW"}
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem("ro-survivors:settings")); } catch {}
+  const lang = roInitialLocale(saved);
+  const active = ["es","en","zh-TW","pt-BR","ja"].indexOf(lang);
+  const labels = {"Un survivors inspirado en Ragnarok Online":["Un survivors inspirado en Ragnarok Online","A Ragnarok Online–inspired survivors game","仙境傳說風格的生存遊戲","Um survivors inspirado em Ragnarok Online","ラグナロクオンラインに着想を得たサバイバーズゲーム"],"Geffen te espera":["Geffen te espera","Geffen awaits","吉芬在等著你","Geffen espera você","ゲフェンが待っている"],"Invitado":["Invitado","Guest","訪客","Convidado","ゲスト"],"Entrar":["Entrar","Enter","進入","Entrar","入る"],"Crear cuenta":["Crear cuenta","Create account","建立帳號","Criar conta","アカウント作成"],"Elige job, empuña tu arma y aguanta la horda. Sin descargas.":["Elige job, empuña tu arma y aguanta la horda. Sin descargas.","Pick a job, ready your weapon and hold off the horde. Nothing to download.","選擇職業、準備武器、擋住怪物群。無需下載。","Escolha uma classe, empunhe sua arma e aguente a horda. Sem downloads.","職業を選び、武器を構えて、大群を食い止めよう。ダウンロード不要。"],"Tus personajes y su equipo se guardan en tu cuenta.":["Tus personajes y su equipo se guardan en tu cuenta.","Your characters and their gear are saved to your account.","你的角色與裝備會儲存在你的帳號中。","Seus personagens e o equipamento deles ficam salvos na sua conta.","キャラクターと装備はアカウントに保存されます。"],"A comerciar en la plaza y a jugar con tus personajes desde cualquier sitio.":["A comerciar en la plaza y a jugar con tus personajes desde cualquier sitio.","Trade in the square and play your characters from anywhere.","在廣場交易，並在任何地方遊玩你的角色。","Negocie na praça e jogue com seus personagens de qualquer lugar.","広場で取引でき、どこからでもキャラクターをプレイできます。"],"Cargando…":["Cargando…","Loading…","載入中…","Carregando…","読み込み中…"],"Salir":["Salir","Leave","離開","Sair","抜ける"],"Usuario":["Usuario","Username","帳號","Usuário","ユーザー名"],"Contraseña":["Contraseña","Password","密碼","Senha","パスワード"],"¿Has olvidado la contraseña?":["¿Has olvidado la contraseña?","Forgot your password?","忘記密碼？","Esqueceu a senha?","パスワードを忘れた場合"],"Contesta las 5 preguntas de seguridad de tu cuenta. Si aciertas, podrás poner una contraseña nueva. Tienes 3 intentos a la semana.":["Contesta las 5 preguntas de seguridad de tu cuenta. Si aciertas, podrás poner una contraseña nueva. Tienes 3 intentos a la semana.","Answer your account’s 5 security questions. If they’re right, you can set a new password. You have 3 tries a week.","回答帳號的 5 個安全問題。答對即可設定新密碼。每週有 3 次機會。","Responda às 5 perguntas de segurança da sua conta. Se acertar, poderá definir uma senha nova. Você tem 3 tentativas por semana.","アカウントの5つの秘密の質問に答えてください。正しければ、新しいパスワードを設定できます。挑戦できるのは週に3回までです。"],"Comprobar respuestas":["Comprobar respuestas","Check answers","檢查答案","Verificar respostas","答えを確認"],"Respuestas correctas. Elige tu contraseña nueva.":["Respuestas correctas. Elige tu contraseña nueva.","Correct answers. Choose your new password.","答案正確。請選擇新密碼。","Respostas corretas. Escolha sua senha nova.","正解です。新しいパスワードを決めてください。"],"Contraseña nueva":["Contraseña nueva","New password","新密碼","Nova senha","新しいパスワード"],"Repite la contraseña":["Repite la contraseña","Repeat password","再次輸入密碼","Repita a senha","パスワード（確認）"],"Guardar y entrar":["Guardar y entrar","Save and sign in","儲存並登入","Salvar e entrar","保存してログイン"],"Volver":["Volver","Back","返回","Voltar","戻る"],"Ya no se puede jugar como invitado. Crea tu cuenta y conservarás todo tu progreso.":["Ya no se puede jugar como invitado. Crea tu cuenta y conservarás todo tu progreso.","Playing as a guest is no longer available. Create your account and you will keep all your progress.","已無法再以訪客身分遊玩。建立帳號後，你的所有進度都會保留。","Não é mais possível jogar como convidado. Crie sua conta e você mantém todo o seu progresso.","ゲストでのプレイは終了しました。アカウントを作成すれば、進行状況はすべて引き継がれます。"],"Preguntas de seguridad":["Preguntas de seguridad","Security questions","安全問題","Perguntas de segurança","秘密の質問"],"(opcional)":["(opcional)","(optional)","（選填）","(opcional)","（任意）"],"Configurar preguntas para poder recuperar la contraseña si la olvido":["Configurar preguntas para poder recuperar la contraseña si la olvido","Set up questions so I can recover my password if I forget it","設定問題，以便忘記密碼時找回","Configurar perguntas para poder recuperar a senha se eu esquecer","パスワードを忘れたときに復旧できるよう、質問を設定する"],"Sin email, si olvidas la contraseña la única forma de recuperar la cuenta son estas 5 respuestas. Recuérdalas o apúntalas en un sitio seguro.":["Sin email, si olvidas la contraseña la única forma de recuperar la cuenta son estas 5 respuestas. Recuérdalas o apúntalas en un sitio seguro.","Without an email, if you forget your password these 5 answers are the only way to recover the account. Remember them or write them down somewhere safe.","沒有電子郵件的情況下，如果忘記密碼，這 5 個答案是找回帳號的唯一方法。請記住它們或寫在安全的地方。","Sem e-mail, se você esquecer a senha, a única forma de recuperar a conta são estas 5 respostas. Memorize-as ou anote num lugar seguro.","メールアドレスがないため、パスワードを忘れたときにアカウントを復旧する方法はこの5つの答えだけです。覚えておくか、安全な場所にメモしておいてください。"],"Sin preguntas de seguridad, si pierdes la contraseña no se podrá recuperar la cuenta. Es una decisión permanente: no podrás añadirlas después.":["Sin preguntas de seguridad, si pierdes la contraseña no se podrá recuperar la cuenta. Es una decisión permanente: no podrás añadirlas después.","Without security questions, if you lose your password the account can’t be recovered. This decision is permanent: you won’t be able to add them later.","沒有安全問題的話，遺失密碼就無法找回帳號。此決定是永久的：之後無法再新增。","Sem perguntas de segurança, não será possível recuperar a conta se você perder a senha. Esta decisão é permanente: você não poderá adicioná-las depois.","秘密の質問がないと、パスワードをなくしたときにアカウントを復旧できません。この選択は取り消せません。後から追加することはできません。"],"Subir a la cuenta los personajes de este dispositivo":["Subir a la cuenta los personajes de este dispositivo","Upload this device’s characters to the account","將此裝置的角色上傳到帳號","Enviar para a conta os personagens deste dispositivo","この端末のキャラクターをアカウントにアップロード"],"De invitado se suben los personajes, su equipo y sus cartas, pero no los Puntos Kafra ni los minerales; lo subido se puede usar, no comerciar.":["De invitado se suben los personajes, su equipo y sus cartas, pero no los Puntos Kafra ni los minerales; lo subido se puede usar, no comerciar.","From guest mode your characters, gear and cards are uploaded, but not Kafra Points or ores; what you upload can be used, not traded.","從訪客模式會上傳你的角色、裝備與卡片，但不包括卡普拉點數與礦石；上傳的物品可以使用，但不能交易。","Do modo convidado são enviados os personagens, o equipamento e as cartas, mas não os Pontos Kafra nem os minérios; o que for enviado pode ser usado, mas não negociado.","ゲストモードからは、キャラクター、装備、カードがアップロードされます。カプラポイントと鉱石は対象外です。アップロードしたものは使えますが、取引はできません。"],"Las cuentas llegan muy pronto. De momento, juega como invitado.":["Las cuentas llegan muy pronto. De momento, juega como invitado.","Accounts are coming very soon. For now, play as a guest.","帳號功能即將推出。目前請以訪客身分遊玩。","As contas chegam muito em breve. Por enquanto, jogue como convidado.","アカウント機能はまもなく登場します。今はゲストでプレイしてください。"],"RO Survivors es un fan game no oficial y gratuito, sin anuncios ni compras. No está afiliado, patrocinado ni respaldado por Gravity Co., Ltd. ni por Lee Myoung-Jin (studio DTDS). Ragnarok Online y sus personajes, gráficos y músicas son propiedad de sus respectivos dueños. © Gravity Co., Ltd. & Lee Myoung-Jin (studio DTDS).":["RO Survivors es un fan game no oficial y gratuito, sin anuncios ni compras. No está afiliado, patrocinado ni respaldado por Gravity Co., Ltd. ni por Lee Myoung-Jin (studio DTDS). Ragnarok Online y sus personajes, gráficos y músicas son propiedad de sus respectivos dueños. © Gravity Co., Ltd. & Lee Myoung-Jin (studio DTDS).","RO Survivors is an unofficial, free fan game with no ads or purchases. It is not affiliated with, sponsored or endorsed by Gravity Co., Ltd. or Lee Myoung-Jin (studio DTDS). Ragnarok Online and its characters, graphics and music belong to their respective owners. © Gravity Co., Ltd. & Lee Myoung-Jin (studio DTDS).","RO Survivors 是非官方的免費同人遊戲，無廣告也無內購。與 Gravity Co., Ltd. 或李命進（studio DTDS）無任何關聯，亦未受其贊助或認可。仙境傳說及其角色、圖像與音樂屬於各自的權利人。© Gravity Co., Ltd. & Lee Myoung-Jin (studio DTDS).","RO Survivors é um fan game não oficial e gratuito, sem anúncios nem compras. Não é afiliado, patrocinado nem endossado pela Gravity Co., Ltd. nem por Lee Myoung-Jin (studio DTDS). Ragnarok Online e seus personagens, gráficos e músicas pertencem aos respectivos donos. © Gravity Co., Ltd. & Lee Myoung-Jin (studio DTDS).","RO Survivors は非公式の無料ファンゲームで、広告も課金もありません。Gravity Co., Ltd. およびイ・ミョンジン（studio DTDS）とは一切関係がなく、後援・承認も受けていません。ラグナロクオンラインおよびそのキャラクター、グラフィック、音楽はそれぞれの権利者に帰属します。© Gravity Co., Ltd. & Lee Myoung-Jin (studio DTDS)."],"Aviso legal, normas y privacidad":["Aviso legal, normas y privacidad","Legal notice, rules and privacy","法律聲明、規則與隱私","Aviso legal, regras e privacidade","法的事項・ルール・プライバシー"],"Créditos":["Créditos","Credits","製作名單","Créditos","クレジット"],"Fan game por":["Fan game por","Fan game by","同人遊戲作者","Fan game por","ファンゲーム制作："],"Wiki":["Wiki","Wiki","Wiki","Wiki","ウィキ"],"Talentos":["Talentos","Talents","天賦","Talentos","タレント"],"Novedades":["Novedades","News","最新消息","Novidades","お知らせ"],"Cargando assets de Ragnarok…":["Cargando assets de Ragnarok…","Loading Ragnarok assets…","正在載入仙境傳說素材…","Carregando recursos de Ragnarok…","ラグナロクのアセットを読み込み中…"],"Idioma":["Idioma","Language","語言","Idioma","言語"],"Actualizando… {p}%":["Actualizando… {p}%","Updating… {p}%","更新中… {p}%","Atualizando… {p}%","更新中… {p}%"]};
+  const originalText = new WeakMap(), originalAttrs = new WeakMap();
+  window.roHomeLocaleSource = { text: originalText, attrs: originalAttrs };
+  const translate = text => Object.hasOwn(labels, text) ? labels[text][active] : text;
+  try {
+    document.documentElement.lang = lang;
+    for (const root of document.querySelectorAll("#splash, #sp-top, #loading")) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const source = node.nodeValue;
+        const key = source.trim();
+        if (!key) continue;
+        const next = source.replace(key, () => translate(key));
+        if (next !== source) {
+          originalText.set(node, source);
+          node.nodeValue = next;
+        }
+      }
+      for (const el of root.querySelectorAll("[title], [aria-label], [placeholder]")) {
+        for (const attr of ["title", "aria-label", "placeholder"]) {
+          const source = el.getAttribute(attr);
+          if (!source) continue;
+          const next = translate(source);
+          if (next !== source) {
+            if (!originalAttrs.has(el)) originalAttrs.set(el, {});
+            originalAttrs.get(el)[attr] = source;
+            el.setAttribute(attr, next);
+          }
+        }
+      }
+    }
+    const langButton = document.querySelector("#sp-lang .sp-lang-btn b");
+    if (langButton) langButton.textContent = lang.toUpperCase();
+    if (new URL(location.href).searchParams.has("ro-update")) {
+      const label = document.querySelector("#sp-play > span");
+      if (label) {
+        const node = label.firstChild;
+        if (node) {
+          if (!originalText.has(node)) originalText.set(node, node.nodeValue);
+          node.nodeValue = translate("Actualizando… {p}%").replace(/\s*\{p\}%/, "");
+        }
+      }
+    }
+  } finally {
+    document.documentElement.classList.remove("ro-home-localizing");
+  }
+})();
+</script>
     <!--/email_off-->
   <script>
   (function () {
@@ -871,12 +928,6 @@
       .then(v => { version = v.version; apply(); })
       .catch(() => {});
   })();
-</script>
-<script>
-if(new URL(location.href).searchParams.has("ro-update")){
-  const label=document.querySelector("#sp-play > span");
-  if(label)label.textContent="更新中…";
-}
 </script>
 </body>
 </html>
