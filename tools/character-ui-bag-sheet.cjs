@@ -29,8 +29,8 @@ const css=`
 #charpanel.ro-char-sheet #cp-ro-bag-shade .browse-detail>.box-title{display:none}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-empty-slot{box-sizing:border-box;min-width:0;min-height:0;border:1px solid var(--ro-line);border-radius:6px;background:var(--ro-panel-2);pointer-events:none}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-empty-note{flex:none;margin:0 0 4px;font-size:10px;line-height:1.25;color:var(--ro-muted)}
-#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag{--ro-bag-row:clamp(21px,min((100vw - 56px) / 7,(94dvh - 232px) / 6),51px)}
-#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag>.panel-window{height:min(96dvh,calc(var(--ro-bag-row)*6 + var(--ro-bag-gap)*5 + 193px + var(--ro-cp-bottom,8px)))}
+#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag{--ro-bag-row:clamp(21px,min((100vw - 56px) / 7,(94dvh - 250px) / 6),51px)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag>.panel-window{height:min(96dvh,calc(var(--ro-bag-row)*6 + var(--ro-bag-gap)*5 + 211px + var(--ro-cp-bottom,8px)))}
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag .panel-window>.panel-body,
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag .panel-body>:is(#cp-tab-inv,#cp-tab-cards):not(.hidden),
 #charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-tab-inv,#cp-tab-cards)>.browse-layout,
@@ -43,7 +43,54 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-options .inv-sort{margin:0;min-height:0}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-options label{white-space:nowrap}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-select{max-width:130px;height:24px;border:1px solid var(--ro-line);border-radius:6px;background:var(--ro-panel);color:var(--ro-text);font:inherit;padding:1px 3px}
+
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-tab-inv,#cp-tab-cards)>.browse-layout{width:100%;align-items:stretch}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .browse-layout>.inv-box{box-sizing:border-box;width:100%;padding:5px;background:linear-gradient(180deg,#f6f9fe,#e9effa);border-color:#c0cde4;border-radius:10px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .browse-layout :is(.inv-chip,.inv-mine){font-size:clamp(9px,2.6vw,11px)}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .browse-layout .inv-chip{min-height:24px;border-radius:6px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:2px 0 4px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-options>.inv-sort{display:block;margin:0;min-width:0}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(.ro-bag-options,.ro-bag-options>.inv-sort,.ro-bag-flags)[hidden],
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-options>.inv-sort.hidden{display:none}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-flags{display:flex;align-items:center;gap:12px;min-height:25px;flex:none;padding:0 3px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-flags label{display:flex;align-items:center;gap:4px;margin:0;white-space:nowrap}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-flags input{width:14px;height:14px;margin:0;accent-color:#4968a5}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu{position:relative;min-width:0}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu>summary{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:29px;padding:2px 7px;border:1px solid #bac9e3;border-radius:7px;background:linear-gradient(#fff,#e7eefc);color:#2d4673;box-sizing:border-box;font-size:11px;list-style:none;cursor:pointer}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu>summary::-webkit-details-marker{display:none}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu>summary span{white-space:nowrap}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu>summary b{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu>summary::after{content:"";width:5px;height:5px;flex:none;margin:0 2px 3px;transform:rotate(45deg);border:solid #4a6496;border-width:0 1.5px 1.5px 0}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu[open]>summary{border-color:#728fc6;background:#dfebff}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu[open]>summary::after{transform:rotate(225deg);margin-top:5px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu-list{position:absolute;z-index:8;inset:calc(100% + 3px) 0 auto;max-height:min(180px,38dvh);overflow:auto;overscroll-behavior:contain;padding:3px;border:1px solid #a9bcdf;border-radius:8px;background:#f8fbff;box-shadow:0 6px 18px #263d6538}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu-list button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:28px;padding:2px 7px;border:0;border-radius:4px;background:none;color:#2d4673;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu-list button[aria-pressed=true]{background:#dce8ff;font-weight:bold;color:#28497c}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu-list button:disabled{opacity:.48;cursor:default}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(.ro-bag-menu summary,.ro-bag-menu-list button):focus-visible{outline:2px solid #4e6da8;outline-offset:-2px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag #cp-cards{--ro-bag-card-row:calc(var(--ro-bag-row) + 4px);grid-auto-rows:var(--ro-bag-card-row);height:calc(var(--ro-bag-card-row)*6 + var(--ro-bag-gap)*5)}
+#charpanel.ro-char-sheet.ro-cp-mode-bag #cp-cards>.card-cell img{width:calc(100% - 4px);height:calc(100% - 4px);max-width:none;max-height:none;object-fit:contain}
+#charpanel.ro-char-sheet.ro-cp-mode-bag #cp-cards>.card-cell .qty{right:1px;bottom:1px;padding:0 2px;border-radius:3px;background:#233c66d9;font-size:9px}
+@media(max-height:455px){#charpanel.ro-char-sheet.ro-cp-mode-bag #cp-cards{--ro-bag-card-row:var(--ro-bag-row)}}
 `;
+function roBagMenu(id,label,options,current,choose){
+  const picked=options.find(entry=>String(entry[0])===String(current))??options[0];
+  const host=Se(id);
+  const make=(tag,cls,label)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(label!=null)node.textContent=label;return node;};
+  const details=make("details","ro-bag-menu"),summary=make("summary"),list=make("div","ro-bag-menu-list");
+  summary.append(make("span","",label),make("b","",picked[1]));
+  details.append(summary,list);
+  for(const [value,caption,disabled] of options){
+    const selected=String(value)===String(current);
+    const button=make("button","",caption);button.type="button";button.disabled=!!disabled;button.dataset.value=value;
+    button.setAttribute("aria-pressed",String(selected));
+    if(selected)button.append(make("span","","✓"));
+    button.onclick=()=>{choose(value);Se(id).querySelector("summary")?.focus({preventScroll:true});};
+    list.append(button);
+  }
+  summary.onclick=()=>{for(const el of host.closest(".ro-bag-options").querySelectorAll("details[open]"))if(el!==details)el.open=false;};
+  host.replaceChildren(details);
+}
 function roBagFillSlots(grid){
   const notice=grid.querySelector(":scope > .empty-note");
   let status=grid.previousElementSibling;
@@ -88,11 +135,11 @@ module.exports=function bagSheet(source){
   for(const suffix of [' <small>${At}</small>',' <small>${ha.length}</small>',' <small>${Je}</small>'])b=edit(b,suffix,'');
   const sortStart=b.indexOf('const mt=Se("cp-inv-sort");'),sortEnd=b.indexOf('if(jn){I.innerHTML=',sortStart);
   if(sortStart<0||sortEnd<0)throw Error("Missing sort or tier controls");
-  b=b.slice(0,sortStart)+"const mt=Se(\"cp-inv-sort\");mt.classList.toggle(\"hidden\",jn);\nif(!jn){\n  const sortLabel=d(\"Ordenar\"),tierLabel=S(\"Tier\",\"Tier\",\"\u968e\u7d1a\",\"Tier\",\"\u30c6\u30a3\u30a2\");\n  mt.innerHTML=`<label class=\"inv-sort-label\">${sortLabel} <select class=\"ro-bag-select\" id=\"cp-sort-select\">${TG.map(xe=>`<option value=\"${xe.id}\"${xe.id===zd?\" selected\":\"\"}>${d(xe.name)}</option>`).join(\"\")}</select></label><label class=\"inv-mine${Z?\"\":\" off\"}\"><input type=\"checkbox\" id=\"cp-only-new\"${ae?\" checked\":\"\"}${Z?\"\":\" disabled\"}> ${d(\"Solo lo nuevo\")}</label>`;\n  Se(\"cp-sort-select\").onchange=event=>{zd=event.currentTarget.value,J()};\n  Se(\"cp-only-new\").onchange=event=>{t$=event.currentTarget.checked,J()};\n  const Pn=Se(\"cp-inv-tier\");Pn.classList.toggle(\"hidden\",le.length<2);\n  if(le.length>1){\n    const opts=le.map(At=>`<option value=\"${At}\"${pi===At?\" selected\":\"\"}${Ge.some(ri=>pe.get(ri.uid)===At)?\"\":\" disabled\"}>T${At}</option>`).join(\"\");\n    Pn.innerHTML=`<label class=\"inv-sort-label\">${tierLabel} <select class=\"ro-bag-select\" id=\"cp-tier-select\"><option value=\"0\"${pi?\"\":\" selected\"}>${d(\"Todo\")}</option>${opts}</select></label>`;\n    Se(\"cp-tier-select\").onchange=event=>{pi=Number(event.currentTarget.value),J()};\n  }\n}else Se(\"cp-inv-tier\").classList.add(\"hidden\");\n"+b.slice(sortEnd);
+  b=b.slice(0,sortStart)+"const mt=Se(\"cp-inv-sort\"),Pn=Se(\"cp-inv-tier\"),flags=Se(\"cp-ro-bag-flags\");\nmt.parentElement.hidden=flags.hidden=jn;\nif(!jn){\n  const sortLabel=d(\"Ordenar\"),tierLabel=S(\"Tier\",\"Tier\",\"階級\",\"Tier\",\"ティア\");\n  roBagMenu(\"cp-inv-sort\",sortLabel,TG.map(xe=>[xe.id,d(xe.name)]),zd,value=>{zd=value;J();});\n  Pn.classList.toggle(\"hidden\",le.length<2);\n  if(le.length>1)roBagMenu(\"cp-inv-tier\",tierLabel,[[0,d(\"Todo\")],...le.map(At=>[At,\"T\"+At,!Ge.some(ri=>pe.get(ri.uid)===At)])],pi,value=>{pi=value;J();});\n  flags.innerHTML=`<label class=\"inv-mine${Z?\"\":\" off\"}\"><input type=\"checkbox\" id=\"cp-only-new\"${ae?\" checked\":\"\"}${Z?\"\":\" disabled\"}> ${d(\"Solo lo nuevo\")}</label>`;\n  if(bl)flags.prepend(bl.closest(\"label\"));\n  Se(\"cp-only-new\").onchange=event=>{t$=event.currentTarget.checked;J();};\n}\n"+b.slice(sortEnd);
   source=source.slice(0,start)+b+source.slice(end);
   source=edit(source,'  const work=equip.querySelector(".eq-work");create("equip").append(work);',
-    '  const work=equip.querySelector(".eq-work");create("equip").append(work);\n  const bag=create("bag");bag.append(Se("cp-inv-detail"),Se("cp-card-detail"));\n  const bagOptions=node("div","ro-bag-options");Se("cp-inv-sort").before(bagOptions);bagOptions.append(Se("cp-inv-sort"),Se("cp-inv-tier"));\n  Se("cp-ro-close").before(Se("cp-kafra"));\n  const bagStyle=node("style");bagStyle.textContent='+JSON.stringify(css)+';document.head.append(bagStyle);');
-  source=edit(source,'function roCharMount() {',roBagFillSlots.toString()+'\nfunction roCharMount() {');
+    '  const work=equip.querySelector(".eq-work");create("equip").append(work);\n  const bag=create("bag");bag.append(Se("cp-inv-detail"),Se("cp-card-detail"));\n  const bagOptions=node("div","ro-bag-options");Se("cp-inv-sort").before(bagOptions);bagOptions.append(Se("cp-inv-sort"),Se("cp-inv-tier"));\n  const flags=node("div","ro-bag-flags","cp-ro-bag-flags");bagOptions.after(flags);\n  cp.addEventListener("pointerdown",event=>{for(const menu of cp.querySelectorAll(".ro-bag-menu[open]"))if(!menu.contains(event.target))menu.open=false;});\n  cp.addEventListener("keydown",event=>{if(event.key!=="Escape")return;const menu=cp.querySelector(".ro-bag-menu[open]");if(!menu)return;menu.open=false;event.preventDefault();event.stopPropagation();menu.querySelector("summary").focus({preventScroll:true});});\n  Se("cp-ro-close").before(Se("cp-kafra"));\n  const bagStyle=node("style");bagStyle.textContent='+JSON.stringify(css)+';document.head.append(bagStyle);');
+  source=edit(source,'function roCharMount() {',roBagMenu.toString()+'\n'+roBagFillSlots.toString()+'\nfunction roCharMount() {');
   source=edit(source,'for(const key of ["equip","stats"])Se','for(const key of ["equip","stats","bag"])Se');
   source=edit(source,'for(const key of ["stats","equip"])if','for(const key of ["bag","stats","equip"])if');
   source=edit(source,'for(const key of ["equip","stats"]){','for(const key of ["equip","stats","bag"]){');
