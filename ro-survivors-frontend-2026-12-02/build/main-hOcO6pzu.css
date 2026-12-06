@@ -230,3 +230,12 @@ dialog.ro-trade-card-book .ro-card-quick-name{display:block;color:#244c8e;font-s
 dialog.ro-trade-card-book .ro-card-quick-copy{min-width:0;overflow-wrap:anywhere;font-size:11px;line-height:1.3}
 dialog.ro-trade-card-book .ro-card-quick-copy .muted{display:block;margin:2px 0}
 dialog.ro-trade-card-book .ro-card-quick-effect .bon-list{margin:3px 0 4px;padding-left:1.12em;font-size:12px;line-height:1.28}
+
+/* Fit the card artwork and its longest effect; action buttons no longer reserve a right rail. */
+dialog.ro-trade-quick.ro-trade-compact-card[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,auto) auto;gap:4px;padding:7px}
+dialog.ro-trade-quick.ro-trade-compact-card .ro-trade-quick-actions{flex-direction:row;justify-content:center}
+dialog.ro-trade-quick.ro-trade-compact-card .ro-trade-quick-actions .ro-btn{min-width:54px;min-height:26px}
+dialog.ro-trade-quick.ro-trade-compact-card .ro-bag-detail-copy,
+dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>:is(.ro-card-quick-name,.muted){contain:inline-size;overflow-wrap:anywhere}
+dialog.ro-trade-quick.ro-trade-compact-card .ro-bag-detail-content,
+dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-effect{min-width:76px;overflow-wrap:anywhere}

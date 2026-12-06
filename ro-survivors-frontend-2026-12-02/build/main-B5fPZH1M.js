@@ -2181,6 +2181,8 @@ function roTradeQuickOpen(trade,tile,title,markup,action,run,cardBook=false){
   const fullGear=!cardBook&&!tile.hasAttribute("data-card")&&!tile.hasAttribute("data-ore");
   if(fullGear)dialog.id="ro-trade-full-quick";
   if(cardBook)dialog.classList.add("ro-trade-card-book");
+  const compactCard=cardBook||tile.hasAttribute("data-card");
+  if(compactCard)dialog.classList.add("ro-trade-compact-card");
   dialog.setAttribute("aria-label",title);
   content.className="ro-trade-quick-content ro-trade-gear-detail";
   content.innerHTML=markup;
@@ -2217,7 +2219,7 @@ function roTradeQuickOpen(trade,tile,title,markup,action,run,cardBook=false){
   };
   trade.roTradeDismiss=dismiss;
   tile.classList.add("ro-trade-item-selected");
-  const close=fullGear||cardBook?null:command(d("Cerrar"),false,()=>dismiss());
+  const close=fullGear||compactCard?null:command(d("Cerrar"),false,()=>dismiss());
   const apply=action?command(action,true,()=>{dismiss(false);run()}):null;
   content.tabIndex=-1;
   for(const row of content.querySelectorAll("[data-ro-trade-card]")){
@@ -2232,13 +2234,14 @@ function roTradeQuickOpen(trade,tile,title,markup,action,run,cardBook=false){
   const position=()=>{
     if(!dialog.open)return;
     const v=visualViewport,l=v?.offsetLeft??0,t=v?.offsetTop??0,w=v?.width??innerWidth,h=v?.height??innerHeight,pad=8,gap=5;
-    const width=Math.min(fullGear?256:cardBook?250:tile.dataset.card?264:286,w-2*pad);
-    if(width<=0)return;
-    dialog.style.width=width+"px";
+    const room=w-2*pad;
+    if(room<=0)return;
+    dialog.style.width=compactCard?"max-content":Math.min(fullGear?256:286,room)+"px";
+    if(compactCard)dialog.style.maxWidth=Math.min(300,room)+"px";
     const maxHeight=Math.max(1,Math.min(fullGear?324:344,h-2*pad));
     dialog.style.maxHeight=maxHeight+"px";
     if(fullGear){dialog.style.height=maxHeight+"px";roTradeFitEffectRows(effects);}
-    const r=tile.getBoundingClientRect(),height=dialog.getBoundingClientRect().height;
+    const r=tile.getBoundingClientRect(),box=dialog.getBoundingClientRect(),width=box.width,height=box.height;
     const clamp=(value,start,end)=>Math.max(start,Math.min(end,value));
     const right=l+w-pad-r.right-gap,left=r.left-l-pad-gap;
     let x,y;
