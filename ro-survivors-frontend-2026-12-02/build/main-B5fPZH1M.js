@@ -1457,10 +1457,10 @@ function roBagMenu(id,label,options,current,choose){
 function roBagBalance(){
   const value=Ho(),k=Se("cp-kafra"),fmt=n=>n.toLocaleString(d("es-ES"));
   const label=S("Puntos Kafra","Kafra Points","卡普拉點數","Pontos Kafra","カプラポイント");
-  const tradable=I7(value);
-  k.textContent=label+" :"+fmt(value);
+  const tradable=I7(value),separator=S(": ",": ","：",": ","：");
+  k.textContent=label+separator+fmt(value);
   k.title=k.textContent;
-  Se("cp-ro-kafra-tradable-label").textContent=S("Comerciables","Tradable","可交易點數","Negociáveis","取引可能")+":";
+  Se("cp-ro-kafra-tradable-label").textContent=S("Comerciables","Tradable","可交易點數","Negociáveis","取引可能")+separator;
   Se("cp-ro-kafra-tradable").textContent=fmt(tradable);
 }
 function roBagFillSlots(grid){
