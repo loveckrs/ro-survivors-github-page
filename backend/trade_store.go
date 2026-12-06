@@ -346,6 +346,9 @@ func tradeReconcileSave(tx *sql.Tx, id uint64, previous tradeSave, s *tradeSave,
 		s.Kafra = previous.Kafra
 	}
 	l.UnsafeKafra = max(0, l.UnsafeKafra-max(0, previous.Kafra-s.Kafra))
+	if err = reconcileTradeSockets(tx, id, &l, previous, *s); err != nil {
+		return false, err
+	}
 	added := map[string]bool{}
 	for _, uid := range bound {
 		added[uid] = true

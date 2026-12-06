@@ -17,8 +17,9 @@ type gearMeta struct {
 	Starter, Rare bool
 }
 type cardMeta struct {
-	Kind string
-	Tier int
+	Kind     string
+	Tier     int
+	Compound string
 }
 
 var tradeCatalog struct {
