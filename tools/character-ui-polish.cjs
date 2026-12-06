@@ -8,9 +8,9 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-ro-pet-entry{width:27px;height:27px;min-width:0;min-height:0;padding:2px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-ro-pet-entry img{width:20px;height:20px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-ro-pet-entry::after{content:"";position:absolute;inset:-4px}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview{grid-template-rows:auto minmax(0,1fr);row-gap:3px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview{grid-template-rows:auto minmax(0,1fr) auto;row-gap:1px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview #cp-cos-detail{grid-row:2}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-rotate{grid-column:1 / -1;grid-row:1;justify-self:center;align-self:center;text-align:center;white-space:nowrap;pointer-events:none;font-size:clamp(8px,2.65vw,10px);line-height:1.18;color:var(--ro-muted);margin:0}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-rotate{grid-column:1 / -1;grid-row:3;justify-self:center;align-self:center;text-align:center;white-space:nowrap;pointer-events:none;font-size:clamp(8px,2.65vw,10px);line-height:1.18;color:var(--ro-muted);margin:0}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview>.box-title{grid-column:1;grid-row:1;justify-self:start}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-count{grid-column:2;grid-row:1;justify-self:end;align-self:center;text-align:right;color:var(--ro-muted);font-size:10px;line-height:13px;white-space:nowrap}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-categories{min-height:0;padding-block:1px}
@@ -21,6 +21,7 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.ro-appearance-help{white-space:normal;overflow-wrap:anywhere;word-break:normal}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview #cp-cos-avatar{align-self:safe end;width:min(100%,calc(clamp(105px,17.5dvh,145px) * 284 / 220));height:auto}
 @media(max-height:455px){
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-layout{gap:5px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview #cp-cos-avatar{width:min(100%,min(116px,31dvh))}
 }
 `;
