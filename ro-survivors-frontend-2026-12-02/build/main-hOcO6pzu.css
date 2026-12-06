@@ -192,3 +192,20 @@ dialog#ro-trade-full-quick.ro-trade-quick .ro-trade-free-detail{font-size:11px;l
 :is(#trade.ro-trade-phone,#ro-trade-full-quick) .ro-eq-slot-hole.mvp{background:#f4bc4c}
 #ro-trade-full-quick .ro-trade-preview-icon{position:relative;width:35px;height:35px}
 #ro-trade-full-quick .ro-trade-preview-icon>.big{display:block;width:100%;height:100%;padding:4px}
+
+/* The full trade gear view uses two individually framed effect cells per row. */
+dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-stats .bon-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 4px;padding:0;margin:1px 0 0}
+dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-stats .bon-list>li{box-sizing:border-box;min-width:0;margin:0;padding:1px 3px;border:1px solid var(--ro-line);border-radius:4px;background:#f7faff;color:var(--ro-blue-3);overflow-wrap:anywhere}
+dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-stats .bon-list>li::before{content:none}
+dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-stats .bon-list>li.ro-trade-wide-effect{grid-column:1 / -1}
+dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-stats .bon-list>li.ro-trade-base-effect{font-weight:800}
+
+/* Use both visual columns under the name so paired effects have room. */
+dialog#ro-trade-full-quick.ro-trade-quick .ro-gear-quick-visual{grid-row:1}
+dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-content{grid-column:1 / -1}
+dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-stats .bon-list{row-gap:2px}
+dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-stats .bon-list>li{padding-block:0}
+
+dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-stats .bon-list{grid-auto-flow:row dense;row-gap:1px}
+dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-content .ro-bag-detail-sockets{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:2px 6px}
+dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-sockets>.ro-bag-detail-subtitle{margin:0}

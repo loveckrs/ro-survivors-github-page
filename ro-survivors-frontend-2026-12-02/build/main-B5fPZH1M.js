@@ -2141,6 +2141,43 @@ function roTradeQuickDetail(tile,account,trade,fallback){
     ${stat.length?`<div class="base-stats">${stat.join(" · ")}</div>`:""}${Am(gear)}${sockets}
   </div></div><div class="ro-trade-gear-markup" hidden>${roEquipSlotBadges(gear)}</div>`;
 }
+function roTradeBoxGearStats(content){
+  const stats=content.querySelector(".ro-bag-detail-stats");
+  if(!stats)return null;
+  const list=stats.querySelector(".bon-list")??document.createElement("ul");
+  if(!list.isConnected&&!stats.contains(list)){list.className="bon-list";stats.append(list);}
+  const base=stats.querySelector(".base-stats");
+  if(base){
+    const rows=base.textContent.split(" · ").filter(Boolean).map(text=>{
+      const li=document.createElement("li");li.className="ro-trade-base-effect";li.textContent=text;return li;
+    });
+    list.prepend(...rows);base.remove();
+  }
+  for(const li of [...list.querySelectorAll(".bon-card:not(.bon-jewel)")]){
+    const effects=li.textContent.trim().split(" · ").filter(Boolean);
+    if(effects.length<2)continue;
+    const icon=li.querySelector("img");
+    const rows=effects.map(text=>{
+      const row=li.cloneNode(false);
+      if(icon)row.append(icon.cloneNode(true));
+      row.append(text);return row;
+    });
+    li.replaceWith(...rows);
+  }
+  return list;
+}
+function roTradeFitEffectRows(list){
+  if(!list)return;
+  const width=(list.clientWidth-4)/2;
+  const measure=document.createElement("canvas").getContext("2d");
+  for(const cell of list.children){
+    const icon=cell.querySelector("img");
+    const font=getComputedStyle(cell);
+    if(measure)measure.font=font.fontWeight+" "+font.fontSize+" "+font.fontFamily;
+    const space=(measure?.measureText(cell.textContent.trim()).width??cell.textContent.length*8)+(icon?16:0)+10;
+    cell.classList.toggle("ro-trade-wide-effect",space>width-5);
+  }
+}
 function roTradeQuickOpen(trade,tile,title,markup,action,run){
   trade.roTradeDismiss?.(false);
   if(!markup)return;
@@ -2157,9 +2194,15 @@ function roTradeQuickOpen(trade,tile,title,markup,action,run){
     const badges=content.querySelector(".ro-trade-gear-markup");
     if(artwork&&badges?.childNodes.length){
       const icon=document.createElement("div");icon.className="ro-trade-preview-icon";
-      artwork.replaceWith(icon);icon.append(artwork,...badges.childNodes);badges.remove();
+      artwork.replaceWith(icon);icon.append(artwork,...[...badges.childNodes].filter(badge=>!badge.classList?.contains("ro-eq-slot-cards")));badges.remove();
     }
   }
+  if(fullGear){
+    const free=content.querySelector(".ro-trade-free-detail");
+    const copy=content.querySelector(".ro-bag-detail-copy");
+    if(free&&copy)copy.append(free);
+  }
+  const effects=fullGear?roTradeBoxGearStats(content):null;
   foot.className="ro-trade-quick-actions";
   const command=(text,primary,onclick)=>{
     const button=document.createElement("button");
@@ -2186,9 +2229,9 @@ function roTradeQuickOpen(trade,tile,title,markup,action,run){
     const width=Math.min(fullGear?296:tile.dataset.card?264:286,w-2*pad);
     if(width<=0)return;
     dialog.style.width=width+"px";
-    const maxHeight=Math.max(1,Math.min(344,h-2*pad));
+    const maxHeight=Math.max(1,Math.min(fullGear?324:344,h-2*pad));
     dialog.style.maxHeight=maxHeight+"px";
-    if(fullGear)dialog.style.height=maxHeight+"px";
+    if(fullGear){dialog.style.height=maxHeight+"px";roTradeFitEffectRows(effects);}
     const r=tile.getBoundingClientRect(),height=dialog.getBoundingClientRect().height;
     const clamp=(value,start,end)=>Math.max(start,Math.min(end,value));
     const right=l+w-pad-r.right-gap,left=r.left-l-pad-gap;
