@@ -33,7 +33,7 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.muted{line-height:1.18}
 }
 #charpanel.ro-char-sheet.ro-cp-bag-nav .equip-slot>.ro-eq-slot-badge{position:absolute;z-index:2;display:flex;align-items:center;pointer-events:none;font-variant-numeric:tabular-nums;font-size:clamp(7px,2.4vw,10px);line-height:1;font-weight:900;white-space:nowrap}
-#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-refine{top:2px;right:3px;padding:1px 2px;border-radius:4px;background:#4766a1;color:#fff}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-refine{top:2px;right:3px;padding:0;background:none;color:#f47f20;text-shadow:0 1px #fff9}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot{isolation:isolate;--ro-socket-height:4px;--ro-socket-bottom:2px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot>.ro-eq-slot-cards{z-index:4;right:5px;bottom:var(--ro-socket-bottom);gap:.75px;max-width:calc(100% - 10px)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole{display:block;flex:0 1 auto;width:clamp(4px,1.5vw,6px);min-width:2px;height:var(--ro-socket-height);box-sizing:border-box;border:1px solid #566479;border-radius:1px;background:#252832;transform:skew(-23deg)}
