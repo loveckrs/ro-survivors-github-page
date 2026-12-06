@@ -82,6 +82,7 @@ const css=`
 }
 
 /* Match the backpack's item border without resizing the equipment slots. */
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot{border-color:var(--ro-line);box-shadow:none}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot:where(:has(>.ico>img[data-ro-eq-rare])){border-color:var(--ro-blue-2)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot.q1{--ro-eq-frame:#3cc25c}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot.q2{--ro-eq-frame:#4a82e6}
@@ -89,7 +90,6 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot.q4{--ro-eq-frame:#f08a20}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot.q5{--ro-eq-frame:#e0394f}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot:is(.q1,.q2,.q3,.q4,.q5){border-color:var(--ro-eq-frame);box-shadow:inset 0 0 0 1px var(--ro-eq-frame),inset 0 0 8px var(--qg)}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot.sel{border-color:#5278be;box-shadow:inset 0 0 0 2px #5278be}
 `;
 module.exports=function polish(source){
   const edit=(a,b)=>{if(source.split(a).length!==2)throw Error("Handset polish anchor: "+a);source=source.replace(a,()=>b);};
