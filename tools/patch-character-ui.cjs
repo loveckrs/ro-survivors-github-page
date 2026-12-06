@@ -3,8 +3,10 @@ const fs=require("node:fs"),path=require("node:path");
 const root=path.resolve(__dirname,"../ro-survivors-frontend-2026-12-02");
 const main=path.join(root,"build/main-B5fPZH1M.js"),sw=path.join(root,"sw.js");
 function apply(s) {
+  const {originalController,restrictToPhone}=require("./character-ui-phone.cjs");
+  const desktop=originalController(s);
   for(const name of ["pets","shell","tabs"])s=require("./character-ui-"+name+".cjs")(s);
-  return s;
+  return restrictToPhone(s,desktop);
 }
 module.exports=apply;
 if(require.main===module){
@@ -18,5 +20,5 @@ if(require.main===module){
   asset[1]=Buffer.byteLength(next);
   fs.writeFileSync(main,next);
   fs.writeFileSync(sw,source.replace(list[1],Buffer.from(JSON.stringify(entries)).toString("base64"))
-    .replace("-drop-preview02';","-drop-preview02-char-ui01';"));
+    .replace("-drop-preview02';","-drop-preview02-char-ui02-phone';"));
 }
