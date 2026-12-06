@@ -68,10 +68,13 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu-list button[aria-pressed=true]{background:#dce8ff;font-weight:bold;color:#28497c}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-menu-list button:disabled{opacity:.48;cursor:default}
 #charpanel.ro-char-sheet.ro-cp-mode-bag :is(.ro-bag-menu summary,.ro-bag-menu-list button):focus-visible{outline:2px solid #4e6da8;outline-offset:-2px}
-#charpanel.ro-char-sheet.ro-cp-mode-bag #cp-cards{--ro-bag-card-row:calc(var(--ro-bag-row) + 4px);grid-auto-rows:var(--ro-bag-card-row);height:calc(var(--ro-bag-card-row)*6 + var(--ro-bag-gap)*5)}
+#charpanel.ro-char-sheet.ro-cp-mode-bag #cp-cards{--ro-bag-card-row:calc(var(--ro-bag-row) + 1px);grid-auto-rows:var(--ro-bag-card-row);height:calc(var(--ro-bag-card-row)*7 + var(--ro-bag-gap)*6)}
 #charpanel.ro-char-sheet.ro-cp-mode-bag #cp-cards>.card-cell img{width:calc(100% - 4px);height:calc(100% - 4px);max-width:none;max-height:none;object-fit:contain}
 #charpanel.ro-char-sheet.ro-cp-mode-bag #cp-cards>.card-cell .qty{right:1px;bottom:1px;padding:0 2px;border-radius:3px;background:#233c66d9;font-size:9px}
 @media(max-height:455px){#charpanel.ro-char-sheet.ro-cp-mode-bag #cp-cards{--ro-bag-card-row:var(--ro-bag-row)}}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell:is(:hover,.sel){transform:none}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell.sel{border-color:#5278be;box-shadow:inset 0 0 0 2px #5278be}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell:focus-visible{outline:2px solid #38558e;outline-offset:-3px}
 `;
 function roBagMenu(id,label,options,current,choose){
   const picked=options.find(entry=>String(entry[0])===String(current))??options[0];
@@ -104,7 +107,7 @@ function roBagFillSlots(grid){
   status.hidden=!notice;
   notice?.remove();
   const itemCount=grid.childElementCount;
-  const total=Math.max(42,Math.ceil(itemCount/7)*7);
+  const total=Math.max(grid.id==="cp-cards"?49:42,Math.ceil(itemCount/7)*7);
   const slots=document.createDocumentFragment();
   for(let i=itemCount;i<total;i++){
     const slot=document.createElement("span");
