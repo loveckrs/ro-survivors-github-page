@@ -22,5 +22,9 @@ module.exports=function polish(source){
        'style.id="ro-mobile-bag-style";style.textContent=roMobileBagCSS+'+JSON.stringify(css)+';');
   edit('const name=document.createElement("span");name.textContent=pet?petName:text;\n      entry.replaceChildren(image,name);','entry.replaceChildren(image);');
   edit('categories.append(title,filters);','categories.append(filters);\n    const collected=document.createElement("div");collected.className="ro-appearance-count";collected.textContent=S("Colección","Collected","已收集","Coleção","収集");collected.append(count);title.remove();preview.append(collected);\n    const rotate=document.createElement("div");rotate.className="ro-appearance-rotate";rotate.textContent=S("Toca para girar","Tap to rotate","點擊角色可轉向","Toque para girar","タップで回転");preview.append(rotate);');
+  // Keep calculation targets in the hidden legacy stat tab; show only the
+  // overview chips in the handset detailed stats modal.
+  edit('combat.append(changes,Se("cp-derived").parentElement,Se("cp-stats"));',
+       'Se("cp-tab-stats").append(changes);combat.append(Se("cp-stats"));');
   return source;
 };

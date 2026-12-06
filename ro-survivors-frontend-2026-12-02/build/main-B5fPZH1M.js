@@ -1478,7 +1478,7 @@ function roCharMount() {
   };
   const work=equip.querySelector(".eq-work");create("equip").append(work);
   const combat=create("stats"),changes=node("div","ro-cp-all-changes","cp-ro-all-changes");
-  combat.append(changes,Se("cp-derived").parentElement,Se("cp-stats"));
+  Se("cp-tab-stats").append(changes);combat.append(Se("cp-stats"));
 }
 function roCharBind(close,switchTab) {
   const cp=Se("charpanel"),win=cp.querySelector(".panel-window");
