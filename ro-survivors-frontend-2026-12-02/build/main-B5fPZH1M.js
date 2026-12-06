@@ -2098,7 +2098,27 @@ function roCharPhonePanel(a,e){roCharMount();const roBagMode=e.roBackpack===true
     roBagDetailFit();
   };
 
-const roBagOpen=id=>{if(!roBagMode)return;po();const card=id==="cp-card-detail",detail=Se(id),shade=Se("cp-ro-bag-shade"),anchor=Se(card?"cp-cards":"cp-inventory").querySelector(".item-cell.sel");for(const pane of Se("cp-ro-bag-body").children)pane.hidden=pane!==detail;const gear=!card&&F===null&&!!h(_??void 0);shade.classList.toggle("ro-card-popover",card);shade.classList.toggle("ro-gear-popover",gear);shade.classList.toggle("ro-unified-gear",gear);roCharView.open("bag",card&&oe!==null?jt(oe):S("Detalle","Item details","詳細資訊","Detalhes","詳細"),anchor);if(card||gear)roPlaceCardPopover(anchor);roBagDetailFit();};const V=()=>{roBagDetailActions();const I=Se("cp-inv-detail"),P=F===null?0:Pt().materials[F]??0;if(F===null||!(P>0)){F=null,I.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="empty-note">${d("Selecciona un material para ver para qué sirve.")}</div>`;return}const X=vi.indexOf(F);if(X>=0){I.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="eq-item"><img class="big" src="${Ee(F)}"><div class="eq-info">
+const roBagOpen=id=>{
+ if(!roBagMode)return;
+ po();
+ const detail=Se(id),shade=Se("cp-ro-bag-shade");
+ if(id==="cp-card-detail"){
+  const tile=Se("cp-cards").querySelector(".item-cell.sel");
+  if(oe===null||!tile)return;
+  shade.roGearSocketPeek??={};
+  roTradeQuickOpen(shade.roGearSocketPeek,tile,jt(oe),detail.innerHTML,null,null,true);
+  return;
+ }
+ const anchor=Se("cp-inventory").querySelector(".item-cell.sel");
+ for(const pane of Se("cp-ro-bag-body").children)pane.hidden=pane!==detail;
+ const gear=F===null&&!!h(_??void 0);
+ shade.classList.remove("ro-card-popover");
+ shade.classList.toggle("ro-gear-popover",gear);
+ shade.classList.toggle("ro-unified-gear",gear);
+ roCharView.open("bag",S("Detalle","Item details","詳細資訊","Detalhes","詳細"),anchor);
+ if(gear)roPlaceCardPopover(anchor);
+ roBagDetailFit();
+};const V=()=>{roBagDetailActions();const I=Se("cp-inv-detail"),P=F===null?0:Pt().materials[F]??0;if(F===null||!(P>0)){F=null,I.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="empty-note">${d("Selecciona un material para ver para qué sirve.")}</div>`;return}const X=vi.indexOf(F);if(X>=0){I.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="eq-item"><img class="big" src="${Ee(F)}"><div class="eq-info">
         <div class="eq-name"><b>${ot(kt(F))}</b></div>
         <span class="muted">${d("Fragmento de la {ball}",{ball:d(Xs[X])})} · ${d("tienes {n}",{n:P.toLocaleString(d("es-ES"))})}</span>
         <div>${d("Sale al repetir un cosmético de su bola. Con {n} se craftea un incienso en la Anfitriona del Festival.",{n:$b.incense[X]})}</div>
@@ -2127,7 +2147,7 @@ if(jn){I.innerHTML=ha.length?ha.map(xe=>`<button type="button" title="${ot(kt(xe
       ${le}${roCan?roBagSwapWarning(X,roTarget):""}
       ${P.safe?`<div class="safe-note">${d("Protegido: el vendedor no lo compra y no se puede tirar.")}</div>`:""}
       <div class="btn-row">${roCan?`<button type="button" class="ro-btn small primary" id="cp-ro-bag-equip">${roBagEquipLabel()}</button>`:""}${roBagMode&&ae?`<button type="button" class="ro-btn small" id="cp-ro-bag-unequip">${roBagUnequipLabel()}</button>`:""}${roBagMode&&roTarget&&!ae?`<button type="button" class="ro-btn small" id="cp-ro-bag-compare">${roBagCompareTitle()}</button>`:""}${tt&&rG()?`<button class="ro-btn small" id="cp-chatlink">${d("Al chat")}</button>`:""}<button class="ro-btn small" id="cp-safe">${d(P.safe?"Quitar protección":"Proteger")}</button>${Z||P.safe?"":`<button class="ro-btn small" id="cp-discard">${d("Tirar")}</button>`}</div>
-    </div></div>`;roBagDetailLayout(I);if(roBagMode)roCharPrepareUnifiedGear(I,P,t.job);const Ge=document.getElementById("cp-chatlink");Ge&&(Ge.onclick=()=>lG(P.uid));const Je=document.getElementById("cp-inv-sockets");Je&&(Je.onclick=()=>O(P.uid)),Se("cp-safe").onclick=()=>{P.safe?delete P.safe:P.safe=!0,n(),J()};const Ye=document.getElementById("cp-discard");Ye&&(Ye.onclick=()=>ga(d("Tirar objeto"),d("¿Tirar {what}? Las cartas encajadas vuelven a tu álbum.",{what:`<b>${ot(l(P))}</b>`}),d("Tirar"),()=>{J5(t,P.uid),F4(P.uid),_=null,roCharView.closeBag(),n(),Ja()}));roBagDetailActions(I.querySelector(".btn-row"));roBagEquipDetailActions(P,roTarget);roBagDetailFit();if(roActionFocus)Se(roActionFocus)?.focus({preventScroll:true});};let oe=null;const Ie=new Set,rt=(I,P)=>()=>{if(Se(`cp-tab-${I}`).classList.contains("hidden")){Ie.add(I);return}Ie.delete(I),P()},ht=rt("cards",()=>{const I=Object.entries(t.cards).map(([Pe,Je])=>({id:Number(Pe),n:Je})).filter(({id:Pe,n:Je})=>Je>0&&Zt[Pe]),P=(Pe,Je)=>!Pe.slot||Zt[Je].compound===Pe.slot,X=x0.find(Pe=>Pe.id===e$)??x0[0];Se("cp-card-filters").innerHTML=x0.map(Pe=>{return`<button class="inv-chip${Pe.id===X.id?" active":""}" data-f="${Pe.id}">${d(Pe.name)}</button>`}).join(""),Se("cp-card-filters").querySelectorAll(".inv-chip").forEach(Pe=>{Pe.onclick=()=>{e$=Pe.dataset.f,ht()}});const Z=I.filter(Pe=>P(X,Pe.id)).sort((Pe,Je)=>Wl(Je.id,t.job)-Wl(Pe.id,t.job)),ae=Se("cp-cards");I.length?Z.length?(ae.innerHTML=Z.map(({id:Pe,n:Je})=>`<button type="button" title="${ot(jt(Pe)).replace(/"/g,"&quot;")}" class="item-cell card-cell${oe===Pe?" sel":""}" data-card="${Pe}"><img src="${Ca(Pe)}"><span class="qty">${Je}</span></button>`).join(""),ae.querySelectorAll(".item-cell").forEach(Pe=>{Pe.onclick=()=>{oe=Number(Pe.dataset.card),ht(),roBagOpen("cp-card-detail")}})):ae.innerHTML=`<div class="empty-note">${d("Nada de este tipo.")}</div>`:ae.innerHTML=`<div class="empty-note">${d("Sin cartas. Cada monstruo puede soltar la suya.")}</div>`;if(roBagMode)roBagFillSlots(ae);const pe=Se("cp-card-detail"),de=oe!==null?Zt[oe]:void 0,le=oe!==null?t.cards[oe]??0:0,Ge=oe!==null?t.inventory.filter(Pe=>Lo(t,Pe)).reduce((Pe,Je)=>Pe+Je.cards.filter(Ye=>Ye===oe).length,0):0;if(!de||oe===null||!le&&!Ge){oe=null,pe.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="empty-note">${d("Selecciona una carta para ver lo que da.")}</div>`;return}if(roBagMode){pe.innerHTML=`<div class="ro-card-quick"><div class="ro-card-quick-visual"><img class="ro-card-quick-art" src="${Ca(oe)}" alt="">${y(Wl(oe,t.job))}</div><div class="ro-card-quick-copy"><strong class="ro-card-quick-name">${ot(jt(oe))}</strong><span class="muted">${d("Se encaja en")}: ${a$(de.compound)}</span><div class="ro-card-quick-effect">${g(de.bonuses)}</div><span class="muted">${d("Tienes {n} en el álbum",{n:le})}${Ge?` · ${d("{n} encajadas",{n:Ge})}`:""}</span>${AM(oe,le)}</div></div>`;return}pe.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="eq-item"><img class="card-art" src="${Ca(oe)}"><div class="eq-info">
+    </div></div>`;roBagDetailLayout(I);if(roBagMode)roCharPrepareUnifiedGear(I,P,t.job);const Ge=document.getElementById("cp-chatlink");Ge&&(Ge.onclick=()=>lG(P.uid));const Je=document.getElementById("cp-inv-sockets");Je&&(Je.onclick=()=>O(P.uid)),Se("cp-safe").onclick=()=>{P.safe?delete P.safe:P.safe=!0,n(),J()};const Ye=document.getElementById("cp-discard");Ye&&(Ye.onclick=()=>ga(d("Tirar objeto"),d("¿Tirar {what}? Las cartas encajadas vuelven a tu álbum.",{what:`<b>${ot(l(P))}</b>`}),d("Tirar"),()=>{J5(t,P.uid),F4(P.uid),_=null,roCharView.closeBag(),n(),Ja()}));roBagDetailActions(I.querySelector(".btn-row"));roBagEquipDetailActions(P,roTarget);roBagDetailFit();if(roActionFocus)Se(roActionFocus)?.focus({preventScroll:true});};let oe=null;const Ie=new Set,rt=(I,P)=>()=>{if(Se(`cp-tab-${I}`).classList.contains("hidden")){Ie.add(I);return}Ie.delete(I),P()},ht=rt("cards",()=>{const I=Object.entries(t.cards).map(([Pe,Je])=>({id:Number(Pe),n:Je})).filter(({id:Pe,n:Je})=>Je>0&&Zt[Pe]),P=(Pe,Je)=>!Pe.slot||Zt[Je].compound===Pe.slot,X=x0.find(Pe=>Pe.id===e$)??x0[0];Se("cp-card-filters").innerHTML=x0.map(Pe=>{return`<button class="inv-chip${Pe.id===X.id?" active":""}" data-f="${Pe.id}">${d(Pe.name)}</button>`}).join(""),Se("cp-card-filters").querySelectorAll(".inv-chip").forEach(Pe=>{Pe.onclick=()=>{e$=Pe.dataset.f,ht()}});const Z=I.filter(Pe=>P(X,Pe.id)).sort((Pe,Je)=>Wl(Je.id,t.job)-Wl(Pe.id,t.job)),ae=Se("cp-cards");I.length?Z.length?(ae.innerHTML=Z.map(({id:Pe,n:Je})=>`<button type="button" title="${ot(jt(Pe)).replace(/"/g,"&quot;")}" class="item-cell card-cell${oe===Pe?" sel":""}" data-card="${Pe}"><img src="${Ca(Pe)}"><span class="qty">${Je}</span></button>`).join(""),ae.querySelectorAll(".item-cell").forEach(Pe=>{Pe.onclick=()=>{oe=Number(Pe.dataset.card),ht(),roBagOpen("cp-card-detail")}})):ae.innerHTML=`<div class="empty-note">${d("Nada de este tipo.")}</div>`:ae.innerHTML=`<div class="empty-note">${d("Sin cartas. Cada monstruo puede soltar la suya.")}</div>`;if(roBagMode)roBagFillSlots(ae);const pe=Se("cp-card-detail"),de=oe!==null?Zt[oe]:void 0,le=oe!==null?t.cards[oe]??0:0,Ge=oe!==null?t.inventory.filter(Pe=>Lo(t,Pe)).reduce((Pe,Je)=>Pe+Je.cards.filter(Ye=>Ye===oe).length,0):0;if(!de||oe===null||!le&&!Ge){oe=null,pe.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="empty-note">${d("Selecciona una carta para ver lo que da.")}</div>`;return}if(roBagMode){pe.innerHTML=roTradeCardBookPeek(oe,t.job,`<span class="muted">${d("Tienes {n} en el álbum",{n:le})}${Ge?` · ${d("{n} encajadas",{n:Ge})}`:""}</span>${AM(oe,le)}`);return}pe.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="eq-item"><img class="card-art" src="${Ca(oe)}"><div class="eq-info">
       <div class="eq-name"><b>${ot(jt(oe))}</b>${y(Wl(oe,t.job))}</div>
       <span class="muted">${d("Se encaja en")}: ${a$(de.compound)}</span>${AM(oe,le)}
       ${g(de.bonuses)}
@@ -2275,10 +2295,10 @@ function roTradeFitEffectRows(list){
     cell.classList.toggle("ro-trade-wide-effect",cell.matches(".bon-card:not(.bon-jewel)")||space>width-5);
   }
 }
-function roTradeCardBookPeek(id,job){
+function roTradeCardBookPeek(id,job,meta=""){
  const card=Zt[id];
  if(!card)return "";
- return `<div class="ro-card-quick"><div class="ro-card-quick-visual"><img class="ro-card-quick-art" src="${Ca(id)}" alt=""><span class="gs">GS <b>${Wl(id,job)}</b></span></div><div class="ro-card-quick-copy"><strong class="ro-card-quick-name">${Tc(jt(id))}</strong><span class="muted">${d("Se encaja en")}: ${a$(card.compound)}</span><div class="ro-card-quick-effect">${R7(card.bonuses)}</div></div></div>`;
+ return `<div class="ro-card-quick"><div class="ro-card-quick-visual"><img class="ro-card-quick-art" src="${Ca(id)}" alt=""><span class="gs">GS <b>${Wl(id,job)}</b></span></div><div class="ro-card-quick-copy"><strong class="ro-card-quick-name">${Tc(jt(id))}</strong><span class="muted">${d("Se encaja en")}: ${a$(card.compound)}</span><div class="ro-card-quick-effect">${R7(card.bonuses)}</div>${meta}</div></div>`;
 }
 function roTradeQuickOpen(trade,tile,title,markup,action,run,cardBook=false){
   trade.roTradeDismiss?.(false);
@@ -2371,7 +2391,7 @@ function roTradeQuickOpen(trade,tile,title,markup,action,run,cardBook=false){
   });
   dialog.addEventListener("cancel",e=>{e.preventDefault();dismiss()});
   dialog.addEventListener("close",()=>dismiss());
-  window.addEventListener("keydown",e=>{if(e.key==="Escape"&&[...document.querySelectorAll("dialog.ro-trade-quick[open]")].at(-1)===dialog){e.preventDefault();e.stopImmediatePropagation();dismiss()}},{capture:true,signal:active.signal});
+  window.addEventListener("keydown",e=>{if(e.key==="Escape"&&!roReleaseModal?.open&&[...document.querySelectorAll("dialog.ro-trade-quick[open]")].at(-1)===dialog){e.preventDefault();e.stopImmediatePropagation();dismiss()}},{capture:true,signal:active.signal});
   window.addEventListener("resize",position,{signal:active.signal});
   window.visualViewport?.addEventListener("resize",position,{signal:active.signal});
   window.visualViewport?.addEventListener("scroll",position,{signal:active.signal});
