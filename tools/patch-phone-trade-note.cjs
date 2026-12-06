@@ -1,0 +1,12 @@
+const fs=require("node:fs");
+const [main,worker]=process.argv.slice(2);
+if(!worker)throw Error("usage: node patch-phone-trade-note.cjs <main JS> <sw.js>");
+const from="d(\"Añade lo que quieras dar y pulsa OK. Si algo cambia, hay que volver a dar el OK.\")", to="(this.roPhone&&Be.lang===\"zh-TW\"?\"放入要交易的物品後，按 OK。<br>交易內容有變動時，雙方都要重新按 OK。\":d(\"Añade lo que quieras dar y pulsa OK. Si algo cambia, hay que volver a dar el OK.\"))";
+let js=fs.readFileSync(main,"utf8"),sw=fs.readFileSync(worker,"utf8");
+if(js.split(from).length!==2)throw Error("Unexpected trade note anchor");
+js=js.replace(from,()=>to);
+const m=sw.match(/const PRECACHE = JSON\.parse\(atob\('([^']+)'\)\);/);
+const entries=JSON.parse(Buffer.from(m[1],"base64").toString("utf8"));
+entries.find(x=>x[0]==="build/main-B5fPZH1M.js")[1]=Buffer.byteLength(js);
+sw=sw.replace(/(const SHELL = '[^']+)';/,"$1-trade-note-two-lines';").replace(m[1],Buffer.from(JSON.stringify(entries)).toString("base64"));
+fs.writeFileSync(main,js);fs.writeFileSync(worker,sw);
