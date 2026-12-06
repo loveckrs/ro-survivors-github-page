@@ -1,0 +1,24 @@
+// Phone-only: safe edges, appearance hints and compact pet shortcut.
+const css=`
+#charpanel.ro-char-sheet.ro-cp-bag-nav{--ro-cp-left:max(9px,env(safe-area-inset-left,0px));--ro-cp-right:max(9px,env(safe-area-inset-right,0px));--ro-cp-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+#charpanel.ro-char-sheet.ro-cp-bag-nav>.panel-window{height:min(calc(530px + var(--ro-cp-bottom) - 6px),94dvh,max(calc(82dvh - 22px + var(--ro-cp-bottom) - 6px),calc(463px + var(--ro-cp-bottom) - 6px)));max-height:none}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .panel-window>.ro-cp-head{padding-left:max(12px,var(--ro-cp-left));padding-right:max(12px,var(--ro-cp-right))}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .cp-tabrow{padding-left:var(--ro-cp-left);padding-right:var(--ro-cp-right)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .panel-body>.tab{padding-left:max(var(--ro-cp-left),calc((100vw - 840px) / 2));padding-right:max(var(--ro-cp-right),calc((100vw - 840px) / 2));padding-bottom:var(--ro-cp-bottom)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-ro-pet-entry{width:27px;height:27px;min-width:0;min-height:0;padding:2px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-ro-pet-entry img{width:20px;height:20px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-ro-pet-entry::after{content:"";position:absolute;inset:-4px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview{grid-template-rows:auto minmax(0,1fr) auto;row-gap:1px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview #cp-cos-detail{grid-row:2 / span 2}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-rotate{grid-column:1;grid-row:3;text-align:center;font-size:clamp(8px,2.65vw,10px);line-height:1.18;color:var(--ro-muted);margin-top:1px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-count{flex:none;text-align:right;color:var(--ro-muted);font-size:10px;line-height:13px;padding:0 3px 2px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-count #cp-cos-count{font-size:inherit;margin-left:3px}
+`;
+module.exports=function polish(source){
+  const edit=(a,b)=>{if(source.split(a).length!==2)throw Error("Handset polish anchor: "+a);source=source.replace(a,()=>b);};
+  edit('style.id="ro-mobile-bag-style";style.textContent=roMobileBagCSS;',
+       'style.id="ro-mobile-bag-style";style.textContent=roMobileBagCSS+'+JSON.stringify(css)+';');
+  edit('const name=document.createElement("span");name.textContent=pet?petName:text;\n      entry.replaceChildren(image,name);','entry.replaceChildren(image);');
+  edit('categories.append(title,filters);','categories.append(filters);\n    const collected=document.createElement("div");collected.className="ro-appearance-count";collected.textContent=S("Colección","Collected","已收集","Coleção","収集");collected.append(count);title.remove();items.prepend(collected);\n    const rotate=document.createElement("div");rotate.className="ro-appearance-rotate";rotate.textContent=S("Toca para girar","Tap to rotate","點擊角色可轉向","Toque para girar","タップで回転");preview.append(rotate);');
+  return source;
+};

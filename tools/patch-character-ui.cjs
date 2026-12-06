@@ -10,7 +10,8 @@ function apply(s) {
   s=require("./character-ui-appearance-fit.cjs")(s);
   s=require("./character-ui-stat-pop.cjs")(s);
   s=require("./character-ui-stat-room.cjs")(s);
-  return require("./character-ui-backpack.cjs")(s);
+  s=require("./character-ui-backpack.cjs")(s);
+  return require("./character-ui-polish.cjs")(s);
 }
 module.exports=apply;
 if(require.main===module){
@@ -24,5 +25,5 @@ if(require.main===module){
   asset[1]=Buffer.byteLength(next);
   fs.writeFileSync(main,next);
   fs.writeFileSync(sw,source.replace(list[1],Buffer.from(JSON.stringify(entries)).toString("base64"))
-    .replace("-drop-preview02';","-drop-preview02-char-ui08-hint';"));
+    .replace("-drop-preview02';","-drop-preview02-char-ui09-polish';"));
 }
