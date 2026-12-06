@@ -1,0 +1,14 @@
+const fs=require("node:fs");
+const [file,worker]=process.argv.slice(2);
+if(!worker)throw Error("usage: node patch-phone-dock-theme.cjs <main CSS> <sw.js>");
+const css=fs.readFileSync(file,"utf8");
+const suffix="\n/* The mobile plaza dock uses the same idle and pressed surfaces as the inventory tabs. */\nhtml.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav{gap:4px;padding-inline:0;background:transparent}\nhtml.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-btn{grid-template-rows:18px auto;border:1px solid var(--ro-line);background:var(--ro-panel-2);color:var(--ro-blue-3);font-weight:800}\nhtml.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-btn:active{border-color:var(--ro-blue-2);background:var(--ro-title);color:white;text-shadow:1px 1px 0 #1d2d57}\nhtml.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-plaza-nav-icon{width:18px;height:18px}\n";
+if(css.includes(suffix))throw Error("Mobile dock theme already present");
+const next=css+suffix;
+let sw=fs.readFileSync(worker,"utf8");
+const cache=sw.match(/const PRECACHE = JSON\.parse\(atob\('([^']+)'\)\);/);
+const entries=JSON.parse(Buffer.from(cache[1],"base64").toString("utf8"));
+entries.find(x=>x[0]==="build/main-hOcO6pzu.css")[1]=Buffer.byteLength(next);
+sw=sw.replace(/(const SHELL = '[^']+)';/,"$1-dock-theme';").replace(cache[1],Buffer.from(JSON.stringify(entries)).toString("base64"));
+fs.writeFileSync(file,next);
+fs.writeFileSync(worker,sw);

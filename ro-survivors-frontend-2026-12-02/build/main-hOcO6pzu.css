@@ -35,3 +35,9 @@ html.touch.ro-phone-plaza #ro-chat-preview .chat-line.cn .ro-preview-copy{color:
 html.touch.ro-phone-plaza #ro-chat-preview .chat-line.ind .ro-preview-copy{color:#ffdce9}
 html.touch.ro-phone-plaza #ro-chat-preview .chat-line.jp .ro-preview-copy{color:#e5e1ff}
 html.touch.ro-phone-plaza #ro-chat-preview .ro-preview-copy b{color:inherit}
+
+/* The mobile plaza dock uses the same idle and pressed surfaces as the inventory tabs. */
+html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav{gap:4px;padding-inline:0;background:transparent}
+html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-btn{grid-template-rows:18px auto;border:1px solid var(--ro-line);background:var(--ro-panel-2);color:var(--ro-blue-3);font-weight:800}
+html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-btn:active{border-color:var(--ro-blue-2);background:var(--ro-title);color:white;text-shadow:1px 1px 0 #1d2d57}
+html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-plaza-nav-icon{width:18px;height:18px}
