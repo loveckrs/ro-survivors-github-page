@@ -416,6 +416,7 @@ func endlessResetUpgrades(w http.ResponseWriter, r *http.Request, db *sql.DB, id
 		return
 	}
 	save.Kafra -= 500
+	ledger.UnsafeKafra=max(0,ledger.UnsafeKafra-500)
 	// Spend old/nontradable points before new/tradable points.
 	ledger.Kafra = min(ledger.Kafra, save.Kafra)
 	rec.Progress.Ups = map[string]int{}

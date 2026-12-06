@@ -163,6 +163,7 @@ func economySpendKafra(p *tradePlayer, amount int64) error {
 		return errTradeMissing
 	}
 	p.Save.Kafra -= amount
+	p.Ledger.UnsafeKafra=max(0,p.Ledger.UnsafeKafra-amount)
 	// Spend older/non-tradeable Kafra first. Purchases cannot replenish the
 	// provenance ledger, including when old inventory was uploaded by a client.
 	p.Ledger.Kafra = max(0, min(p.Ledger.Kafra, p.Save.Kafra))
@@ -346,6 +347,7 @@ func economyRefine(tx *sql.Tx, p *tradePlayer, a economyRequest, rng economyRand
 	}
 	success := roll < economyRefineChances[item.Refine]
 	if success {
+		before:=p.Save.Gear[i]
 		if err = economyStoreJSON(raw, "refine", item.Refine+1); err != nil {
 			return nil, err
 		}
@@ -354,7 +356,7 @@ func economyRefine(tx *sql.Tx, p *tradePlayer, a economyRequest, rng economyRand
 		}
 		// Materials in imported saves are not provenance proof. A refined piece
 		// cannot acquire a higher verified price merely from client-owned inputs.
-		err = economyBindGear(tx, p, item.UID, 1)
+		if err=trackOpenPiece(tx,p,item.UID,before,p.Save.Gear[i]);err==nil {err=economyBindGear(tx,p,item.UID,1)}
 	} else {
 		p.Save.Gear = append(p.Save.Gear[:i], p.Save.Gear[i+1:]...)
 		if err = economyUnwearDestroyed(&p.Save, item.UID); err != nil {
@@ -598,12 +600,14 @@ func economyJewelOps(tx *sql.Tx, p *tradePlayer, op string, a economyRequest, rn
 			}
 			fitted[*a.Hole] = nil // Removing a gem destroys it; binding is permanent.
 		}
+		before:=p.Save.Gear[i]
 		if err = economyStoreJSON(raw, "jewels", fitted); err != nil {
 			return nil, err
 		}
 		if p.Save.Gear[i], err = json.Marshal(raw); err != nil {
 			return nil, err
 		}
+		if err=trackOpenPiece(tx,p,item.UID,before,p.Save.Gear[i]);err!=nil{return nil,err}
 		if err = economyBindGear(tx, p, item.UID, 1); err != nil {
 			return nil, err
 		}

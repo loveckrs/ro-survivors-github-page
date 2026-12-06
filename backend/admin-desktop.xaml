@@ -196,6 +196,20 @@
           </DataGrid>
         </Grid>
       </TabItem>
+      <TabItem x:Name="TradeModeTab" Header="交易模式">
+        <StackPanel Margin="16">
+          <TextBlock x:Name="TradeModeStatus" Text="讀取交易模式…" FontWeight="Bold" TextWrapping="Wrap"/>
+          <TextBlock Text="原版：維持裝備綁定及原本可交易的卡普拉點數。" TextWrapping="Wrap" Margin="0,10,0,4"/>
+          <TextBlock Text="開放：經伺服器驗證的裝備可在卸下後交易；卡普拉點數可使用開放額度。特定獎品及無法驗證來源的資產不會解禁。" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <TextBlock Text="切換會結束進行中的交易；不會取消已成交的交換。" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <WrapPanel>
+            <ComboBox x:Name="TradeModeChoice" Width="130" SelectedIndex="0" Margin="0,0,8,0">
+              <ComboBoxItem Tag="original">原版交易</ComboBoxItem><ComboBoxItem Tag="open">開放交易</ComboBoxItem>
+            </ComboBox>
+            <Button x:Name="ApplyTradeModeButton" Content="套用交易模式" IsEnabled="False"/>
+          </WrapPanel>
+        </StackPanel>
+      </TabItem>
       <TabItem x:Name="ArenaTab" Header="競技場紀錄">
         <Grid Margin="12">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

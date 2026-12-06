@@ -210,6 +210,11 @@ func TestMariaDBTradeAtomic(t *testing.T) {
 }
 func TestMariaDBTradeWebSocket(t *testing.T) {
 	db := testDB(t)
+	if err := tradeModeSchema(db); err != nil {
+		t.Fatal(err)
+	}
+	testExec(t, db, "UPDATE trade_mode SET mode='original',generation=0 WHERE id=1")
+	t.Cleanup(func() { db.Exec("UPDATE trade_mode SET mode='original',generation=0 WHERE id=1") })
 	a, ta := testAccount(t, db, 4, 0)
 	b, tb := testAccount(t, db, 4, 0)
 	au := testGrant(t, db, a, true, nil)
@@ -270,6 +275,34 @@ func TestMariaDBTradeWebSocket(t *testing.T) {
 	send(ca, map[string]any{"t": "tradeCancel", "tid": tid})
 	read(ca, "tradeEnd")
 	read(cb, "tradeEnd")
+	open()
+	switchMode := func(payload string) {
+		w := httptest.NewRecorder()
+		(&localAdmin{db: db}).setTradeMode(w, httptest.NewRequest(http.MethodPost, "/console/trade-mode", strings.NewReader(payload)))
+		if w.Code != 200 {
+			t.Fatal(w.Code, w.Body.String())
+		}
+	}
+	switchMode(`{"mode":"open","generation":0}`)
+	for _, c := range []*websocket.Conn{ca, cb} {
+		c.SetReadDeadline(time.Now().Add(4 * time.Second))
+		seen := map[string]bool{}
+		for !seen["tradeEnd"] || !seen["tradeMode"] {
+			var m map[string]any
+			if err := c.ReadJSON(&m); err != nil {
+				t.Fatal(err)
+			}
+			if m["t"] == "tradeEnd" && m["why"] != "rulesChanged" {
+				t.Fatal(m)
+			}
+			if m["t"] == "tradeMode" && m["generation"] != float64(1) {
+				t.Fatal(m)
+			}
+			name, _ := m["t"].(string)
+			seen[name] = true
+		}
+	}
+	switchMode(`{"mode":"original","generation":1}`)
 	tid, version := open()
 	for i, current := range []*websocket.Conn{ca, cb} {
 		other := []*websocket.Conn{cb, ca}[i]

@@ -160,21 +160,35 @@ func canonicalTradeJSON(raw json.RawMessage) json.RawMessage {
 }
 
 type ownedTradeGear struct {
-	Raw    json.RawMessage
-	Status int // 0 eligible, 1 bound, 2 consumed, 3 local simulated loot
-	Group  string
-	InHour bool
+	Raw     json.RawMessage
+	OpenRaw json.RawMessage
+	Status  int // 0 eligible, 1 original-mode bound, 2 consumed, 3 local simulated loot, 4 permanent reward binding
+	Group   string
+	InHour  bool
 }
 type tradeLedger struct {
-	Gear  map[string]ownedTradeGear
-	Cards map[int]int64
-	Kafra int64
+	Mode        tradeMode
+	UnsafeKafra int64
+	Gear        map[string]ownedTradeGear
+	Cards       map[int]int64
+	Kafra       int64
 }
 
 func loadTradeLedger(tx *sql.Tx, id uint64) (tradeLedger, error) {
 	l := tradeLedger{Gear: map[string]ownedTradeGear{}, Cards: map[int]int64{}}
+	mode, err := readTradeMode(context.Background(), tx, false)
+	if err != nil {
+		return l, err
+	}
+	l.Mode = mode
+	if mode.Ready {
+		err = tx.QueryRow("SELECT unverified FROM trade_open_wallets WHERE account_id=?", id).Scan(&l.UnsafeKafra)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return l, err
+		}
+	}
 	var cards []byte
-	err := tx.QueryRow("SELECT cards,kafra FROM trade_wallets WHERE account_id=?", id).Scan(&cards, &l.Kafra)
+	err = tx.QueryRow("SELECT cards,kafra FROM trade_wallets WHERE account_id=?", id).Scan(&cards, &l.Kafra)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return l, err
 	}
@@ -186,7 +200,11 @@ func loadTradeLedger(tx *sql.Tx, id uint64) (tradeLedger, error) {
 	if l.Cards == nil {
 		l.Cards = map[int]int64{}
 	}
-	rows, err := tx.Query("SELECT uid,piece,state,COALESCE(group_key,''),created_at>=UTC_TIMESTAMP()-INTERVAL 1 HOUR FROM trade_gear WHERE account_id=? AND state IN (0,1,3)", id)
+	query := "SELECT g.uid,g.piece,g.state,COALESCE(g.group_key,''),g.created_at>=UTC_TIMESTAMP()-INTERVAL 1 HOUR,NULL FROM trade_gear g WHERE g.account_id=? AND g.state IN (0,1,3,4)"
+	if l.Mode.Ready {
+		query = "SELECT g.uid,g.piece,g.state,COALESCE(g.group_key,''),g.created_at>=UTC_TIMESTAMP()-INTERVAL 1 HOUR,o.piece FROM trade_gear g LEFT JOIN trade_open_gear o ON o.uid=g.uid WHERE g.account_id=? AND g.state IN (0,1,3,4)"
+	}
+	rows, err := tx.Query(query, id)
 	if err != nil {
 		return l, err
 	}
@@ -194,9 +212,11 @@ func loadTradeLedger(tx *sql.Tx, id uint64) (tradeLedger, error) {
 	for rows.Next() {
 		var uid string
 		var g ownedTradeGear
-		if err = rows.Scan(&uid, &g.Raw, &g.Status, &g.Group, &g.InHour); err != nil {
+		var open []byte
+		if err = rows.Scan(&uid, &g.Raw, &g.Status, &g.Group, &g.InHour, &open); err != nil {
 			return l, err
 		}
+		g.OpenRaw = open
 		l.Gear[uid] = g
 	}
 	return l, rows.Err()
@@ -207,10 +227,20 @@ func writeTradeWallet(tx *sql.Tx, id uint64, l tradeLedger) error {
 		return e
 	}
 	_, e = tx.Exec("INSERT INTO trade_wallets(account_id,cards,kafra) VALUES(?,?,?) ON DUPLICATE KEY UPDATE cards=VALUES(cards),kafra=VALUES(kafra)", id, b, l.Kafra)
+	if e == nil && l.Mode.Ready {
+		if l.UnsafeKafra > 0 {
+			_, e = tx.Exec("INSERT INTO trade_open_wallets(account_id,unverified) VALUES(?,?) ON DUPLICATE KEY UPDATE unverified=VALUES(unverified)", id, l.UnsafeKafra)
+		} else {
+			_, e = tx.Exec("DELETE FROM trade_open_wallets WHERE account_id=?", id)
+		}
+	}
 	return e
 }
 func (l tradeLedger) available(s tradeSave) tradeLedger {
 	a := tradeLedger{Gear: map[string]ownedTradeGear{}, Cards: map[int]int64{}, Kafra: max(0, min(s.Kafra, l.Kafra))}
+	if l.Mode.Mode == "open" {
+		a.Kafra = max(0, s.Kafra-l.UnsafeKafra)
+	}
 	for id, n := range l.Cards {
 		if count := min(n, s.Cards[id]); count > 0 && cardSale(id) > 0 {
 			a.Cards[id] = count
@@ -228,10 +258,19 @@ func (l tradeLedger) available(s tradeSave) tradeLedger {
 		}
 		seen[p.UID] = true
 		g, ok := l.Gear[p.UID]
-		if !ok || g.Status != 0 || p.Owner != "" || s.Worn[p.UID] || gearSale(p) == 0 {
+		if !ok || p.Owner != "" || s.Worn[p.UID] || gearSale(p) == 0 || tradeProtectedGear[p.Item] {
 			continue
 		}
-		original, err := pieceOf(g.Raw)
+		rawProof := g.Raw
+		if l.Mode.Mode == "open" {
+			if g.Status != 0 && g.Status != 1 {
+				continue
+			}
+			rawProof = tradeOpenPiece(g)
+		} else if g.Status != 0 {
+			continue
+		}
+		original, err := pieceOf(rawProof)
 		if err != nil || !sameTradePiece(p, original) {
 			continue
 		}
@@ -242,7 +281,8 @@ func (l tradeLedger) available(s tradeSave) tradeLedger {
 				break
 			}
 		}
-		if !slotted {
+		if !slotted || l.Mode.Mode == "open" {
+			g.Raw = rawProof
 			a.Gear[p.UID] = g
 		}
 	}
@@ -254,15 +294,20 @@ func tradePublic(s tradeSave, l tradeLedger) map[string]any {
 	for uid := range a.Gear {
 		ids = append(ids, uid)
 	}
+	eligible := a.Gear
+	if l.Mode.Mode == "open" && len(s.Worn) > 0 {
+		s.Worn = nil
+		eligible = l.available(s).Gear
+	}
 	for _, raw := range s.Gear {
 		if p, e := pieceOf(raw); e == nil {
-			if _, ok := a.Gear[p.UID]; !ok {
+			if _, ok := eligible[p.UID]; !ok {
 				bound = append(bound, p.UID)
 			}
 		}
 	}
 	sort.Strings(ids)
-	return map[string]any{"uids": ids, "bound": bound, "cards": a.Cards, "ores": map[string]int{}, "kafra": a.Kafra}
+	return map[string]any{"uids": ids, "bound": bound, "cards": a.Cards, "ores": map[string]int{}, "kafra": a.Kafra, "mode": l.Mode.Mode, "generation": l.Mode.Generation}
 }
 func tradeReadSave(ctx context.Context, db *sql.DB, id uint64) (rev uint64, raw json.RawMessage, view map[string]any, err error) {
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
@@ -296,13 +341,18 @@ func tradeReconcileSave(tx *sql.Tx, id uint64, previous tradeSave, s *tradeSave,
 	if err != nil {
 		return false, err
 	}
+	filteredPoints := l.Mode.Ready && s.Kafra > previous.Kafra
+	if filteredPoints {
+		s.Kafra = previous.Kafra
+	}
+	l.UnsafeKafra = max(0, l.UnsafeKafra-max(0, previous.Kafra-s.Kafra))
 	added := map[string]bool{}
 	for _, uid := range bound {
 		added[uid] = true
 	}
 	seen := map[string]bool{}
 	out := make([]json.RawMessage, 0, len(s.Gear))
-	filtered := false
+	filtered := filteredPoints
 	for _, raw := range s.Gear {
 		p, err := pieceOf(raw)
 		if err != nil {
@@ -325,6 +375,7 @@ func tradeReconcileSave(tx *sql.Tx, id uint64, previous tradeSave, s *tradeSave,
 		if err != nil {
 			return false, err
 		}
+		// Keep the original rules reversible: open mode never consults this wear flag.
 		if rec.Status == 0 && (p.Owner != "" || s.Worn[p.UID] || previous.Worn[p.UID] || added[p.UID] || !sameTradePiece(p, old)) {
 			if _, err = tx.Exec("UPDATE trade_gear SET state=1 WHERE uid=? AND account_id=?", p.UID, id); err != nil {
 				return false, err

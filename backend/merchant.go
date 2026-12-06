@@ -61,7 +61,7 @@ func tradeSell(ctx context.Context, db *sql.DB, id uint64, uids []string, cards 
 func merchantApplySale(tx *sql.Tx, p *tradePlayer, requested map[string]bool, stacks map[int]int64) (int64, error) {
 	// Validate cards against the pre-sale album. Cards returned by selling gear
 	// are not silently used to satisfy an unrelated selected card stack.
-	var gained, tradable int64
+	var gained, tradable, verifiedOpen int64
 	for card, count := range stacks {
 		price := cardSale(card)
 		owned := p.Save.Cards[card]
@@ -118,13 +118,16 @@ func merchantApplySale(tx *sql.Tx, p *tradePlayer, requested map[string]bool, st
 			}
 			// Imported and locally simulated items only yield personal points.
 			// Also keep any value added by a nonverified loadout change personal.
-			if rec.Status == 0 || rec.Status == 1 {
+			if rec.Status == 0 || rec.Status == 1 || rec.Status == 4 {
 				canonical := gearSale(original)
 				if piece.Item == original.Item {
-					tradable += min(price, canonical)
-				}
+     tradable += min(price,canonical)
+     trusted,e:=pieceOf(tradeOpenPiece(rec))
+     if e!=nil{return 0,e}
+     verifiedOpen+=min(price,gearSale(trusted))
+    }
 			}
-			res, err := tx.Exec("UPDATE trade_gear SET state=2 WHERE uid=? AND account_id=? AND state IN (0,1,3)", piece.UID, p.ID)
+			res, err := tx.Exec("UPDATE trade_gear SET state=2 WHERE uid=? AND account_id=? AND state IN (0,1,3,4)", piece.UID, p.ID)
 			if err != nil {
 				return 0, err
 			}
@@ -154,6 +157,7 @@ func merchantApplySale(tx *sql.Tx, p *tradePlayer, requested map[string]bool, st
 	}
 	p.Save.Gear = left
 	p.Save.Kafra += gained
+	p.Ledger.UnsafeKafra += gained - verifiedOpen
 	p.Ledger.Kafra += tradable
 	return gained, nil
 }

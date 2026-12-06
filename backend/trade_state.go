@@ -13,6 +13,7 @@ type tradeOfferData struct {
 type tradePair struct {
 	Key     string
 	Version uint64
+	Rules   uint64
 }
 type tradeSide struct {
 	Pair  *tradePair

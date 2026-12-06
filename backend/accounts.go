@@ -111,6 +111,13 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
  })
  mux.HandleFunc("POST /api/enter",func(w http.ResponseWriter,r *http.Request){if _,err:=auth(r);err!=nil {failure(w,401,"unauthorized");return};reply(w,200,map[string]bool{"ok":true})})
  mux.HandleFunc("POST /api/logout",func(w http.ResponseWriter,r *http.Request){h:=sha256.Sum256([]byte(r.Header.Get("x-session")));if _,err:=db.ExecContext(r.Context(),"DELETE FROM sessions WHERE token_hash=?",h[:]);err!=nil {failure(w,500,"internal");return};reply(w,200,map[string]bool{"ok":true})})
+ mux.HandleFunc("GET /api/trade-view",func(w http.ResponseWriter,r *http.Request){
+  id,err:=auth(r);if err!=nil{failure(w,401,"unauthorized");return}
+  _,_,view,err:=tradeReadSave(r.Context(),db,id)
+  if err!=nil{failure(w,503,"unavailable");return}
+  w.Header().Set("Cache-Control","no-store")
+  reply(w,200,view)
+ })
  mux.HandleFunc("GET /api/save",func(w http.ResponseWriter,r *http.Request){
   id,err:=auth(r);if err!=nil {failure(w,401,"unauthorized");return}
   var name string

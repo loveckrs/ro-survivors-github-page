@@ -153,7 +153,7 @@ func tradeAllow(tx *sql.Tx, p tradePlayer, other uint64, aff int) (map[string]an
 			}
 		}
 	}
-	return map[string]any{"uids": ids, "free": free, "cards": cardStacks(avail), "kafra": avail.Kafra}, nil
+	return map[string]any{"uids": ids, "free": free, "cards": cardStacks(avail), "kafra": avail.Kafra, "mode": p.Ledger.Mode.Mode, "generation": p.Ledger.Mode.Generation}, nil
 }
 func quoteTrade(tx *sql.Tx, p tradePlayer, other uint64, aff int, requested tradeOfferData) (tradeQuote, error) {
 	o := tradeQuote{Offer: emptyTradeOffer(), Free: []string{}}
@@ -218,7 +218,7 @@ func quoteTrade(tx *sql.Tx, p tradePlayer, other uint64, aff int, requested trad
 	}
 	return o, nil
 }
-func tradePreview(db *sql.DB, a, b uint64, offers [2]tradeOfferData, opening bool) (quotes [2]tradeQuote, allow [2]map[string]any, aff int, err error) {
+func tradePreview(db *sql.DB, a, b uint64, offers [2]tradeOfferData, opening bool, expected ...uint64) (quotes [2]tradeQuote, allow [2]map[string]any, aff int, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	tx, err := db.BeginTx(ctx, nil)
@@ -226,6 +226,14 @@ func tradePreview(db *sql.DB, a, b uint64, offers [2]tradeOfferData, opening boo
 		return
 	}
 	defer tx.Rollback()
+	mode, e := readTradeMode(ctx, tx, true)
+	if e != nil {
+		err = e
+		return
+	}
+	if err = mode.check(expected); err != nil {
+		return
+	}
 	if aff, err = tradeAffinityInTx(tx, min(a, b), max(a, b)); err != nil {
 		return
 	}
@@ -239,6 +247,7 @@ func tradePreview(db *sql.DB, a, b uint64, offers [2]tradeOfferData, opening boo
 			err = e
 			return
 		}
+		p.Ledger.Mode = mode
 		if opening {
 			allow[i], err = tradeAllow(tx, p, other, aff)
 		} else {
@@ -251,7 +260,7 @@ func tradePreview(db *sql.DB, a, b uint64, offers [2]tradeOfferData, opening boo
 	err = tx.Commit()
 	return
 }
-func takeTradeOffer(p *tradePlayer, o tradeOfferData) error {
+func takeTradeOffer(p *tradePlayer, o tradeOfferData, verified int64) error {
 	take := map[string]bool{}
 	for _, g := range o.Gear {
 		take[g["uid"].(string)] = true
@@ -281,14 +290,14 @@ func takeTradeOffer(p *tradePlayer, o tradeOfferData) error {
 			delete(p.Ledger.Cards, id)
 		}
 	}
-	if p.Save.Kafra < o.Kafra || p.Ledger.Kafra < o.Kafra {
+	if p.Save.Kafra < o.Kafra || p.Ledger.Kafra < verified {
 		return errTradeMissing
 	}
 	p.Save.Kafra -= o.Kafra
-	p.Ledger.Kafra -= o.Kafra
+	p.Ledger.Kafra -= verified
 	return nil
 }
-func receiveTradeOffer(tx *sql.Tx, to *tradePlayer, from uint64, o tradeOfferData) error {
+func receiveTradeOffer(tx *sql.Tx, to *tradePlayer, from uint64, o tradeOfferData, verified int64) error {
 	for _, g := range o.Gear {
 		uid := g["uid"].(string)
 		for _, rr := range to.Save.Gear {
@@ -298,7 +307,11 @@ func receiveTradeOffer(tx *sql.Tx, to *tradePlayer, from uint64, o tradeOfferDat
 			}
 		}
 		// Keep the same UID, but the recipient cannot offer it again.
-		r, err := tx.Exec("UPDATE trade_gear SET account_id=?,state=1,group_key=NULL WHERE uid=? AND account_id=? AND state=0", to.ID, uid, from)
+		query := "UPDATE trade_gear SET account_id=?,state=1,group_key=NULL WHERE uid=? AND account_id=? AND state=0"
+		if to.Ledger.Mode.Mode == "open" {
+			query = "UPDATE trade_gear SET account_id=?,state=1,group_key=NULL WHERE uid=? AND account_id=? AND state IN (0,1)"
+		}
+		r, err := tx.Exec(query, to.ID, uid, from)
 		if err != nil {
 			return err
 		}
@@ -320,13 +333,13 @@ func receiveTradeOffer(tx *sql.Tx, to *tradePlayer, from uint64, o tradeOfferDat
 	}
 	// Received cards/gear are not tradable again; Kafra remains tradable.
 	to.Save.Kafra += o.Kafra
-	to.Ledger.Kafra += o.Kafra
+	to.Ledger.Kafra += verified
 	if !validTradeAmount(to.Save.Kafra) || !validTradeAmount(to.Ledger.Kafra) {
 		return errTradeMissing
 	}
 	return nil
 }
-func commitTrade(db *sql.DB, key string, a, b uint64, offers [2]tradeOfferData, lockedValue [2]int64) (quotes [2]tradeQuote, err error) {
+func commitTrade(db *sql.DB, key string, a, b uint64, offers [2]tradeOfferData, lockedValue [2]int64, expected ...uint64) (quotes [2]tradeQuote, err error) {
 	if a == b || key == "" {
 		return quotes, tradeDenial{"same", a}
 	}
@@ -342,6 +355,14 @@ func commitTrade(db *sql.DB, key string, a, b uint64, offers [2]tradeOfferData, 
 		return
 	}
 	defer tx.Rollback()
+	mode, e := readTradeMode(ctx, tx, true)
+	if e != nil {
+		err = e
+		return
+	}
+	if err = mode.check(expected); err != nil {
+		return
+	}
 	lo, hi := min(a, b), max(a, b)
 	for _, id := range []uint64{lo, hi} {
 		if err = tradeCheckAccount(tx, id, true); err != nil {
@@ -363,6 +384,7 @@ func commitTrade(db *sql.DB, key string, a, b uint64, offers [2]tradeOfferData, 
 		return
 	}
 	for i := range players {
+		players[i].Ledger.Mode = mode
 		quotes[i], err = quoteTrade(tx, players[i], players[1-i].ID, aff, offers[i])
 		if err != nil {
 			return
@@ -374,13 +396,19 @@ func commitTrade(db *sql.DB, key string, a, b uint64, offers [2]tradeOfferData, 
 	if _, err = tx.Exec("INSERT INTO trade_history(trade_id,account_lo,account_hi,trade_day) VALUES(?,?,?,UTC_DATE())", key, lo, hi); err != nil {
 		return
 	}
+	var verified [2]int64
 	for i := range players {
-		if err = takeTradeOffer(&players[i], quotes[i].Offer); err != nil {
+		verified[i] = quotes[i].Offer.Kafra
+		if mode.Mode == "open" {
+			personal := max(0, players[i].Save.Kafra-players[i].Ledger.UnsafeKafra-players[i].Ledger.Kafra)
+			verified[i] = max(0, verified[i]-personal)
+		}
+		if err = takeTradeOffer(&players[i], quotes[i].Offer, verified[i]); err != nil {
 			return
 		}
 	}
 	for i := range players {
-		if err = receiveTradeOffer(tx, &players[i], players[1-i].ID, quotes[1-i].Offer); err != nil {
+		if err = receiveTradeOffer(tx, &players[i], players[1-i].ID, quotes[1-i].Offer, verified[1-i]); err != nil {
 			return
 		}
 	}

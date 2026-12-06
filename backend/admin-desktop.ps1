@@ -14,7 +14,7 @@ finally { $reader.Dispose() }
 $ui = @{}
 foreach ($name in @('RefreshButton','VersionLabel','DbValue','BrowserValue','ReportsValue','TowerValue','ArenaValue','Tabs','ReportTab','TowerTab','ReportFilter','ReportGrid','TowerGrid','NoticeLabel','ReportDetail','ReviewedButton','DismissButton','ReopenButton','ViewButton','RetryButton',
     'ModerateReportButton','ModerationTab','AccountGrid','AccountDetail','AccountSearch','SearchAccountButton','ModerationMinutes','ModerationReason','BanButton','UnbanButton','MuteButton','UnmuteButton',
-    'NoticeTab','ActiveNoticeLabel','NoticeMode','NoticeMessage','NoticeMinutes','NoticeReason','PublishNoticeButton','AuditGrid','ArenaTab','ArenaFilter','ArenaGrid','ArenaDetail')) {
+    'NoticeTab','ActiveNoticeLabel','NoticeMode','NoticeMessage','NoticeMinutes','NoticeReason','PublishNoticeButton','AuditGrid','ArenaTab','ArenaFilter','ArenaGrid','ArenaDetail','TradeModeTab','TradeModeStatus','TradeModeChoice','ApplyTradeModeButton')) {
     $ui[$name] = $window.FindName($name)
     if ($null -eq $ui[$name]) { throw "Missing desktop control: $name" }
 }
@@ -112,6 +112,7 @@ $script:pending = $null
 $script:connected = $false
 $script:refreshAgain = $false
 $script:lastRefresh = [DateTime]::MinValue
+$script:tradeMode = $null
 $script:flashUntil = [DateTime]::MinValue
 
 function Local-Time($Value) {
@@ -155,6 +156,7 @@ function Set-ControlState {
         $mute = if ($account['MuteReason']) { "｜禁言原因：$($account['MuteReason'])" } else { '' }
         "帳號 #$($account['Id']) $($account['Name'])$ban$mute"
     } else { '選擇帳號後才可管理。' }
+    $ui.ApplyTradeModeButton.IsEnabled = $ready -and $null -ne $script:tradeMode -and $script:tradeMode.ready
     $ui.PublishNoticeButton.IsEnabled = $ready
     $mode = [string]$ui.NoticeMode.SelectedItem.Tag
     $ui.NoticeMessage.IsEnabled = $mode -ne 'ok'
@@ -185,6 +187,7 @@ function Load-SelectedTab {
     if ($ui.Tabs.SelectedItem -eq $ui.TowerTab) { Start-Api 'tower' 'tower' }
     elseif ($ui.Tabs.SelectedItem -eq $ui.ModerationTab) { Start-Api 'accounts' ('accounts?q=' + [uri]::EscapeDataString($ui.AccountSearch.Text.Trim())) }
     elseif ($ui.Tabs.SelectedItem -eq $ui.NoticeTab) { Start-Api 'notice' 'notice' }
+    elseif ($ui.Tabs.SelectedItem -eq $ui.TradeModeTab) { Start-Api 'trade-mode' 'trade-mode' }
     elseif ($ui.Tabs.SelectedItem -eq $ui.ArenaTab) {
         $mode = [string]$ui.ArenaFilter.SelectedItem.Tag
         if ($mode -notin @('solo','group','mail')) { $mode = 'solo' }
@@ -383,6 +386,14 @@ $ui.MuteButton.Add_Click({ Invoke-AccountManagement 'mute' })
 $ui.UnmuteButton.Add_Click({ Invoke-AccountManagement 'unmute' })
 $ui.NoticeMode.Add_SelectionChanged({ Set-ControlState })
 $ui.PublishNoticeButton.Add_Click({ Invoke-NoticeUpdate })
+$ui.ApplyTradeModeButton.Add_Click({
+    if ($null -eq $script:tradeMode -or -not $script:tradeMode.ready) { return }
+    $target = [string]$ui.TradeModeChoice.SelectedItem.Tag
+    if ($target -eq [string]$script:tradeMode.mode) { return }
+    $label = if ($target -eq 'open') { '開放交易' } else { '原版交易' }
+    if ([System.Windows.MessageBox]::Show($window, "確定切換成$label？進行中的交易會取消。", '切換交易模式', 'YesNo', 'Question') -ne 'Yes') { return }
+    Start-Api 'set-trade-mode' 'trade-mode' $true (@{ mode=$target; generation=[uint64]$script:tradeMode.generation } | ConvertTo-Json -Compress)
+})
 
 $timer = [System.Windows.Threading.DispatcherTimer]::new()
 $timer.Interval = [TimeSpan]::FromMilliseconds(150)
@@ -436,6 +447,13 @@ $timer.Add_Tick({
                     Start-Api 'audit' 'audit'
                 }
                 'audit' { Set-ModerationAudit $data }
+                { $_ -eq 'trade-mode' -or $_ -eq 'set-trade-mode' } {
+                    $changed = $null -eq $script:tradeMode -or $script:tradeMode.generation -ne $data.generation
+                    $script:tradeMode = $data
+                    if ($changed) { $ui.TradeModeChoice.SelectedIndex = if ($data.mode -eq 'open') { 1 } else { 0 } }
+                    $ui.TradeModeStatus.Text = if (-not $data.ready) { '未啟用：請由 MariaDB 管理員執行 trade_mode_schema.sql。' } elseif ($data.mode -eq 'open') { '目前模式：開放交易' } else { '目前模式：原版交易' }
+                    if ($job.Kind -eq 'set-trade-mode') { Show-Notice '交易模式已更新。'; $script:flashUntil = [DateTime]::UtcNow.AddSeconds(5) }
+                }
                 'arena-solo' { Set-ArenaHistory $data 'solo' }
                 'arena-group' { Set-ArenaHistory $data 'group' }
                 'arena-mail' { Set-ArenaHistory $data 'mail' }

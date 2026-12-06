@@ -73,6 +73,8 @@ func (a *localAdmin) handler(host, secret string) http.Handler {
 	mux.HandleFunc("GET /console/accounts", a.accounts)
 	mux.HandleFunc("POST /console/accounts/{id}/{action}", a.sanction)
 	mux.HandleFunc("GET /console/notice", a.notice)
+	mux.HandleFunc("GET /console/trade-mode", a.tradeMode)
+	mux.HandleFunc("POST /console/trade-mode", a.setTradeMode)
 	mux.HandleFunc("POST /console/notice", a.setNotice)
 	mux.HandleFunc("GET /console/audit", a.moderationAudit)
 	mux.HandleFunc("GET /console/arena", a.arenaHistory)

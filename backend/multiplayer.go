@@ -82,6 +82,8 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   if _,ok:=policy.allowed(c);!ok{return}
   mailNotice,unsubscribeMail:=mailPushSubscribe(p.id)
   defer unsubscribeMail()
+  tradeModeNotice,unsubscribeTradeMode:=subscribeTradeMode()
+  defer unsubscribeTradeMode()
   var character string
   if db.QueryRowContext(r.Context(),"SELECT name FROM character_names WHERE owner_key=CONCAT('a:',?) AND name=?",p.id,hello.Name).Scan(&character)==nil {p.name=character}
   if hello.X < -100000 || hello.X > 100000 || hello.Y < -100000 || hello.Y > 100000 || hello.F < -100000 || hello.F > 100000 {return}
@@ -254,6 +256,11 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
     if !ok {mailNotice=nil;continue}
     if _,allowed:=policy.allowed(c);!allowed{return}
     c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(map[string]any{"t":"mail"})!=nil{return}
+   case revision:=<-tradeModeNotice:
+    mu.Lock()
+    if side:=tradeSides[p];side!=nil&&side.Pair.Rules<revision{endTrade(p,"rulesChanged")}
+    mu.Unlock()
+    c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(map[string]any{"t":"tradeMode","generation":revision})!=nil{return}
    case <-policyTick.C:if _,ok:=policy.allowed(c);!ok{return}
    case <-ticker.C:if c.WriteControl(websocket.PingMessage,nil,time.Now().Add(5*time.Second))!=nil{return}
    }}
@@ -430,7 +437,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
       if e==nil{
        _,allow,aff,e2:=tradePreview(db,p.id,v.id,[2]tradeOfferData{},true);e=e2
        if e==nil{
-        pair:=&tradePair{Key:key}
+        rules,_:=allow[0]["generation"].(uint64);pair:=&tradePair{Key:key,Rules:rules}
         for i,q:=range []*lobbyPeer{p,v}{
          other:=[]*lobbyPeer{v,p}[i];trades[q]=other;tradeSides[q]=&tradeSide{Offer:emptyTradeOffer(),Pair:pair}
          enqueue(q,map[string]any{"t":"tradeOpen","name":other.name,"aff":aff,"allow":allow[i],"v":pair.Version,"tid":pair.Key})
@@ -457,7 +464,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
      case "tradeOffer":
       if !a.Lock{
        offer,ok:=parseTradeOffer(m["o"]);if !ok{endTrade(p,"missing");mu.Unlock();continue}
-       quotes,_,_,e:=tradePreview(db,p.id,v.id,[2]tradeOfferData{offer,b.Offer},false)
+       quotes,_,_,e:=tradePreview(db,p.id,v.id,[2]tradeOfferData{offer,b.Offer},false,a.Pair.Rules)
        if e!=nil{logTradeFailure("quote",e);endTrade(p,tradeWhy(e,p.id));mu.Unlock();continue}
        a.Offer=quotes[0].Offer;a.Quote=quotes[0];b.Quote=quotes[1]
        a.Pair.Version++;a.Lock=false;b.Lock=false;a.OK=false;b.OK=false
@@ -468,7 +475,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
      case "tradeConfirm":
       if a.Lock&&b.Lock&&tradeBalanced(a.Quote.Value,b.Quote.Value){a.OK=true}
       if a.OK&&b.OK{
-       current,e:=commitTrade(db,a.Pair.Key,p.id,v.id,[2]tradeOfferData{a.Offer,b.Offer},[2]int64{a.Quote.Value,b.Quote.Value})
+       current,e:=commitTrade(db,a.Pair.Key,p.id,v.id,[2]tradeOfferData{a.Offer,b.Offer},[2]int64{a.Quote.Value,b.Quote.Value},a.Pair.Rules)
        clearTrade(p,v)
        if e!=nil{logTradeFailure("settlement",e);tradeErr(p,e);tradeErr(v,e)
        }else{enqueue(p,map[string]any{"t":"tradeDone","give":current[0].Offer,"get":current[1].Offer});enqueue(v,map[string]any{"t":"tradeDone","give":current[1].Offer,"get":current[0].Offer})}

@@ -61,6 +61,7 @@ func main() {
  })
  if err:=opSchema(db);err!=nil {log.Fatal(err)}
  if err:=tradeSchema(db);err!=nil {log.Fatal(err)}
+ if err:=tradeModeSchema(db);err!=nil {log.Printf("交易模式切換未啟用；請由 MariaDB 管理員執行 backend/trade_mode_schema.sql: %v",err)}
  if err:=mailSchema(db);err!=nil {log.Fatal(err)}
  if err:=localMetricsSchema(db);err!=nil {log.Fatal(err)}
  if err:=recoverySchema(db);err!=nil {log.Fatal(err)}

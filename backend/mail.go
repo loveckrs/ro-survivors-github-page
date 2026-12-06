@@ -217,7 +217,7 @@ func applyMailAttachment(tx *sql.Tx, p *tradePlayer, a mailAttachment) error {
 		}
 		state := 0
 		if a.Bound {
-			state = 1
+			state = 4
 		}
 		if _, e = tx.Exec("INSERT INTO trade_gear(uid,account_id,piece,state) VALUES(?,?,?,?)", uid, p.ID, raw, state); e != nil {
 			return e
