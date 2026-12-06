@@ -239,3 +239,90 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-bag-detail-copy,
 dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>:is(.ro-card-quick-name,.muted){contain:inline-size;overflow-wrap:anywhere}
 dialog.ro-trade-quick.ro-trade-compact-card .ro-bag-detail-content,
 dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-effect{min-width:76px;overflow-wrap:anywhere}
+
+/* Equipment, inventory and trade use the same two-column mobile preview. */
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-hero .big{box-sizing:border-box;width:49px;height:49px;object-fit:contain;padding:7px;border:1px solid #bac9e5;border-radius:9px;background:#f7faff;image-rendering:pixelated}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy .eq-name{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;font-size:clamp(13px,3.75vw,16px);line-height:1.25;margin:0 0 4px;overflow-wrap:anywhere}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy>.muted{font-size:11px;line-height:1.3}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content{display:grid;gap:6px;min-width:0;font-size:clamp(11px,3.3vw,13px);line-height:1.4;overflow-wrap:anywhere}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-block>.ro-bag-detail-subtitle{display:block;margin-bottom:3px;font-size:10px;line-height:1.2;font-weight:800;color:#496598}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-hero .big{width:43px;height:43px;padding:6px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content{gap:5px;line-height:1.32}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content .bon-list li{min-width:0;margin:0;list-style:none}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content .bon-list li:not(.bon-card)::before{content:"•";margin-right:4px;color:#5675aa}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content .bon-list .bon-card{display:flex;align-items:flex-start;gap:3px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content .bon-list .bon-card img{flex:none;width:12px;height:14px;object-fit:contain;margin:0}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-sockets .card-slots{display:flex;flex-wrap:wrap;gap:3px;margin:0;max-width:132px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-sockets .card-slot{box-sizing:border-box;width:24px;height:29px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-sockets .card-slot img{width:100%;height:100%;object-fit:contain}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-hero .big{width:38px;height:38px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content{font-size:11px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-sockets .card-slots{cursor:default}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .browse-detail>.eq-item:has(>.ro-bag-detail-hero){display:grid;grid-template-columns:clamp(38px,13vw,48px) minmax(0,1fr);align-items:start;gap:4px 8px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-hero{display:contents}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-hero>.big{grid-column:1;grid-row:1 / 3;width:100%;height:auto;aspect-ratio:1}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-gear-quick-visual{grid-column:1;grid-row:1 / 3;display:grid;gap:3px;justify-items:center;min-width:0}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-gear-quick-visual>.big{width:100%;height:auto;aspect-ratio:1;padding:4px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-gear-quick-visual>.gs{margin:0;white-space:nowrap;font-size:9px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy,#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content{grid-column:2}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy{padding-right:12px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy .eq-name{font-size:13px;line-height:1.23;color:#244c8e;margin-bottom:2px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content{gap:4px;font-size:11px;line-height:1.25}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content:has(.ro-bag-detail-stats):has(.ro-bag-detail-sockets){grid-template-columns:minmax(0,1fr)}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-block{padding:0;border:0;background:transparent}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content .bon-list{grid-template-columns:minmax(0,1fr);gap:1px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-sockets .card-slot{width:21px;height:25px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .browse-detail>.eq-item:has(>.ro-bag-detail-hero){grid-template-columns:35px minmax(0,1fr);gap:3px 6px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy{padding-right:19px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy .eq-name{overflow-wrap:anywhere}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .browse-detail>.eq-item:has(>.ro-bag-detail-hero){grid-template-columns:minmax(48px,max-content) minmax(0,1fr);column-gap:8px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-gear-quick-visual>.big{width:35px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-gear-quick-visual>.gs{padding-inline:4px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy{padding-right:0}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy :is(.eq-name,.eq-name b,.muted,.untradable-tag),#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content :is(.ro-bag-detail-subtitle,.base-stats,.muted,.bon-list,.bon-list li,.bon-list span,.bon-list b,.bon-list small,.safe-note,.worn-note,.error),#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-gear-quick-visual>.gs{font-size:11px;line-height:1.28}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .base-stats{margin:0}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list{margin:1px 0 0;row-gap:0}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list li{margin-block:0}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-card img{width:13px;height:13px;object-fit:contain}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content{min-width:0;overflow-wrap:anywhere}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-gear-quick-visual{align-content:start}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-gear-quick-visual>:is(.two-hand-tag,.untradable-tag){box-sizing:border-box;min-width:0;max-width:52px;margin:0;padding:1px 3px;font-size:11px;line-height:1.28;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-gear-quick-visual>.gs>b{font-size:inherit}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list{padding-left:0}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-block+.ro-bag-detail-block{margin-top:0}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 4px;padding:0;margin:1px 0 0}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list>li{box-sizing:border-box;min-width:0;margin:0;padding:1px 3px;border:1px solid var(--ro-line);border-radius:4px;background:#f7faff;color:var(--ro-blue-3);overflow-wrap:anywhere}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list>li::before{content:none}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list>li.ro-trade-wide-effect{grid-column:1 / -1}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list>li.ro-trade-base-effect{font-weight:800}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-gear-quick-visual{grid-row:1}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content{grid-column:1 / -1}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list{row-gap:2px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list>li{padding-block:0}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list{grid-auto-flow:row dense;row-gap:1px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content .ro-bag-detail-sockets{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:2px 6px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-sockets>.ro-bag-detail-subtitle{margin:0}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-trade-name-slots{display:inline-block;flex:none;color:var(--ro-blue-3);font-size:11px;line-height:1.28;font-weight:800;white-space:nowrap;letter-spacing:1px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list>li.bon-card:not(.bon-jewel){grid-column:1 / -1;border:0;background:none;padding:0 3px;color:#79439b;gap:4px;align-items:center}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list>li.bon-card:not(.bon-jewel){border:1px solid var(--ro-line);background:#f7faff}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-cp-sub{display:flex;box-sizing:border-box;width:min(256px,calc(100vw - 16px));height:min(324px,calc(100dvh - 16px));max-height:none;min-height:0;grid-template:none}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-cp-head{display:none}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover :is(#cp-ro-bag-body,#cp-ro-equip-body){box-sizing:border-box;flex:1 1 0;min-height:0;padding:7px 7px 6px;overflow:auto;scrollbar-width:none}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .browse-detail{box-sizing:border-box;min-width:0;padding:0;margin:0;border:0;background:none;box-shadow:none}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .browse-detail>.box-title{display:none}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty){flex:none;padding:2px 6px 5px;border:0;background:none}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty) .btn-row{display:flex;flex-direction:row;justify-content:center;flex-wrap:wrap;gap:3px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty) .btn-row .ro-btn{flex:0 0 auto;min-height:25px;padding:2px 6px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover #cp-inv-sockets.ro-trade-name-slots{border:1px solid var(--ro-line);border-radius:4px;background:var(--ro-panel-2);padding:0 3px;cursor:pointer}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover [data-ro-trade-card]{cursor:pointer}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover [data-ro-trade-card]:focus-visible{outline:2px solid var(--ro-blue-2);outline-offset:-2px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy .eq-name,
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy .eq-name>b{font-size:11px!important;line-height:1.28}
+:is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-shared-gear-gs{display:flex;grid-column:1/-1;grid-row:2;align-items:center;gap:3px 5px;flex-wrap:wrap;min-width:0;color:var(--ro-blue-3);font-size:11px;line-height:1.28}
+:is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-shared-gear-gs :is(.gs,.gs b,.two-hand-tag,.untradable-tag,.ro-trade-free-detail){font-size:11px;line-height:1.28;margin:0}
+:is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-bag-detail-copy{grid-row:1}
+:is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-bag-detail-content{grid-row:3;grid-column:1/-1}
+
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-gear-popover.ro-unified-gear .ro-cp-sub:has(#cp-ro-bag-foot:not(:empty)){display:flex;grid-template:none;width:min(256px,calc(100vw - 16px));height:min(324px,calc(100dvh - 16px))}
+
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-gear-popover.ro-unified-gear #cp-ro-bag-foot .ro-btn{width:auto;min-width:0;white-space:nowrap;overflow-wrap:normal}
