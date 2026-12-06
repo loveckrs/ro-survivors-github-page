@@ -1,6 +1,6 @@
 // Phone-only: safe edges, appearance hints and compact pet shortcut.
 const css=`
-#charpanel.ro-char-sheet.ro-cp-bag-nav{--ro-cp-left:max(9px,env(safe-area-inset-left,0px));--ro-cp-right:max(9px,env(safe-area-inset-right,0px));--ro-cp-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+#charpanel.ro-char-sheet.ro-cp-bag-nav{--ro-cp-left:max(9px,env(safe-area-inset-left,0px));--ro-cp-right:max(9px,env(safe-area-inset-right,0px));--ro-cp-bottom:max(8px,env(safe-area-inset-bottom,0px));--ro-bag-row:clamp(21px,min((100vw - 56px) / 7,(94dvh - 250px) / 6),51px);--ro-bag-gap:3px;--ro-bag-tile-width:calc((100vw - max(var(--ro-cp-left), (100vw - 840px) / 2) - max(var(--ro-cp-right), (100vw - 840px) / 2) - 14px - var(--ro-bag-gap)*6)/7)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav>.panel-window{height:min(calc(530px + var(--ro-cp-bottom) - 6px),94dvh,max(calc(82dvh - 22px + var(--ro-cp-bottom) - 6px),calc(463px + var(--ro-cp-bottom) - 6px)));max-height:none}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .panel-window>.ro-cp-head{padding-left:max(12px,var(--ro-cp-left));padding-right:max(12px,var(--ro-cp-right))}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .cp-tabrow{padding-left:var(--ro-cp-left);padding-right:var(--ro-cp-right)}
@@ -55,6 +55,25 @@ const css=`
 }
 @media(min-height:540px){
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot{--ro-socket-height:5px;--ro-socket-bottom:3px}
+}
+
+@media(orientation:portrait){
+#charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden))>.panel-window{height:auto;max-height:98dvh}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden)) .panel-window>.panel-body:has(#cp-tab-equip:not(.hidden)),
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip:not(.hidden){flex:1 1 auto}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip:not(.hidden){grid-template-rows:auto minmax(0,calc(10px + 5 * var(--ro-bag-row) + 4 * var(--ro-bag-gap))) auto auto}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-col{gap:var(--ro-bag-gap)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot{width:var(--ro-bag-tile-width);height:min(100%,var(--ro-bag-row));max-height:none;border-radius:6px}
+}
+@media(orientation:portrait) and (max-height:535px){
+#charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden)) .ro-cp-head{min-height:28px;padding-block:1px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden)) .cp-tabrow .tab-btn{min-height:27px;padding-block:2px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip #cp-prim .prim-row{--ro-prim-size:16px;min-height:18px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip #cp-radar svg{max-height:18dvh}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .cp-header{padding-block:2px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-layout{padding-block:1px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-col{gap:2px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip:not(.hidden){grid-template-rows:auto minmax(0,calc(12px + 5 * var(--ro-bag-row))) auto auto}
 }
 `;
 module.exports=function polish(source){

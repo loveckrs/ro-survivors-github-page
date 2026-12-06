@@ -1,9 +1,5 @@
 // Handset-only backpack and album layout; keep the native filters and item actions.
 const css=`
-#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag{
-  --ro-bag-row:clamp(22px,min((100vw - 56px) / 7,(92dvh - 188px) / 6),51px);
-  --ro-bag-gap:3px;
-}
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag>.panel-window{height:auto;max-height:96dvh}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .panel-window>.panel-body{flex:0 1 auto}
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag .panel-body>:is(#cp-tab-inv,#cp-tab-cards):not(.hidden){display:flex;flex-direction:column;flex:0 1 auto;overflow:hidden}
@@ -29,7 +25,6 @@ const css=`
 #charpanel.ro-char-sheet #cp-ro-bag-shade .browse-detail>.box-title{display:none}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-empty-slot{box-sizing:border-box;min-width:0;min-height:0;border:1px solid var(--ro-line);border-radius:6px;background:var(--ro-panel-2);pointer-events:none}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-empty-note{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag{--ro-bag-row:clamp(21px,min((100vw - 56px) / 7,(94dvh - 250px) / 6),51px)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag>.panel-window{height:min(96dvh,calc(var(--ro-bag-row)*6 + var(--ro-bag-gap)*5 + 211px + var(--ro-cp-bottom,8px)))}
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag .panel-window>.panel-body,
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag .panel-body>:is(#cp-tab-inv,#cp-tab-cards):not(.hidden),
