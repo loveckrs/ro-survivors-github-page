@@ -10,7 +10,7 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-ro-pet-entry::after{content:"";position:absolute;inset:-4px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview{grid-template-rows:auto minmax(0,1fr) auto;row-gap:1px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview #cp-cos-detail{grid-row:2}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-rotate{grid-column:1 / -1;grid-row:3;justify-self:center;align-self:center;text-align:center;white-space:nowrap;pointer-events:none;font-size:clamp(8px,2.65vw,10px);line-height:1.18;color:var(--ro-muted);margin:0}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-rotate{grid-column:1;grid-row:3;justify-self:center;align-self:center;text-align:center;white-space:nowrap;pointer-events:none;font-size:clamp(8px,2.65vw,10px);line-height:1.18;color:var(--ro-muted);margin:0}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview>.box-title{grid-column:1;grid-row:1;justify-self:start}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-count{grid-column:2;grid-row:1;justify-self:end;align-self:center;text-align:right;color:var(--ro-muted);font-size:10px;line-height:13px;white-space:nowrap}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-categories{min-height:0;padding-block:1px}
