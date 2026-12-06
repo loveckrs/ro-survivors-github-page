@@ -211,7 +211,7 @@ dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-content .ro-bag-detail-
 dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-sockets>.ro-bag-detail-subtitle{margin:0}
 
 /* Trade detail shows socket capacity by the name; installed cards keep their original effect line. */
-dialog#ro-trade-full-quick.ro-trade-quick .ro-trade-name-slots{display:inline-block;flex:none;color:var(--ro-blue-3);font-size:11px;line-height:1.28;font-weight:800;white-space:nowrap;letter-spacing:1px}
+dialog#ro-trade-full-quick.ro-trade-quick .ro-trade-name-slots{display:inline-flex;align-items:center;column-gap:2px;flex:none;color:var(--ro-blue-3);font-size:11px;line-height:1.28;font-weight:800;white-space:nowrap;letter-spacing:0}
 dialog#ro-trade-full-quick.ro-trade-quick .ro-bag-detail-stats .bon-list>li.bon-card:not(.bon-jewel){grid-column:1 / -1;border:0;background:none;padding:0 3px;color:#79439b;gap:4px;align-items:center}
 
 /* Trade gear has a full-width detail area and an optional centered footer. */
@@ -302,7 +302,7 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-effect{min-width:76px
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list{grid-auto-flow:row dense;row-gap:1px}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-content .ro-bag-detail-sockets{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:2px 6px}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-sockets>.ro-bag-detail-subtitle{margin:0}
-#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-trade-name-slots{display:inline-block;flex:none;color:var(--ro-blue-3);font-size:11px;line-height:1.28;font-weight:800;white-space:nowrap;letter-spacing:1px}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-trade-name-slots{display:inline-flex;align-items:center;column-gap:2px;flex:none;color:var(--ro-blue-3);font-size:11px;line-height:1.28;font-weight:800;white-space:nowrap;letter-spacing:0}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list>li.bon-card:not(.bon-jewel){grid-column:1 / -1;border:0;background:none;padding:0 3px;color:#79439b;gap:4px;align-items:center}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list>li.bon-card:not(.bon-jewel){border:1px solid var(--ro-line);background:#f7faff}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-cp-sub{display:flex;box-sizing:border-box;width:min(256px,calc(100vw - 16px));height:min(324px,calc(100dvh - 16px));max-height:none;min-height:0;grid-template:none}
@@ -313,7 +313,7 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-effect{min-width:76px
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty){flex:none;padding:2px 6px 5px;border:0;background:none}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty) .btn-row{display:flex;flex-direction:row;justify-content:center;flex-wrap:wrap;gap:3px}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty) .btn-row .ro-btn{flex:0 0 auto;min-height:25px;padding:2px 6px}
-#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover #cp-inv-sockets.ro-trade-name-slots{border:1px solid var(--ro-line);border-radius:4px;background:var(--ro-panel-2);padding:0 3px;cursor:pointer}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover #cp-inv-sockets.ro-trade-name-slots{appearance:none;border:0;background:transparent;box-shadow:none;padding:0 1px;cursor:pointer}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover [data-ro-trade-card]{cursor:pointer}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover [data-ro-trade-card]:focus-visible{outline:2px solid var(--ro-blue-2);outline-offset:-2px}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-copy .eq-name,
