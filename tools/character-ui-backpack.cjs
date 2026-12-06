@@ -10,8 +10,8 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag .cp-tabrow .tab-btn:is([data-tab=inv],[data-tab=cards]){display:block!important}
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag .cp-tabrow .tab-btn:not([data-tab=inv]):not([data-tab=cards]){display:none}
 #charpanel.ro-char-sheet.ro-cp-bag-nav>#cp-ro-stat-preview{box-sizing:border-box;height:min(244px,var(--ro-cp-preview-room,244px));max-height:none}
-#charpanel.ro-char-sheet.ro-cp-bag-nav>#cp-ro-stat-preview .ro-cp-preview-top{min-height:24px;flex:0 0 auto}
-#charpanel.ro-char-sheet.ro-cp-bag-nav>#cp-ro-stat-preview .ro-cp-preview-hint{font-size:9px;color:var(--ro-muted)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav>#cp-ro-stat-preview .ro-cp-preview-top{min-height:20px;flex:0 0 auto}
+#charpanel.ro-char-sheet.ro-cp-bag-nav>#cp-ro-stat-preview .ro-cp-preview-hint{display:block;flex:0 0 auto;text-align:center;font-size:9px;line-height:12px;padding:1px 5px 2px;color:var(--ro-muted)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav>#cp-ro-stat-preview .ro-cp-preview-body{flex:1 1 auto;min-height:0}
 @media(max-height:455px){
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip:not(.hidden){grid-template-rows:auto minmax(54px,min(27dvh,168px)) auto minmax(35px,auto)}
@@ -64,7 +64,9 @@ module.exports=function backpack(source){
   source=source.slice(0,controls)+source.slice(captions);
   source=edit(source,'  const captions={equip:d("Equipo"),','  const captions={inv:roMobileBagLabel(),cards:d("Cartas"),equip:d("Equipo"),');
   source=edit(source,'  const done=node("button","ro-btn small","cp-ro-stat-preview-done");\n  done.type="button";done.onclick=roCharHideStatPreview;\n  top.append(title,done);',
-       '  const hint=node("span","ro-cp-preview-hint","cp-ro-stat-preview-hint");\n  top.append(title,hint);');
+       '  const hint=node("span","ro-cp-preview-hint","cp-ro-stat-preview-hint");\n  top.append(title);');
+  source=edit(source,'body.append(changes,battleTitle,battle);pop.append(top,body);cp.append(pop);',
+       'body.append(changes,battleTitle,battle);pop.append(top,body,hint);cp.append(pop);');
   source=edit(source,'Se("cp-ro-stat-preview-done").textContent=S("Listo","Done","完成","Pronto","完了");',
        'Se("cp-ro-stat-preview-hint").textContent=S("Toca fuera para cerrar","Tap outside to close","點擊空白處關閉","Toque fora para fechar","外側をタップして閉じる");');
   return source;
