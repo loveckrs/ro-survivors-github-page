@@ -103,6 +103,10 @@ $messages = @{
     accountMissing='帳號已不存在，請重新整理。'
     bad='表單內容無效。請檢查輸入後再試。'
     conflict='狀態已變更或不符合操作條件，請重新整理。'
+    tradeModeChanged='交易設定剛被更新，請重新整理後再套用。'
+    tradeModeSchema='交易規則資料表尚未就緒，請由 MariaDB 管理員建立後重新整理。'
+    tradeRules='交易規則欄位不完整或數字超出範圍，未套用。'
+    mode='選擇的交易模式無效，未套用。'
     replayMissing='這場沒有可用的重播，或已超過保留期間。'
     viewers='已開啟兩個重播檢視器，請稍後再試。'
     viewer='無法啟動重播檢視器，請查看後端日誌。'
@@ -421,8 +425,19 @@ $ui.ApplyTradeModeButton.Add_Click({
         }
         $payload.rules = $rules
     }
-    if ([System.Windows.MessageBox]::Show($window, '確定套用交易設定？有變更時，進行中的交易會取消，已成交的不受影響。', '交易設定', 'YesNo', 'Question') -ne 'Yes') { return }
-    Start-Api 'set-trade-mode' 'trade-mode' $true ($payload | ConvertTo-Json -Depth 4 -Compress)
+    if ($null -ne $script:pending) { Show-Notice '正在讀取控制台資料，請稍後再套用。' $true; return }
+    # WPF's confirmation dialog runs a nested dispatcher. Do not let an
+    # automatic refresh take the API slot while the administrator confirms.
+    $timer.Stop()
+    try {
+        if ([System.Windows.MessageBox]::Show($window, '確定套用交易設定？有變更時，進行中的交易會取消，已成交的不受影響。', '交易設定', 'YesNo', 'Question') -ne 'Yes') { return }
+        Start-Api 'set-trade-mode' 'trade-mode' $true ($payload | ConvertTo-Json -Depth 4 -Compress)
+        Show-Notice '正在儲存交易設定…'
+    } catch {
+        Show-Notice ("交易設定未送出：$($_.Exception.Message)") $true
+    } finally {
+        $timer.Start()
+    }
 })
 
 $timer = [System.Windows.Threading.DispatcherTimer]::new()
@@ -448,6 +463,10 @@ $timer.Add_Tick({
             }
             $errorText = $messages[[string]$data.error]
             if (-not $errorText) { $errorText = "後端回覆錯誤（HTTP $([int]$response.StatusCode)）。" }
+            if ($job.Kind -eq 'set-trade-mode') {
+                $errorText = "交易設定未套用：$errorText"
+                $script:flashUntil = [DateTime]::UtcNow.AddSeconds(8)
+            }
             Show-Notice $errorText $true
         } else {
             switch ($job.Kind) {
