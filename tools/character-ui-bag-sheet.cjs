@@ -38,7 +38,7 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards){margin-top:auto}
 #charpanel.ro-char-sheet #cp-kafra{display:none}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-filter-row{display:flex;align-items:center;flex:none;gap:4px;min-height:25px;padding:0 3px}
-#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-filter-row #cp-kafra{display:block;margin-left:auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#294b7b;font-size:clamp(9px,2.65vw,11px);font-weight:700;font-variant-numeric:tabular-nums}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-filter-row #cp-kafra{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#294b7b;font-size:clamp(9px,2.65vw,11px);font-weight:700;font-variant-numeric:tabular-nums}
 #charpanel.ro-char-sheet.ro-cp-mode-bag #cp-tab-inv .browse-layout>.inv-box>.box-title{display:none}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-options{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin-bottom:4px}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-options .inv-sort{margin:0;min-height:0}
@@ -76,6 +76,11 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell:is(:hover,.sel){transform:none}
 #charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell.sel{border-color:#5278be;box-shadow:inset 0 0 0 2px #5278be}
 #charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell:focus-visible{outline:2px solid #38558e;outline-offset:-3px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra{margin-left:auto;min-width:0;max-width:100%}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra>summary{min-height:23px;padding:1px 4px;gap:3px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra>summary::after{width:4px;height:4px;margin-inline:0 2px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra>#cp-ro-kafra-more{box-sizing:border-box;min-height:42px;padding:4px;line-height:1.2;text-align:center;color:#294b7b;font-size:clamp(9px,2.65vw,11px)}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra #cp-ro-kafra-tradable{display:block;font-size:clamp(11px,3vw,13px);margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 `;
 function roBagMenu(id,label,options,current,choose){
   const picked=options.find(entry=>String(entry[0])===String(current))??options[0];
@@ -92,7 +97,7 @@ function roBagMenu(id,label,options,current,choose){
     button.onclick=()=>{choose(value);Se(id).querySelector("summary")?.focus({preventScroll:true});};
     list.append(button);
   }
-  summary.onclick=()=>{for(const el of host.closest(".ro-bag-options").querySelectorAll("details[open]"))if(el!==details)el.open=false;};
+  summary.onclick=()=>{for(const el of host.closest("#charpanel").querySelectorAll(".ro-bag-menu[open]"))if(el!==details)el.open=false;};
   host.replaceChildren(details);
 }
 function roBagBalance(){
@@ -100,7 +105,9 @@ function roBagBalance(){
   const label=S("Puntos Kafra","Kafra Points","卡普拉點數","Pontos Kafra","カプラポイント");
   const tradable=I7(value);
   k.textContent=label+": "+fmt(value);
-  k.title=k.textContent+(tradable?" · "+d("{n} comerciables",{n:fmt(tradable)}):"");
+  k.title=k.textContent;
+  Se("cp-ro-kafra-tradable-label").textContent=S("Comerciables","Tradable","可交易點數","Negociáveis","取引可能");
+  Se("cp-ro-kafra-tradable").textContent=fmt(tradable);
 }
 function roBagFillSlots(grid){
   const notice=grid.querySelector(":scope > .empty-note");
@@ -150,12 +157,13 @@ module.exports=function bagSheet(source){
   b=b.slice(0,sortStart)+"const mt=Se(\"cp-inv-sort\"),Pn=Se(\"cp-inv-tier\"),flags=Se(\"cp-ro-bag-flags\");\nmt.parentElement.hidden=flags.hidden=jn;\nif(!jn){\n  const sortLabel=d(\"Ordenar\"),tierLabel=S(\"Tier\",\"Tier\",\"階級\",\"Tier\",\"ティア\");\n  roBagMenu(\"cp-inv-sort\",sortLabel,TG.map(xe=>[xe.id,d(xe.name)]),zd,value=>{zd=value;J();});\n  Pn.classList.toggle(\"hidden\",le.length<2);\n  if(le.length>1)roBagMenu(\"cp-inv-tier\",tierLabel,[[0,d(\"Todo\")],...le.map(At=>[At,\"T\"+At,!Ge.some(ri=>pe.get(ri.uid)===At)])],pi,value=>{pi=value;J();});\n  flags.innerHTML=`<label class=\"inv-mine${Z?\"\":\" off\"}\"><input type=\"checkbox\" id=\"cp-only-new\"${ae?\" checked\":\"\"}${Z?\"\":\" disabled\"}> ${d(\"Solo lo nuevo\")}</label>`;\n  if(bl)flags.prepend(bl.closest(\"label\"));\n  Se(\"cp-only-new\").onchange=event=>{t$=event.currentTarget.checked;J();};\n}\n"+b.slice(sortEnd);
   source=source.slice(0,start)+b+source.slice(end);
   source=edit(source,'  const work=equip.querySelector(".eq-work");create("equip").append(work);',
-    '  const work=equip.querySelector(".eq-work");create("equip").append(work);\n  const bag=create("bag");bag.append(Se("cp-inv-detail"),Se("cp-card-detail"));\n  const bagOptions=node("div","ro-bag-options");Se("cp-inv-sort").before(bagOptions);bagOptions.append(Se("cp-inv-sort"),Se("cp-inv-tier"));\n  const flags=node("div","ro-bag-flags","cp-ro-bag-flags"),filters=node("div","ro-bag-filter-row");bagOptions.after(filters);filters.append(flags,Se("cp-kafra"));\n  cp.addEventListener("pointerdown",event=>{for(const menu of cp.querySelectorAll(".ro-bag-menu[open]"))if(!menu.contains(event.target))menu.open=false;});\n  cp.addEventListener("keydown",event=>{if(event.key!=="Escape")return;const menu=cp.querySelector(".ro-bag-menu[open]");if(!menu)return;menu.open=false;event.preventDefault();event.stopPropagation();menu.querySelector("summary").focus({preventScroll:true});});\n  const bagStyle=node("style");bagStyle.textContent='+JSON.stringify(css)+';document.head.append(bagStyle);');
+    '  const work=equip.querySelector(".eq-work");create("equip").append(work);\n  const bag=create("bag");bag.append(Se("cp-inv-detail"),Se("cp-card-detail"));\n  const bagOptions=node("div","ro-bag-options");Se("cp-inv-sort").before(bagOptions);bagOptions.append(Se("cp-inv-sort"),Se("cp-inv-tier"));\n  const flags=node("div","ro-bag-flags","cp-ro-bag-flags"),filters=node("div","ro-bag-filter-row");bagOptions.after(filters);const kafraMenu=node("details","ro-bag-menu ro-bag-kafra","cp-ro-kafra-menu"),kafraToggle=node("summary"),kafraMore=node("div","ro-bag-menu-list","cp-ro-kafra-more");\n  kafraMore.append(node("span","","cp-ro-kafra-tradable-label"),node("strong","","cp-ro-kafra-tradable"));\n  kafraToggle.append(Se("cp-kafra"));kafraMenu.append(kafraToggle,kafraMore);filters.append(flags,kafraMenu);\n  kafraToggle.onclick=()=>{for(const menu of cp.querySelectorAll(".ro-bag-menu[open]"))if(menu!==kafraMenu)menu.open=false;};\n  cp.addEventListener("pointerdown",event=>{for(const menu of cp.querySelectorAll(".ro-bag-menu[open]"))if(!menu.contains(event.target))menu.open=false;});\n  cp.addEventListener("keydown",event=>{if(event.key!=="Escape")return;const menu=cp.querySelector(".ro-bag-menu[open]");if(!menu)return;menu.open=false;event.preventDefault();event.stopPropagation();menu.querySelector("summary").focus({preventScroll:true});});\n  const bagStyle=node("style");bagStyle.textContent='+JSON.stringify(css)+';document.head.append(bagStyle);');
   source=edit(source,'function roCharMount() {',roBagMenu.toString()+'\n'+roBagBalance.toString()+'\n'+roBagFillSlots.toString()+'\nfunction roCharMount() {');
   source=edit(source,'for(const key of ["equip","stats"])Se','for(const key of ["equip","stats","bag"])Se');
   source=edit(source,'for(const key of ["stats","equip"])if','for(const key of ["bag","stats","equip"])if');
   source=edit(source,'for(const key of ["equip","stats"]){','for(const key of ["equip","stats","bag"]){');
   source=edit(source,'    else if(key==="equip")cp.querySelector(".equip-slot.sel")?.focus();','    else if(key==="equip")cp.querySelector(".equip-slot.sel")?.focus();\n    else if(key==="bag")cp.querySelector(".tab:not(.hidden) .item-cell.sel")?.focus();');
+  source=edit(source,'const hideAll=()=>{roCharHideStatPreview();','const hideAll=()=>{roCharHideStatPreview();Se("cp-ro-kafra-menu").open=false;');
   source=edit(source,'return {open,hideAll,openSlot:', 'return {open,hideAll,closeBag:()=>{if(!hidden(Se("cp-ro-bag-shade")))dismiss("bag");},openSlot:');
   return source;
 };
