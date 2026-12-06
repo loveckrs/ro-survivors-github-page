@@ -58,10 +58,12 @@ const css=`
 }
 
 @media(orientation:portrait){
-#charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden))>.panel-window{height:auto;max-height:98dvh}
-#charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden)) .panel-window>.panel-body:has(#cp-tab-equip:not(.hidden)),
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip:not(.hidden){flex:1 1 auto}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip:not(.hidden){grid-template-rows:auto minmax(0,calc(10px + 5 * var(--ro-bag-row) + 4 * var(--ro-bag-gap))) auto auto}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:not(.ro-cp-mode-bag):has(#cp-tab-equip)>.panel-window{height:auto;max-height:98dvh}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:not(.ro-cp-mode-bag) .panel-window>.panel-body{position:relative;flex:1 1 auto}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:not(.ro-cp-mode-bag) #cp-tab-equip{flex:1 1 auto}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:not(.ro-cp-mode-bag) #cp-tab-equip.hidden{display:grid!important;visibility:hidden;pointer-events:none;overflow:hidden}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:not(.ro-cp-mode-bag) .panel-body>:is(#cp-tab-cos,#cp-tab-talents):not(.hidden){position:absolute;inset:0;box-sizing:border-box;width:100%;height:100%}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:not(.ro-cp-mode-bag) #cp-tab-equip{grid-template-rows:auto minmax(0,calc(10px + 5 * var(--ro-bag-row) + 4 * var(--ro-bag-gap))) auto auto}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-col{gap:var(--ro-bag-gap)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot{width:var(--ro-bag-tile-width);height:min(100%,var(--ro-bag-row));max-height:none;border-radius:6px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-center{display:grid;grid-template-rows:auto minmax(0,1fr) var(--ro-bag-row);justify-items:center;align-items:center;box-sizing:border-box;padding-top:18px;row-gap:3px}
@@ -71,14 +73,14 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-center #cp-strip-all{grid-row:1;position:relative;inset:auto;transform:none}
 }
 @media(orientation:portrait) and (max-height:535px){
-#charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden)) .ro-cp-head{min-height:28px;padding-block:1px}
-#charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden)) .cp-tabrow .tab-btn{min-height:27px;padding-block:2px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:not(.ro-cp-mode-bag) .ro-cp-head{min-height:28px;padding-block:1px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:not(.ro-cp-mode-bag) .cp-tabrow .tab-btn{min-height:27px;padding-block:2px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip #cp-prim .prim-row{--ro-prim-size:16px;min-height:18px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip #cp-radar svg{max-height:18dvh}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .cp-header{padding-block:2px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-layout{padding-block:1px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-col{gap:2px}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip:not(.hidden){grid-template-rows:auto minmax(0,calc(12px + 5 * var(--ro-bag-row))) auto auto}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:not(.ro-cp-mode-bag) #cp-tab-equip{grid-template-rows:auto minmax(0,calc(12px + 5 * var(--ro-bag-row))) auto auto}
 }
 
 /* Match the backpack's item border without resizing the equipment slots. */
