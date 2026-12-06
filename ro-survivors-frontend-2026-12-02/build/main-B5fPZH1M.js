@@ -1536,6 +1536,22 @@ function roCharBind(close,switchTab) {
   const points=Se("cp-prim-left");points.parentElement.firstChild.textContent=pointsLabel+": ";
   return {open,hideAll,openSlot:(slot,focus)=>open("equip",slot,focus)};
 }
+const roCharStatRoomCSS="\n#charpanel.ro-char-sheet>.panel-window{height:min(552px,94dvh,max(82dvh,485px));max-height:min(552px,94dvh,max(82dvh,485px))}\n#charpanel.ro-char-sheet>#cp-ro-stat-preview{inset:auto;z-index:9;max-height:var(--ro-cp-preview-room,none)}\n#charpanel.ro-char-sheet>#cp-ro-stat-preview .ro-cp-preview-body{flex:0 1 auto;overflow:auto}\n#charpanel.ro-char-sheet>#cp-ro-stat-preview .ro-cp-preview-battle{row-gap:2px}\n#charpanel.ro-char-sheet>#cp-ro-stat-preview.ro-cp-stat-tight .ro-cp-preview-body{font-size:10px;line-height:1.13}\n#charpanel.ro-char-sheet>#cp-ro-stat-preview.ro-cp-stat-tight .ro-cp-preview-battle{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;column-gap:4px;row-gap:1px}\n";
+function roCharPositionStatPreview(){
+  const pop=Se("cp-ro-stat-preview");
+  if(!pop||pop.classList.contains("hidden"))return;
+  const cp=Se("charpanel"),stage=cp.querySelector("#cp-tab-equip .equip-layout");
+  const area=stage.getBoundingClientRect(),root=cp.getBoundingClientRect(),pad=3;
+  if(!area.width||!area.height)return;
+  const edge=area.bottom-pad, room=Math.floor(edge-root.top-6);
+  pop.style.left=(area.left-root.left+pad)+"px";
+  pop.style.width=(area.width-pad*2)+"px";
+  pop.style.bottom=(root.bottom-edge)+"px";
+  pop.style.setProperty("--ro-cp-preview-room",Math.max(40,room)+"px");
+  const body=Se("cp-ro-stat-preview-body");
+  pop.classList.remove("ro-cp-stat-tight");
+  if(body.scrollHeight>body.clientHeight+1)pop.classList.add("ro-cp-stat-tight");
+}
 let roCharStatDismissTimer=0;
 function roCharHideStatPreview(){
   clearTimeout(roCharStatDismissTimer);
@@ -1545,7 +1561,6 @@ function roCharHideStatPreview(){
   return true;
 }
 function roCharMakeStatPreview(cp,node){
-  const stage=cp.querySelector(".equip-layout");
   const pop=node("section","hidden","cp-ro-stat-preview");
   const top=node("header","ro-cp-preview-top");
   const title=node("b","","cp-ro-stat-preview-title");
@@ -1556,8 +1571,10 @@ function roCharMakeStatPreview(cp,node){
   const changes=node("div","ro-cp-preview-changes","cp-ro-preview-changes");
   const battleTitle=node("b","box-title","cp-ro-preview-battle-title");
   const battle=node("div","ro-cp-preview-battle","cp-ro-preview-battle");
-  body.append(changes,battleTitle,battle);pop.append(top,body);stage.append(pop);
+  body.append(changes,battleTitle,battle);pop.append(top,body);cp.append(pop);
+  window.addEventListener("resize",roCharPositionStatPreview,{passive:true});
   pop.setAttribute("aria-labelledby",title.id);
+  const style=node("style");style.textContent=roCharStatRoomCSS;document.head.append(style);
   changes.setAttribute("aria-live","polite");
   document.addEventListener("pointerdown",event=>{
     const target=event.target;
@@ -1590,6 +1607,7 @@ function roCharDelta(before,after,delta,primary) {
   Se("cp-ro-preview-battle-title").textContent=d("En partida");
   Se("cp-ro-stat-preview-done").textContent=S("Listo","Done","完成","Pronto","完了");
   Se("cp-ro-stat-preview").classList.remove("hidden");
+  roCharPositionStatPreview();
   Se("cp-ro-stat-preview-body").scrollTop=0;
   clearTimeout(roCharStatDismissTimer);
   if(!Se("cp-prim").querySelector('.prim-btn[data-d="1"]:not(:disabled)'))
