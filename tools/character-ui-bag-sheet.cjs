@@ -18,7 +18,7 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell{
   box-sizing:border-box;min-width:0;width:100%;height:100%;aspect-ratio:auto;padding:0;border-radius:6px;overflow:hidden;
 }
-#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell img{max-width:82%;max-height:85%;object-fit:contain}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell img{width:var(--ro-bag-icon-size);height:var(--ro-bag-icon-size);max-width:var(--ro-bag-icon-max-w);max-height:var(--ro-bag-icon-max-h);object-fit:contain}
 #charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards) .new-tag{right:0;top:0}
 #charpanel.ro-char-sheet #cp-ro-bag-shade .ro-cp-sub{height:auto;max-height:min(78dvh,570px)}
 #charpanel.ro-char-sheet #cp-ro-bag-shade .browse-detail{min-height:0;margin:0}

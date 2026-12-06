@@ -1,6 +1,6 @@
 // Phone-only: safe edges, appearance hints and compact pet shortcut.
 const css=`
-#charpanel.ro-char-sheet.ro-cp-bag-nav{--ro-cp-left:max(9px,env(safe-area-inset-left,0px));--ro-cp-right:max(9px,env(safe-area-inset-right,0px));--ro-cp-bottom:max(8px,env(safe-area-inset-bottom,0px));--ro-bag-row:clamp(21px,min((100vw - 56px) / 7,(94dvh - 250px) / 6),51px);--ro-bag-gap:3px;--ro-bag-tile-width:calc((100vw - max(var(--ro-cp-left), (100vw - 840px) / 2) - max(var(--ro-cp-right), (100vw - 840px) / 2) - 14px - var(--ro-bag-gap)*6)/7)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav{--ro-cp-left:max(9px,env(safe-area-inset-left,0px));--ro-cp-right:max(9px,env(safe-area-inset-right,0px));--ro-cp-bottom:max(8px,env(safe-area-inset-bottom,0px));--ro-bag-row:clamp(21px,min((100vw - 56px) / 7,(94dvh - 250px) / 6),51px);--ro-bag-gap:3px;--ro-bag-icon-size:24px;--ro-bag-icon-max-w:82%;--ro-bag-icon-max-h:85%;--ro-bag-tile-width:calc((100vw - max(var(--ro-cp-left), (100vw - 840px) / 2) - max(var(--ro-cp-right), (100vw - 840px) / 2) - 14px - var(--ro-bag-gap)*6)/7)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav>.panel-window{height:min(calc(530px + var(--ro-cp-bottom) - 6px),94dvh,max(calc(82dvh - 22px + var(--ro-cp-bottom) - 6px),calc(463px + var(--ro-cp-bottom) - 6px)));max-height:none}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .panel-window>.ro-cp-head{padding-left:max(12px,var(--ro-cp-left));padding-right:max(12px,var(--ro-cp-right))}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .cp-tabrow{padding-left:var(--ro-cp-left);padding-right:var(--ro-cp-right)}
@@ -45,9 +45,9 @@ const css=`
 @media(min-height:500px){
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot:has(>.ico>img){background:#f2f6ff}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot:is(.q1,.q2,.q3,.q4,.q5):has(>.ico>img){background:linear-gradient(#fff,color-mix(in srgb,var(--qc) 18%,#f2f6ff))}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot>.ico:has(>img){position:absolute;z-index:0;inset:0 2px;width:auto;height:auto;background:none;border:0;box-shadow:none}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot>.ico:has(>img){position:absolute;z-index:0;inset:0;width:auto;height:auto;display:flex;align-items:center;justify-content:center;background:none;border:0;box-shadow:none}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot>.ico:has(>img)::before{content:none}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot .ico>img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:center;image-rendering:pixelated}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot .ico>img{display:block;flex:none;width:var(--ro-bag-icon-size);height:var(--ro-bag-icon-size);max-width:var(--ro-bag-icon-max-w);max-height:var(--ro-bag-icon-max-h);object-fit:contain;object-position:center;image-rendering:pixelated}
 #charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden))>.panel-window{height:min(calc(570px + var(--ro-cp-bottom) - 6px),94dvh,max(calc(82dvh + 34px + var(--ro-cp-bottom) - 6px),calc(526px + var(--ro-cp-bottom) - 6px)))}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip:not(.hidden){grid-template-rows:auto minmax(0,1fr) auto auto}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .cp-header{margin-bottom:1px}
@@ -64,6 +64,11 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip:not(.hidden){grid-template-rows:auto minmax(0,calc(10px + 5 * var(--ro-bag-row) + 4 * var(--ro-bag-gap))) auto auto}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-col{gap:var(--ro-bag-gap)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot{width:var(--ro-bag-tile-width);height:min(100%,var(--ro-bag-row));max-height:none;border-radius:6px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-center{display:grid;grid-template-rows:auto minmax(0,1fr) var(--ro-bag-row);justify-items:center;align-items:center;box-sizing:border-box;padding-top:18px;row-gap:3px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-center #cp-avatar{grid-row:2;position:static;width:100%;height:100%;min-height:0;max-height:none;object-position:center bottom}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-center #cp-ro-pet-entry{grid-row:3;position:relative;inset:auto;transform:none;box-sizing:border-box;width:var(--ro-bag-tile-width);height:var(--ro-bag-row);padding:0;border-radius:6px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-center #cp-ro-pet-entry img{width:var(--ro-bag-icon-size);height:var(--ro-bag-icon-size);max-width:var(--ro-bag-icon-max-w);max-height:var(--ro-bag-icon-max-h)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-center #cp-strip-all{grid-row:1;position:relative;inset:auto;transform:none}
 }
 @media(orientation:portrait) and (max-height:535px){
 #charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden)) .ro-cp-head{min-height:28px;padding-block:1px}
