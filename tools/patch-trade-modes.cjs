@@ -14,5 +14,5 @@ if(require.main===module){
  const original=fs.readFileSync(sw,"utf8"),m=original.match(/const PRECACHE = JSON.parse\\(atob\\('([^']+)'\\)\\);/);
  if(!m||!original.includes("-char-ui11-fixed-equip-details';"))throw Error("unexpected shell");
  const code=module.exports(fs.readFileSync(file,"utf8")),e=JSON.parse(Buffer.from(m[1],"base64"));e.find(x=>x[0]==="build/main-B5fPZH1M.js")[1]=Buffer.byteLength(code);
- fs.writeFileSync(file,code);fs.writeFileSync(sw,original.replace(m[1],Buffer.from(JSON.stringify(e)).toString("base64")).replace("-char-ui11-fixed-equip-details","-char-ui11-fixed-equip-details-trade-modes-talent-labels-card-preview"));
+ fs.writeFileSync(file,code);fs.writeFileSync(sw,original.replace(m[1],Buffer.from(JSON.stringify(e)).toString("base64")).replace("-char-ui11-fixed-equip-details","-char-ui11-fixed-equip-details-trade-modes-talent-labels-card-preview-gs-below"));
 }
