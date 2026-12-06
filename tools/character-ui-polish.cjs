@@ -33,14 +33,22 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.muted{line-height:1.18}
 }
 #charpanel.ro-char-sheet.ro-cp-bag-nav .equip-slot>.ro-eq-slot-badge{position:absolute;z-index:2;display:flex;align-items:center;pointer-events:none;font-variant-numeric:tabular-nums;font-size:clamp(7px,2.4vw,10px);line-height:1;font-weight:900;white-space:nowrap}
-#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-refine{top:0;right:0;padding:1px 2px;border-radius:4px;background:#4766a1;color:#fff}
-#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-cards{right:2px;bottom:2px;gap:1px;max-width:calc(100% - 4px)}
-#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole{display:block;flex:0 1 auto;width:clamp(3px,1.12vw,5px);min-width:2px;height:clamp(3px,1.3vw,5px);box-sizing:border-box;border:1px solid #25365066;border-radius:1px;background:#252832;transform:skew(-20deg)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-refine{top:2px;right:3px;padding:1px 2px;border-radius:4px;background:#4766a1;color:#fff}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-cards{right:5px;bottom:4px;gap:.5px;max-width:calc(100% - 10px)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole{display:block;flex:0 1 auto;width:clamp(4px,1.5vw,6px);min-width:2px;height:clamp(3px,1.05vw,4.5px);box-sizing:border-box;border:1px solid #25365066;border-radius:1px;background:#252832;transform:skew(-23deg)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole.t1{background:#fff}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole.t2{background:#83c96a}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole.t3{background:#56a9ed}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole.mini{background:#ae74d9}
 #charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole.mvp{background:#f4bc4c}
+@media(min-height:500px){
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot .ico:has(>img){position:absolute;inset:2px 2px 4px;width:auto;height:auto}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot .ico>img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;image-rendering:pixelated}
+#charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden))>.panel-window{height:min(calc(570px + var(--ro-cp-bottom) - 6px),94dvh,max(calc(82dvh + 34px + var(--ro-cp-bottom) - 6px),calc(526px + var(--ro-cp-bottom) - 6px)))}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip:not(.hidden){grid-template-rows:auto minmax(0,1fr) auto auto}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .cp-header{margin-bottom:1px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot{width:clamp(40px,12vw,49px);max-height:43px}
+}
 `;
 module.exports=function polish(source){
   const edit=(a,b)=>{if(source.split(a).length!==2)throw Error("Handset polish anchor: "+a);source=source.replace(a,()=>b);};
