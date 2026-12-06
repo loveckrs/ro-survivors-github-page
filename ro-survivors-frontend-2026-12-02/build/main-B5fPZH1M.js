@@ -1729,6 +1729,24 @@ function roCharBind(close,switchTab) {
   const tr=(es,en,zh,pt,ja)=>S(es,en,zh,pt,ja);
   const details=tr("Estadísticas detalladas","Detailed stats","詳細屬性","Atributos detalhados","詳細ステータス");
   const hidden=e=>e.classList.contains("hidden");
+  const statsShade=Se("cp-ro-stats-shade"),statsDialog=statsShade.querySelector(".ro-cp-sub"),statsClose=Se("cp-ro-stats-close"),roleClose=Se("cp-ro-close");
+  const alignStatsClose=()=>{
+    if(hidden(statsShade)||hidden(cp))return;
+    statsDialog.style.removeProperty("transform");
+    statsClose.style.removeProperty("transform");
+    const target=roleClose.getBoundingClientRect(),button=statsClose.getBoundingClientRect(),box=statsDialog.getBoundingClientRect(),room=statsShade.getBoundingClientRect();
+    if(!box.width||!target.width)return;
+    const x=target.left-button.left,y=target.top-button.top;
+    const shiftX=Math.min(Math.max(0,target.right+2-box.right),Math.max(0,room.right-box.right));
+    statsDialog.style.transform="translate("+shiftX+"px,"+y+"px)";
+    statsClose.style.transform="translateX("+(x-shiftX)+"px)";
+  };
+  if(!cp.roStatsAlignment){
+    const observer=new ResizeObserver(alignStatsClose);
+    for(const el of [win,statsShade,roleClose])observer.observe(el);
+    win.addEventListener("animationend",alignStatsClose);
+    cp.roStatsAlignment=observer;
+  }
   let returnFocus=null;
   const dismiss=key=>{
     Se("cp-ro-"+key+"-shade").classList.add("hidden");
@@ -1746,6 +1764,7 @@ function roCharBind(close,switchTab) {
     Se("cp-ro-"+key+"-body").scrollTop=0;
     win.inert=true;
     shade.classList.remove("hidden");
+    if(key==="stats")alignStatsClose();
     if(key==="equip"){const preview=shade.querySelector(".ro-cp-sub");preview.tabIndex=-1;preview.focus({preventScroll:true})}
     else Se("cp-ro-"+key+"-close").focus();
   };
