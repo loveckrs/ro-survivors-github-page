@@ -27,7 +27,32 @@ const css=`
 #charpanel.ro-char-sheet #cp-ro-bag-shade .ro-cp-sub{height:auto;max-height:min(78dvh,570px)}
 #charpanel.ro-char-sheet #cp-ro-bag-shade .browse-detail{min-height:0;margin:0}
 #charpanel.ro-char-sheet #cp-ro-bag-shade .browse-detail>.box-title{display:none}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-empty-slot{box-sizing:border-box;min-width:0;min-height:0;border:1px solid var(--ro-line);border-radius:6px;background:var(--ro-panel-2);pointer-events:none}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-empty-note{flex:none;margin:0 0 4px;font-size:10px;line-height:1.25;color:var(--ro-muted)}
 `;
+function roBagFillSlots(grid){
+  const notice=grid.querySelector(":scope > .empty-note");
+  let status=grid.previousElementSibling;
+  if(!status?.classList.contains("ro-bag-empty-note")){
+    status=document.createElement("div");
+    status.className="ro-bag-empty-note";
+    status.setAttribute("role","status");
+    grid.before(status);
+  }
+  status.textContent=notice?.textContent??"";
+  status.hidden=!notice;
+  notice?.remove();
+  const itemCount=grid.childElementCount;
+  const total=Math.max(42,Math.ceil(itemCount/7)*7);
+  const slots=document.createDocumentFragment();
+  for(let i=itemCount;i<total;i++){
+    const slot=document.createElement("span");
+    slot.className="ro-bag-empty-slot";
+    slot.setAttribute("aria-hidden","true");
+    slots.append(slot);
+  }
+  grid.append(slots);
+}
 module.exports=function bagSheet(source){
   function edit(s,a,b){if(s.split(a).length!==2)throw Error("Handset bag sheet anchor: "+a);return s.replace(a,()=>b);}
   const start=source.indexOf("function roCharPhonePanel("),end=source.indexOf("const roCharHandset=",start);
@@ -43,9 +68,13 @@ module.exports=function bagSheet(source){
     b=b.slice(0,begin)+'<button type="button" title="${ot('+expr+').replace(/"/g,\"&quot;\")}" '+b.slice(begin+5,end)+'</button>'+b.slice(end+6);
   }
   b=edit(b,'J5(t,P.uid),F4(P.uid),_=null,n(),Ja()','J5(t,P.uid),F4(P.uid),_=null,roCharView.closeBag(),n(),Ja()');
+  b=edit(b,'}),V();return','}),V();if(roBagMode)roBagFillSlots(I);return');
+  b=edit(b,'</div>\x60,ne()},ne=', '</div>\x60,ne();if(roBagMode)roBagFillSlots(I)},ne=');
+  b=edit(b,';const pe=Se("cp-card-detail")',';if(roBagMode)roBagFillSlots(ae);const pe=Se("cp-card-detail")');
   source=source.slice(0,start)+b+source.slice(end);
   source=edit(source,'  const work=equip.querySelector(".eq-work");create("equip").append(work);',
     '  const work=equip.querySelector(".eq-work");create("equip").append(work);\n  const bag=create("bag");bag.append(Se("cp-inv-detail"),Se("cp-card-detail"));\n  const bagStyle=node("style");bagStyle.textContent='+JSON.stringify(css)+';document.head.append(bagStyle);');
+  source=edit(source,'function roCharMount() {',roBagFillSlots.toString()+'\nfunction roCharMount() {');
   source=edit(source,'for(const key of ["equip","stats"])Se','for(const key of ["equip","stats","bag"])Se');
   source=edit(source,'for(const key of ["stats","equip"])if','for(const key of ["bag","stats","equip"])if');
   source=edit(source,'for(const key of ["equip","stats"]){','for(const key of ["equip","stats","bag"]){');
