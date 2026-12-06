@@ -7,7 +7,8 @@ function apply(s) {
   const desktop=originalController(s);
   for(const name of ["pets","shell","tabs"])s=require("./character-ui-"+name+".cjs")(s);
   s=require("./character-ui-fit.cjs")(restrictToPhone(s,desktop));
-  return require("./character-ui-appearance-fit.cjs")(s);
+  s=require("./character-ui-appearance-fit.cjs")(s);
+  return require("./character-ui-stat-pop.cjs")(s);
 }
 module.exports=apply;
 if(require.main===module){
@@ -21,5 +22,5 @@ if(require.main===module){
   asset[1]=Buffer.byteLength(next);
   fs.writeFileSync(main,next);
   fs.writeFileSync(sw,source.replace(list[1],Buffer.from(JSON.stringify(entries)).toString("base64"))
-    .replace("-drop-preview02';","-drop-preview02-char-ui04-cos';"));
+    .replace("-drop-preview02';","-drop-preview02-char-ui05-live-stats';"));
 }

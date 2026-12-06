@@ -1444,7 +1444,7 @@ function roCharMount() {
   const node=(tag,cls,id)=>{
     const e=document.createElement(tag);if(cls)e.className=cls;if(id)e.id=id;return e;
   };
-  const style=node("style");style.textContent=roCharCSS+roCharFitCSS;document.head.append(style);
+  const style=node("style");style.textContent=roCharCSS+roCharFitCSS+"\n#charpanel.ro-char-sheet #cp-tab-equip:not(.hidden){grid-template-rows:auto minmax(0,min(27dvh,168px)) auto auto auto;align-content:start}\n#charpanel.ro-char-sheet .equip-layout{position:relative}\n#charpanel.ro-char-sheet .equip-center #cp-gs{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);font-size:10px;line-height:13px;padding:2px 5px;margin:0;white-space:nowrap;background:#eef4ffcc;box-shadow:none}\n#charpanel.ro-char-sheet .equip-center #cp-gs b{font-size:inherit}\n#charpanel.ro-char-sheet .equip-center #cp-strip-all{position:absolute;left:50%;bottom:0;transform:translateX(-50%);margin:0;max-width:none}\n#charpanel.ro-char-sheet .equip-center #cp-ro-pet-entry{bottom:max(17px,15%)}\n#charpanel.ro-char-sheet .ro-cp-point-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px}\n#charpanel.ro-char-sheet .ro-cp-point-row .status-left{min-width:0}\n#charpanel.ro-char-sheet .ro-cp-point-row .ro-btn{font-size:clamp(8px,2.35vw,11px);padding-inline:3px}\n#charpanel.ro-char-sheet #cp-ro-stat-preview{position:absolute;inset:3px;z-index:5;display:flex;flex-direction:column;border:1px solid var(--ro-line);border-radius:9px;background:#f8faff;box-shadow:0 2px 7px #2b436237;overflow:hidden}\n#charpanel.ro-char-sheet #cp-ro-stat-preview.hidden{display:none}\n#charpanel.ro-char-sheet .ro-cp-preview-top{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:2px 6px;background:var(--ro-panel-2);color:var(--ro-blue-2);font-size:11px}\n#charpanel.ro-char-sheet .ro-cp-preview-top button{font-size:10px;min-height:25px;padding:1px 7px}\n#charpanel.ro-char-sheet .ro-cp-preview-body{padding:4px 6px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;font-size:11px;line-height:1.25}\n#charpanel.ro-char-sheet .ro-cp-preview-changes{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 6px;background:#e7efff;padding:4px 6px;border-radius:6px;color:var(--ro-text)}\n#charpanel.ro-char-sheet .ro-cp-preview-changes b{min-width:0;text-align:right;overflow-wrap:anywhere;color:var(--ro-blue-2)}\n#charpanel.ro-char-sheet .ro-cp-preview-battle{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;padding:1px}\n#charpanel.ro-char-sheet .ro-cp-preview-battle b{text-align:right}\n#charpanel.ro-char-sheet .ro-cp-preview-battle .ro-changed{background:#e7efff;color:var(--ro-blue-2)}\n#charpanel.ro-char-sheet .ro-cp-preview-body .box-title{font-size:inherit;margin:4px 0 2px}\n@media(max-height:455px){\n#charpanel.ro-char-sheet #cp-tab-equip:not(.hidden){grid-template-rows:auto minmax(54px,min(27dvh,168px)) auto minmax(35px,auto) auto}\n}\n";document.head.append(style);
   const header=Se("cp-title");
   header.removeAttribute("class");
   const title=node("div","ro-title ro-cp-head");
@@ -1454,7 +1454,7 @@ function roCharMount() {
   const tabs=body.querySelector(".cp-tabrow");
   body.before(tabs);
   const equip=Se("cp-tab-equip"),xp=body.querySelector(".cp-header"),gs=Se("cp-gs");
-  equip.prepend(xp,gs);
+  equip.prepend(xp);equip.querySelector(".equip-center").prepend(gs);
   for(const ids of [["cp-level","cp-exp-fill","cp-exp-text","cp-stat-points"],["cp-job-level","cp-job-exp-fill","cp-job-exp-text","cp-points"]]){
     const group=node("div","ro-cp-level"),bar=Se(ids[1]).parentElement,label=Se(ids[2]),points=Se(ids[3]);
     label.className="ro-cp-exp-label";label.style.pointerEvents="none";bar.append(label);
@@ -1464,15 +1464,14 @@ function roCharMount() {
   chart.append(Se("cp-radar"));
   const row=node("div","ro-cp-point-row"),details=node("button","ro-btn small","cp-ro-details");
   details.type="button";
-  row.append(Se("cp-prim-left").parentElement,details);
+  row.append(Se("cp-prim-left").parentElement,Se("cp-stat-reset"),details);
   stats.append(Se("cp-prim"),row);basic.append(chart,stats);
-  const delta=node("div","","cp-ro-delta");delta.setAttribute("aria-live","polite");
   const tools=node("div","ro-cp-tools");
   for(const [tab,id] of [["inv","cp-ro-inv"],["cards","cp-ro-cards"]]){
     const button=node("button","ro-btn small",id);button.type="button";button.dataset.roCpOpen=tab;tools.append(button);
     const back=node("button","ro-btn small ro-cp-secondary-return");back.type="button";back.dataset.roCpOpen="equip";Se("cp-tab-"+tab).prepend(back);
   }
-  equip.append(sec,basic,delta,tools);
+  equip.append(sec,basic,tools);roCharMakeStatPreview(cp,node);
   const create=(key)=>{
     const shade=node("div","ro-cp-shade hidden","cp-ro-"+key+"-shade");
     const win=node("div","ro-window ro-cp-sub"),head=node("div","ro-title ro-cp-head"),label=node("span","","cp-ro-"+key+"-label");
@@ -1486,7 +1485,6 @@ function roCharMount() {
   const work=equip.querySelector(".eq-work");create("equip").append(work);
   const combat=create("stats"),changes=node("div","ro-cp-all-changes","cp-ro-all-changes");
   combat.append(changes,Se("cp-derived").parentElement,Se("cp-stats"));
-  Se("cp-ro-stats-foot").append(Se("cp-stat-reset"));
 }
 function roCharBind(close,switchTab) {
   const cp=Se("charpanel"),win=cp.querySelector(".panel-window");
@@ -1501,7 +1499,7 @@ function roCharBind(close,switchTab) {
     else if(key==="equip")cp.querySelector(".equip-slot.sel")?.focus();
     returnFocus=null;
   };
-  const hideAll=()=>{for(const key of ["equip","stats"])Se("cp-ro-"+key+"-shade").classList.add("hidden");win.inert=false;returnFocus=null;};
+  const hideAll=()=>{roCharHideStatPreview();for(const key of ["equip","stats"])Se("cp-ro-"+key+"-shade").classList.add("hidden");win.inert=false;returnFocus=null;};
   const open=(key,label,focus)=>{
     returnFocus=focus;
     const shade=Se("cp-ro-"+key+"-shade");
@@ -1513,7 +1511,7 @@ function roCharBind(close,switchTab) {
   };
   cp.roCharCloseSub=()=>{
     for(const key of ["stats","equip"])if(!hidden(Se("cp-ro-"+key+"-shade"))){dismiss(key);return true;}
-    return false;
+    return roCharHideStatPreview();
   };
   Se("cp-ro-close").onclick=close;
   Se("cp-ro-close").setAttribute("aria-label",d("Cerrar"));
@@ -1523,6 +1521,7 @@ function roCharBind(close,switchTab) {
     button.onclick=()=>dismiss(key);
     button.setAttribute("aria-label",d("Cerrar"));
   }
+  Se("cp-stat-reset").textContent=tr("Reiniciar estadísticas","Reset stats","重置素質","Reiniciar atributos","ステータスリセット");
   Se("cp-ro-details").textContent=details;
   Se("cp-ro-details").onclick=event=>open("stats",details,event.currentTarget);
   Se("cp-ro-stat-title").textContent=tr("Estadísticas básicas","Basic stats","基本屬性","Atributos básicos","基本ステータス");
@@ -1537,25 +1536,64 @@ function roCharBind(close,switchTab) {
   const points=Se("cp-prim-left");points.parentElement.firstChild.textContent=pointsLabel+": ";
   return {open,hideAll,openSlot:(slot,focus)=>open("equip",slot,focus)};
 }
-function roCharDelta(before,after,delta) {
-  const line=Se("cp-ro-delta"),full=Se("cp-ro-all-changes");
-  line.replaceChildren();full.replaceChildren();
-  if(!delta)return;
-  const rows=after.filter(([key,value])=>before.has(key)&&before.get(key)!==value);
-  if(!rows.length)return;
-  const caption=S("Cambios","Changes","本次變化","Mudanças","変化");
-  const row=([key,value])=>d(key)+" "+before.get(key)+" → "+value;
-  const summary=document.createElement("span");
-  summary.textContent=caption+"　"+row(rows[0]);
-  line.append(summary);
-  if(rows.length>1){
-    const other=document.createElement("b");
-    const count=rows.length-1;
-    other.textContent=S("+"+count,"+"+count,"另 "+count+" 項","+"+count,"ほか "+count+" 件");
-    line.append(other);
+let roCharStatDismissTimer=0;
+function roCharHideStatPreview(){
+  clearTimeout(roCharStatDismissTimer);
+  const pop=Se("cp-ro-stat-preview");
+  if(!pop||pop.classList.contains("hidden"))return false;
+  pop.classList.add("hidden");
+  return true;
+}
+function roCharMakeStatPreview(cp,node){
+  const stage=cp.querySelector(".equip-layout");
+  const pop=node("section","hidden","cp-ro-stat-preview");
+  const top=node("header","ro-cp-preview-top");
+  const title=node("b","","cp-ro-stat-preview-title");
+  const done=node("button","ro-btn small","cp-ro-stat-preview-done");
+  done.type="button";done.onclick=roCharHideStatPreview;
+  top.append(title,done);
+  const body=node("div","ro-cp-preview-body","cp-ro-stat-preview-body");
+  const changes=node("div","ro-cp-preview-changes","cp-ro-preview-changes");
+  const battleTitle=node("b","box-title","cp-ro-preview-battle-title");
+  const battle=node("div","ro-cp-preview-battle","cp-ro-preview-battle");
+  body.append(changes,battleTitle,battle);pop.append(top,body);stage.append(pop);
+  pop.setAttribute("aria-labelledby",title.id);
+  changes.setAttribute("aria-live","polite");
+  document.addEventListener("pointerdown",event=>{
+    const target=event.target;
+    if(!(target instanceof Element)||pop.contains(target)||target.closest("#cp-prim .prim-btn"))return;
+    roCharHideStatPreview();
+  },true);
+}
+function roCharDelta(before,after,delta,primary) {
+  const full=Se("cp-ro-all-changes");
+  full.replaceChildren();
+  if(!delta){roCharHideStatPreview();return;}
+  const changed=after.filter(([key,value])=>before.has(key)&&before.get(key)!==value);
+  const rows=changed.map(([key,value])=>[d(key),before.get(key),value]);
+  if(!rows.length&&primary)rows.push(primary);
+  if(!rows.length){roCharHideStatPreview();return;}
+  const caption=S("Cambios","Changes","本次變化","Mudanças","変化"),head=document.createElement("b");
+  head.textContent=caption;full.append(head);
+  const changes=Se("cp-ro-preview-changes"),battle=Se("cp-ro-preview-battle");
+  changes.replaceChildren();battle.replaceChildren();
+  const cell=(tag,value,marked=false)=>{
+    const el=document.createElement(tag);el.textContent=value;if(marked)el.className="ro-changed";return el;
+  };
+  for(const [label,from,to] of rows){
+    changes.append(cell("span",label),cell("b",from+" → "+to));
+    full.append(cell("div",label+" "+from+" → "+to));
   }
-  const heading=document.createElement("b");heading.textContent=caption;full.append(heading);
-  for(const values of rows){const div=document.createElement("div");div.textContent=row(values);full.append(div);}
+  const hit=new Set(changed.map(([key])=>key));
+  for(const [key,value] of after)battle.append(cell("span",d(key),hit.has(key)),cell("b",value,hit.has(key)));
+  Se("cp-ro-stat-preview-title").textContent=caption;
+  Se("cp-ro-preview-battle-title").textContent=d("En partida");
+  Se("cp-ro-stat-preview-done").textContent=S("Listo","Done","完成","Pronto","完了");
+  Se("cp-ro-stat-preview").classList.remove("hidden");
+  Se("cp-ro-stat-preview-body").scrollTop=0;
+  clearTimeout(roCharStatDismissTimer);
+  if(!Se("cp-prim").querySelector('.prim-btn[data-d="1"]:not(:disabled)'))
+    roCharStatDismissTimer=setTimeout(roCharHideStatPreview,2300);
 }
 function roCharDesktopPanel(a,e){Se("cp-back").textContent=e.backLabel??d("Cambiar personaje");let t=st(a),s=()=>{};const n=()=>{io(t),t=st(a)};let o="";const i=()=>ao(t.job).includes(o)?o:t.job,r=()=>{Se("cp-title").textContent=`${t.name} · ${Ju(t)}`,Se("cp-level").textContent=`Base Lv ${t.level}`;const I=t.level>=kh,P=Zr(t.level);Se("cp-exp-fill").style.width=I?"100%":`${t.exp/P*100}%`,Se("cp-exp-text").textContent=I?d("Nivel máximo"):`${t.exp} / ${P} EXP`,Se("cp-job-level").textContent=`Job Lv ${vg(t)}`;const X=!!t.promotion,Z=!X&&t.jobLevel>=Wi(t.job),ae=xh(t.jobLevel);Se("cp-job-exp-fill").style.width=X?"0%":Z?"100%":`${t.jobExp/ae*100}%`,Se("cp-job-exp-text").textContent=X?"0 EXP":Z?d("Nivel máximo"):`${t.jobExp} / ${ae} EXP`;const pe=UP(t.job,t.jobLevel,t.talents,i());Se("cp-points").textContent=d(pe===1?"{n} punto de talento":"{n} puntos de talento",{n:pe}),Se("cp-points").classList.toggle("none",pe===0);const de=_r(t.level,t.stats);Se("cp-stat-points").textContent=d(de===1?"{n} punto de estado":"{n} puntos de estado",{n:de}),Se("cp-stat-points").classList.toggle("none",de===0)},l=I=>ea(I),c=I=>I.quality?ia(I.quality):"inherit",u=I=>ua.find(P=>P.id===I),h=I=>I?t.inventory.find(P=>P.uid===I):void 0,m=I=>Xo(I,t.job),f=I=>[...Ri(I),...I.cards.flatMap(P=>{var X;return P?((X=Zt[P])==null?void 0:X.bonuses)??[]:[]})],g=I=>I.length?`<ul class="bon-list">${wn(I).map(P=>`<li>${P}</li>`).join("")}</ul>`:"",y=(I,P=0)=>`<span class="gs">GS <b>${I}</b>${P?`<i class="${P>0?"up":"down"}">${P>0?"▲":"▼"}${Math.abs(P)}</i>`:""}</span>`,p=I=>{const P=kn(I),X=[P.atk?`+${P.atk} ATK`:"",P.matk?`+${P.matk} MATK`:"",P.def?`DEF ${Qe(P.def,1)}`:""].filter(Boolean);return X.length?`<div class="base-stats">${X.join(" · ")}</div>`:""},b=I=>{var P;return(I.quality?`${Ue[I.quality].name} · `:"")+((P=Ae[I.itemId])!=null&&P.starter?"":`Tier ${En(I)} · `)},v=I=>{const X=Ae[I.itemId]?kn(I):{atk:0,matk:0,def:0};return[...[X.atk?`+${X.atk} ATK`:"",X.matk?`+${X.matk} MATK`:"",X.def?`DEF ${Qe(X.def,1)}`:""].filter(Boolean),...wn(f(I))].slice(0,3).join(" · ")},x=(I,P="")=>I.cards.length?`<div class="card-slots${P?" click":""}"${P?` id="${P}" title="${d("Añadir cartas")}"`:""}>${I.cards.map(X=>X?`<div class="card-slot filled" title="${ot(jt(X))}"><img src="${Ca(X)}"></div>`:`<div class="card-slot" title="${d("Hueco libre")}">◇</div>`).join("")}</div>`:"",k=I=>t.inventory.some(P=>{var X;return P.isNew&&((X=Ae[P.itemId])==null?void 0:X.slot)===I&&Lo(t,P)&&Ao(t,Ae[P.itemId])&&!Jn(t,P.uid)}),M=I=>{const P=h(I);return P!=null&&P.isNew?(delete P.isNew,n(),!0):!1},E=`<span class="new-tag">${d("Nuevo")}</span>`,$=I=>{const P=h(t.equipped[I.id]),X=P?P.cards.filter(Boolean).length:0;return`<div class="equip-slot${Da===I.id?" sel":""}${P!=null&&P.quality?` q${P.quality}`:""}" data-slot="${I.id}">
       <div class="ico">${P?`<img src="${Ee(P.itemId)}">`:""}</div>
@@ -1695,10 +1733,10 @@ function roCharPhonePanel(a,e){roCharMount();Se("cp-back").textContent=e.backLab
     layout.prepend(categories);layout.append(items);
   })(),oC(),KP(t.inventory);const I=Jv(),P=og(t.id);let X=0;for(const mt in _a)(I.has(+mt)||ii(+mt))&&X++;Se("cp-cos-count").textContent=`${I.size}/${X}`,Se("cp-cos-filters").innerHTML=He.map(mt=>`<button class="inv-chip${mt===he?" active":""}" data-s="${mt}">${Q1(mt)}</button>`).join(""),Se("cp-cos-filters").querySelectorAll(".inv-chip").forEach(mt=>{mt.onclick=()=>{he=mt.dataset.s,us=void 0,yl()}});const Z=P[he]??null;us===void 0&&(us=Z);const ae=Qs(t,{})[{head_top:"headTop",head_mid:"headMid",head_low:"headLow",weapon:"weapon",shield:"shield"}[he]],pe=(mt,Pn,vl,xe="")=>`<div class="item-cell cos-cell${String(us)===mt?" sel":""}${String(Z)===mt?" equipped":""}${xe}" data-cos="${mt}" title="${ot(vl)}">${Pn}</div>`,de=[pe("null",ae?`<img src="${Ee(ae)}" alt="">`:'<span class="cos-mark">—</span>',d("Tu equipo"))];TE.includes(he)&&de.push(pe(String(rm),'<span class="cos-mark">✕</span>',d("Ocultar")));const le=Object.keys(_a).map(Number).filter(mt=>_a[mt].slot===he);for(const mt of le)I.has(mt)&&de.push(pe(String(mt),`<img src="${Ee(mt)}" alt="">`,kt(mt),Z1(mt)?" locked":""));for(const mt of le)!I.has(mt)&&ii(mt)&&de.push(pe(String(mt),`<img src="${Ee(mt)}" alt="">`,kt(mt)," locked cos-todo"));(()=>{const grid=Se("cp-cos"),scroll=grid.dataset.roAppearanceCategory===he?grid.scrollTop:0;grid.innerHTML=de.join("");grid.dataset.roAppearanceCategory=he;grid.scrollTop=scroll})(),Se("cp-cos").querySelectorAll(".cos-cell").forEach(mt=>{mt.onclick=()=>{const Pn=mt.dataset.cos;us=Pn==="null"?null:Number(Pn),yl()}});const Ge=us??null,Pe=Ge===null?d("Tu equipo"):Ge===rm?d("Ocultar"):ot(kt(Ge)),Je=!Ge||I.has(Ge),Ye=Je?Ge?Z1(Ge):null:B3(Ge),$t=Ge?(_a[Ge].covers??[]).map(Q1):[],Ce=Ge===null?ae?ot(kt(ae)):d("Nada equipado"):Ge===rm?d("No se dibuja la pieza que lleves en esa ranura."):[$t.length?d("Tapa también: {s}.",{s:$t.join(", ")}):"",Ye??""].filter(Boolean).join(" "),wt=Ge===Z,ha=Je&&!wt,jn=I.size?"":`<div class="empty-note">${d("Aún no tienes cosméticos.")}</div>`;Se("cp-cos-detail").innerHTML=`<div class="eq-name"><b>${Pe}</b></div>${Ce?`<div class="muted">${Ce}</div>`:""}
       <div class="btn-row"><button class="ro-btn small${ha?" primary":""}" data-cos-use${ha?"":" disabled"}>${wt?d("Puesto"):d("Ponérselo")}</button></div>
-      ${jn}${Mt()?'<div class="btn-row dev-jobs"><span class="muted">dev:</span><button class="ro-btn small" data-cos-dev>Dar todos</button></div>':""}<div class="muted">${d("Los cosméticos solo cambian cómo se ve: las estadísticas son las de tu equipo. Son de la cuenta y no se comercian.")}</div>`,Se("cp-cos-detail").querySelector("[data-cos-use]").onclick=()=>{VP(t.id,he,Ge),H.ui("ef_blessing",.3),yl()},(bl=Se("cp-cos-detail").querySelector("[data-cos-dev]"))==null||bl.addEventListener("click",()=>{jE(Object.keys(_a).map(Number)),yl()}),Wh(n5(P,he,Ge))}),Fh=(I,P)=>{let X=!1;for(let Z=0;Z<Math.abs(P);Z++){if(P>0&&bu(t.level,t.stats,I))t.stats[I]++;else if(P<0&&t.stats[I]>el)t.stats[I]--;else break;X=!0}X&&(H.ui(P>0?"ef_blessing":"player_clothes",.25),n(),r(),zh(Math.sign(P)),z())};let Ug=new Map;const zh=(I=0)=>{const P=L(),X=_r(t.level,t.stats);Se("cp-prim-left").textContent=String(X),roCharFitRadar(t.stats,P);const Z=Se("cp-prim");Z.innerHTML=da.map(({id:de,name:le,desc:Ge})=>{const Pe=t.stats[de],Je=P[de]-Pe,Ye=Pe<ul?lw(Pe):0;return`<div class="prim-row" title="${ot(Ge)}"><b class="prim-name">${le}</b><span class="prim-val">${Pe}${Je?`<span class="prim-bonus"> +${Je}</span>`:""}</span>
+      ${jn}${Mt()?'<div class="btn-row dev-jobs"><span class="muted">dev:</span><button class="ro-btn small" data-cos-dev>Dar todos</button></div>':""}<div class="muted">${d("Los cosméticos solo cambian cómo se ve: las estadísticas son las de tu equipo. Son de la cuenta y no se comercian.")}</div>`,Se("cp-cos-detail").querySelector("[data-cos-use]").onclick=()=>{VP(t.id,he,Ge),H.ui("ef_blessing",.3),yl()},(bl=Se("cp-cos-detail").querySelector("[data-cos-dev]"))==null||bl.addEventListener("click",()=>{jE(Object.keys(_a).map(Number)),yl()}),Wh(n5(P,he,Ge))}),Fh=(I,P)=>{const roStatBefore=t.stats[I];let X=!1;for(let Z=0;Z<Math.abs(P);Z++){if(P>0&&bu(t.level,t.stats,I))t.stats[I]++;else if(P<0&&t.stats[I]>el)t.stats[I]--;else break;X=!0}X&&(H.ui(P>0?"ef_blessing":"player_clothes",.25),n(),r(),zh(Math.sign(P),[da.find(s=>s.id===I)?.name??I,roStatBefore,t.stats[I]]),z())};let Ug=new Map;const zh=(I=0,roPrimary)=>{const P=L(),X=_r(t.level,t.stats);Se("cp-prim-left").textContent=String(X),roCharFitRadar(t.stats,P);const Z=Se("cp-prim");Z.innerHTML=da.map(({id:de,name:le,desc:Ge})=>{const Pe=t.stats[de],Je=P[de]-Pe,Ye=Pe<ul?lw(Pe):0;return`<div class="prim-row" title="${ot(Ge)}"><b class="prim-name">${le}</b><span class="prim-val">${Pe}${Je?`<span class="prim-bonus"> +${Je}</span>`:""}</span>
         <button class="prim-btn" data-s="${de}" data-d="-1" ${Pe>el?"":"disabled"}>−</button>
         <button class="prim-btn" data-s="${de}" data-d="1" ${bu(t.level,t.stats,de)?"":"disabled"}>+</button>
-        <span class="prim-cost">${Ye?`${d("coste")} ${Ye}`:d("máx.")}</span></div>`}).join(""),Z.querySelectorAll(".prim-btn").forEach(de=>{const le=de.dataset.s,Ge=Number(de.dataset.d);de.onclick=()=>Fh(le,Ge),de.oncontextmenu=Pe=>{Pe.preventDefault(),Fh(le,Ge*10)}});const ae=zA(P),pe=I>0?"up":"down";roCharDelta(Ug,ae,I);Se("cp-derived").innerHTML=ae.map(([de,le])=>I!==0&&Ug.has(de)&&Ug.get(de)!==le?`<span class="hit ${pe}">${d(de)}</span><b class="hit ${pe}">${I>0?"▲":"▼"} ${le}</b>`:`<span>${d(de)}</span><b>${le}</b>`).join(""),Ug=new Map(ae)},Xa=Se("tooltip"),Kg=(I,P)=>{Xa.innerHTML=zf(t,I),Xa.classList.remove("hidden");const X=Xi(),Z=Math.min(window.innerWidth-270*X,P.clientX+14);Xa.style.left=`${Z/X}px`,Xa.style.top=`${Math.min(window.innerHeight-120*X,P.clientY+14)/X}px`},po=()=>{Xa.classList.add("hidden"),Xa.classList.remove("talent-pop"),document.removeEventListener("pointerdown",tk),window.removeEventListener("keydown",ak,!0),document.querySelectorAll("#cp-trees .talent.picked").forEach(I=>I.classList.remove("picked"))},Vg=(I,P)=>(P>0?!ob(I,t.job,t.jobLevel,t.talents,Mv(t)):!Bk(I,t.talents))?!1:(t.talents[I.id]=(t.talents[I.id]??0)+P,t.talents[I.id]<=0&&delete t.talents[I.id],P>0&&H.ui("ef_blessing",.3),n(),r(),Uh(),z(),zh(),!0),ek=I=>{const P=Se("cp-trees").querySelector(`.talent[data-t="${I.id}"]`);if(!P)return po();const X=t.talents[I.id]??0;Xa.innerHTML=`${zf(t,I)}<div class="tp-btns">
+        <span class="prim-cost">${Ye?`${d("coste")} ${Ye}`:d("máx.")}</span></div>`}).join(""),Z.querySelectorAll(".prim-btn").forEach(de=>{const le=de.dataset.s,Ge=Number(de.dataset.d);de.onclick=()=>Fh(le,Ge),de.oncontextmenu=Pe=>{Pe.preventDefault(),Fh(le,Ge*10)}});const ae=zA(P),pe=I>0?"up":"down";roCharDelta(Ug,ae,I,roPrimary);Se("cp-derived").innerHTML=ae.map(([de,le])=>I!==0&&Ug.has(de)&&Ug.get(de)!==le?`<span class="hit ${pe}">${d(de)}</span><b class="hit ${pe}">${I>0?"▲":"▼"} ${le}</b>`:`<span>${d(de)}</span><b>${le}</b>`).join(""),Ug=new Map(ae)},Xa=Se("tooltip"),Kg=(I,P)=>{Xa.innerHTML=zf(t,I),Xa.classList.remove("hidden");const X=Xi(),Z=Math.min(window.innerWidth-270*X,P.clientX+14);Xa.style.left=`${Z/X}px`,Xa.style.top=`${Math.min(window.innerHeight-120*X,P.clientY+14)/X}px`},po=()=>{Xa.classList.add("hidden"),Xa.classList.remove("talent-pop"),document.removeEventListener("pointerdown",tk),window.removeEventListener("keydown",ak,!0),document.querySelectorAll("#cp-trees .talent.picked").forEach(I=>I.classList.remove("picked"))},Vg=(I,P)=>(P>0?!ob(I,t.job,t.jobLevel,t.talents,Mv(t)):!Bk(I,t.talents))?!1:(t.talents[I.id]=(t.talents[I.id]??0)+P,t.talents[I.id]<=0&&delete t.talents[I.id],P>0&&H.ui("ef_blessing",.3),n(),r(),Uh(),z(),zh(),!0),ek=I=>{const P=Se("cp-trees").querySelector(`.talent[data-t="${I.id}"]`);if(!P)return po();const X=t.talents[I.id]??0;Xa.innerHTML=`${zf(t,I)}<div class="tp-btns">
       <button class="ro-btn" data-d="-1" ${Bk(I,t.talents)?"":"disabled"}>−</button>
       <span>${X}/${I.maxRank}</span>
       <button class="ro-btn primary" data-d="1" ${ob(I,t.job,t.jobLevel,t.talents,Mv(t))?"":"disabled"}>+</button></div>`,Xa.classList.add("talent-pop"),Xa.classList.remove("hidden"),Xa.querySelectorAll(".tp-btns button").forEach(Je=>{Je.onclick=()=>{Vg(I,Number(Je.dataset.d))&&ek(I)}});const Z=Xi(),ae=P.getBoundingClientRect(),pe=Xa.offsetWidth*Z,de=Xa.offsetHeight*Z,le=Math.max(8,Math.min(window.innerWidth-pe-8,ae.left+ae.width/2-pe/2)),Ge=ae.bottom+8,Pe=Ge+de<=window.innerHeight-8?Ge:Math.max(8,ae.top-8-de);Xa.style.left=`${le/Z}px`,Xa.style.top=`${Pe/Z}px`,Se("cp-trees").querySelectorAll(".talent.picked").forEach(Je=>Je.classList.remove("picked")),P.classList.add("picked"),document.addEventListener("pointerdown",tk),window.addEventListener("keydown",ak,!0)},tk=I=>{var X;const P=I.target;!Xa.contains(P)&&!((X=P.closest)!=null&&X.call(P,".talent"))&&po()},ak=I=>{I.key==="Escape"&&(I.stopImmediatePropagation(),po())};let Hh=0,Gh=null;const D3=I=>{po(),ga(d("Especialización"),d("¿Especializarte en <b>{branch}</b>? Solo podrás poner puntos en esa rama de {job}: suma sus 2 skills. Para cambiarla, reiníciala en este panel ({price} Puntos Kafra).",{branch:yc[t.job][I].name,job:La(_e(t.job),t.look.gender),price:Sb}),d("Elegir"),()=>{t.spec=I,n(),Hh=I,Gh={pick:I},H.ui("ef_blessing",.4),Ja()})},N3=I=>{const P=Gh;Gh=null,P&&I.querySelectorAll(".tree-col").forEach((X,Z)=>{var Je,Ye;if(P.reset!==void 0){Z!==P.reset&&((Je=X.querySelector(".tree-wrap"))==null||Je.insertAdjacentHTML("beforeend",OA("opening")));return}if(Z!==P.pick){X.classList.add("locking"),(Ye=X.querySelector(".spec-lock"))==null||Ye.classList.add("lock-in");return}X.classList.add("unlocking");const ae=X.querySelector(".tree-wrap");if(!ae)return;const pe=X.getBoundingClientRect(),de=ae.getBoundingClientRect(),le=de.left-pe.left+de.width/2,Ge=de.top-pe.top+Math.min(de.height/2,PG),Pe=wG(X,I,le,Ge);X.querySelectorAll(".talent").forEach($t=>{const Ce=$t.getBoundingClientRect();$t.style.animationDelay=`${vG(Math.hypot(Ce.left+Ce.width/2-pe.left-le,Ce.top+Ce.height/2-pe.top-Ge),Pe).toFixed(2)}s`})})},Uh=()=>{const I=Se("cp-trees"),P=o===Iu&&ao(t.job).length<2,roTreeKey=o+":"+Hh,roTreeTop=I.dataset.roTreeKey===roTreeKey?I.querySelector(".tree-col.active .tree-wrap")?.scrollTop??0:0;I.dataset.roTreeKey=roTreeKey;I.innerHTML=qG(t,P?Iu:i())+(P?_G(t,Hh):FA(t,Hh,!1,i()))+IG(t),roCharFitBranches(I,roTreeTop),Se("cp-reset").closest(".cp-reset-row").classList.toggle("hidden",P),Se("cp-spec-reset").classList.toggle("hidden",P||i()!==t.job||(_e(t.job).rank??1)<2||t.spec===void 0),I.querySelectorAll(".spec-btn").forEach(X=>{X.onclick=()=>D3(Number(X.dataset.spec)),X.scrollWidth>X.clientWidth&&(X.textContent=d("Especializarse"))}),N3(I),I.querySelectorAll(".tree-job").forEach(X=>{X.onclick=()=>{o=X.dataset.job,po(),r(),Uh()}}),I.querySelectorAll("[data-devjob]").forEach(X=>{X.onclick=()=>{const Z=X.dataset.devjob;Z==="@max"?t.jobLevel=Wi(t.job):Aw(t,Z==="@none"?null:Z),o="",n(),Vh="",Wh(),Ja()}}),I.querySelectorAll(".tree-tab").forEach(X=>{X.onclick=()=>{Hh=Number(X.dataset.b),po(),Uh()}}),I.querySelectorAll(".talent").forEach(X=>{const Z=It[X.dataset.t];if(tt){X.onclick=()=>ek(Z);return}X.onmousemove=ae=>Kg(Z,ae),X.onmouseleave=po,X.onclick=ae=>{Vg(Z,1),Kg(Z,ae)},X.oncontextmenu=ae=>{ae.preventDefault(),Vg(Z,-1)&&Kg(Z,ae)}})},sk=I=>{if(I==="pets"){roPetUI.open();return}document.querySelectorAll("#charpanel .tab-btn").forEach(P=>P.classList.toggle("active",P.dataset.tab===I)),Se("cp-tab-equip").classList.toggle("hidden",I!=="equip"),Se("cp-tab-inv").classList.toggle("hidden",I!=="inv"),Se("cp-tab-cards").classList.toggle("hidden",I!=="cards"),Se("cp-tab-pets").classList.toggle("hidden",I!=="pets"),Se("cp-tab-cos").classList.toggle("hidden",I!=="cos"),Se("cp-tab-stats").classList.toggle("hidden",I!=="stats"),Se("cp-tab-talents").classList.toggle("hidden",I!=="talents"),roCharView.hideAll(),po(),ve("cp-sock"),I==="cards"&&Ie.has("cards")&&ht(),I==="pets"&&Ie.has("pets")&&De(),Xg=I==="equip"?Se("cp-avatar"):I==="cos"?Se("cp-cos-avatar"):null,ud=-1,I==="cos"?(us=void 0,yl()):Wh(),Jo(`panel: ${I}`)};document.querySelectorAll("#charpanel .tab-btn").forEach(I=>I.onclick=()=>sk(I.dataset.tab));const Ya=I=>[...document.querySelectorAll(I)].filter(P=>!P.closest(".hidden")&&P.getClientRects().length>0&&!P.disabled),nk=()=>{var I;return(I=document.querySelector("#charpanel .tab-btn.active"))==null?void 0:I.dataset.tab},ld=()=>document.querySelector(`#charpanel .equip-slot[data-slot="${Da}"]`),ok=()=>(q!==j&&(q=j,D()),Ct(ld()),!0),Kh=I=>(I.dataset.slot!==Da&&(Da=I.dataset.slot,q=j=null,z()),Ct(ld()),!0),O3=(I,P)=>{var X;if(P!=null&&P.classList.contains("equip-slot")){if(I.kind==="move"){const Z=Un(Ya("#charpanel .equip-slot"),P,I.dx,I.dy);return Z?Kh(Z):(I.dx>0&&Ct(Ya("#cp-eq-list .cand")[0]),!0)}if(I.kind==="A")return P.click(),!0;if(I.kind==="X")return(X=document.getElementById("cp-unequip"))==null||X.click(),Ct(ld()),!0;if(I.kind==="Y"){const Z=h(t.equipped[Da]);return Z!=null&&Z.cards.length&&O(Z.uid),!0}return!1}if(P!=null&&P.closest("#cp-eq-list")){const Z=P.closest(".cand");if(I.kind==="move")return I.dx<0?ok():(I.dy&&Z&&Ct(Un(Ya("#cp-eq-list .cand"),Z,0,I.dy)??Z),!0);if(I.kind==="A")return Z&&!Z.classList.contains("worn")&&(B(Z.dataset.uid),Ct(ld())),!0;if(I.kind==="B")return ok()}if(P&&I.kind==="move"){const Z=Un(Ya("#charpanel .equip-slot, #charpanel button, #charpanel .cand"),P,I.dx,I.dy);if(Z!=null&&Z.classList.contains("equip-slot"))return Kh(Z)}return!1},Wg=I=>I?I.querySelector('.prim-btn[data-d="1"]:not(:disabled)')??I.querySelector('.prim-btn[data-d="-1"]:not(:disabled)'):null,F3=(I,P)=>{const X=P==null?void 0:P.closest("#cp-prim .prim-row");if(!X)return!1;const Z=X.querySelector(".prim-btn").dataset.s,ae=()=>{var pe;return Ct(Wg((pe=document.querySelector(`#cp-prim .prim-btn[data-s="${Z}"]`))==null?void 0:pe.closest(".prim-row"))??void 0)};if(I.kind==="move"&&I.dx)return Fh(Z,I.dx),ae(),!0;if(I.kind==="move"){const pe=[...document.querySelectorAll("#cp-prim .prim-row")];for(let de=pe.indexOf(X)+I.dy;de>=0&&de<pe.length;de+=I.dy){const le=Wg(pe[de]);if(le)return Ct(le),!0}return!1}return I.kind==="A"||I.kind==="X"?(Fh(Z,I.kind==="X"?10:1),ae(),!0):!1},ir={inv:["#cp-inventory","#cp-inv-detail"],cards:["#cp-cards","#cp-card-detail"],pets:["#cp-pets","#cp-pet-detail"],cos:["#cp-cos","#cp-cos-detail"]},z3=(I,P,X)=>{const[Z,ae]=ir[X],pe=()=>document.querySelector(`${Z} .item-cell.sel`);if(P!=null&&P.matches(".item-cell")&&P.closest(Z)){if(I.kind==="move"){const de=Un(Ya(`${Z} .item-cell`),P,I.dx,I.dy);return de?(de.click(),Ct(pe()??de),!0):!1}return I.kind==="A"?(P.classList.contains("sel")||P.click(),Ct(Ya(`${ae} button`)[0]??pe()),!0):!1}if(P!=null&&P.closest(ae)&&I.kind==="B")return Ct(pe()),!0;if(P&&I.kind==="move"&&!P.closest(ae)){const de=Un(Ya("#charpanel .item-cell, #charpanel button, #charpanel input"),P,I.dx,I.dy);if(de!=null&&de.matches(".item-cell")&&de.closest(Z))return de.click(),Ct(pe()??de),!0}return!1},H3=I=>{const P=nk(),X=[["B","Cerrar"]];if(P==="equip"&&(I!=null&&I.classList.contains("equip-slot"))){const Z=h(t.equipped[Da]);return[["A","Piezas"],...Z?[["X","Quitar"]]:[],...Z!=null&&Z.cards.length?[["Y","Cartas"]]:[],...X]}if(P==="equip"&&(I!=null&&I.closest("#cp-eq-list"))){const Z=I.closest(".cand");return[...Z&&!Z.classList.contains("worn")?[["A","Equipar"]]:[],["↑/↓","Comparar"],["B","Volver"]]}if(P==="stats"&&(I!=null&&I.closest("#cp-prim .prim-row")))return[["←/→","−1 / +1"],["X","+10"],...X];if(P==="talents"&&(I!=null&&I.classList.contains("talent")))return[["A","Subir"],["X","Bajar"],...X];if(P&&ir[P]){const[Z,ae]=ir[P];if(I!=null&&I.matches(".item-cell")&&I.closest(Z))return[...Ya(`${ae} button`).length?[["A","Acciones"]]:[],...X];if(I!=null&&I.closest(ae))return[["A","Elegir"],["B","Volver"]]}return null},G3=I=>{if(I==="equip"){const P=Ya("#charpanel .equip-slot")[0];return P?Kh(P):!1}if(I&&ir[I]){const P=Ya(`${ir[I][0]} .item-cell`)[0];return P?(P.classList.contains("sel")||P.click(),Ct(document.querySelector(`${ir[I][0]} .item-cell.sel`)??P),!0):!1}if(I==="stats"){const P=[...document.querySelectorAll("#cp-prim .prim-row")].map(Wg).find(Boolean);return P&&Ct(P),!!P}if(I==="talents"){const P=Ya("#cp-trees .talent")[0];return P&&Ct(P),!!P}return!1};ro("charpanel",I=>{const P=I.focused,X=nk();return I.kind==="enter"?G3(X):X==="equip"?(P?.closest("#cp-prim")?F3(I,P):O3(I,P)):X==="stats"?F3(I,P):X&&ir[X]?z3(I,P,X):!1},H3);const cd=()=>document.querySelector("#cp-sock-body .sock.sel");ro("cp-sock",I=>{var X;const P=I.focused;if(P!=null&&P.classList.contains("sock")){if(I.kind==="move"&&I.dx){const Z=Un(Ya("#cp-sock-body .sock"),P,I.dx,0);return Z&&(Z.click(),Ct(cd())),!0}if(I.kind==="move"&&I.dy>0||I.kind==="A"){const Z=Ya("#cp-sock-body .sock-card")[0];return Z?(Ct(Z),!0):I.kind==="A"}return I.kind==="X"?((X=document.getElementById("cp-sock-remove"))==null||X.click(),Ct(cd()),!0):!1}if(P!=null&&P.classList.contains("sock-card")){if(I.kind==="move"&&I.dy)return Ct(Un(Ya("#cp-sock-body .sock-card"),P,0,I.dy)??(I.dy<0?cd():P)),!0;if(I.kind==="A")return P.click(),Ct(cd()),!0;if(I.kind==="B")return Ct(cd()),!0}return!1},I=>I!=null&&I.classList.contains("sock")?[["←/→","Hueco"],["A","Cartas"],...I.classList.contains("filled")?[["X","Quitar carta"]]:[],["B","Cerrar"]]:I!=null&&I.classList.contains("sock-card")?[["A","Encajar"],["B","Volver"]]:null);let dd=null,Vh="",Xg=null,ud=-1;const Wh=async I=>{const P=Qs(t,I),X=JSON.stringify(P);if(X===Vh)return;Vh=X;const Z=await Ta(Cn(t),t.look,P);X===Vh&&(dd=Z,ud=-1)};let Yg=0;const U3=()=>{for(const Z of["cp-avatar","cp-cos-avatar"]){const ae=Se(Z);ae.getContext("2d").imageSmoothingEnabled=!1,ae.onclick=()=>{Yg=(Yg+1)%8,ud=-1},ae.title=d("Clic para girar")}let I=!1;const P=performance.now(),X=Z=>{if(I)return;const ae=Math.floor((Z-P)/120);if(Xg&&ae!==ud){ud=ae;const pe=Xg,de=pe.getContext("2d");de.clearRect(0,0,pe.width,pe.height),dd&&Ui(de,dd,dd.weapon||dd.shield?"ready":"walk",Yg,ae,pe.width/2,pe.height*.76,pe.id==="cp-cos-avatar"?1.85:1.5)}requestAnimationFrame(X)};requestAnimationFrame(X),s=()=>I=!0},Ja=()=>{r(),z(),J(),ht(),De(),yl(),zh(),Uh()};Hd&&window.removeEventListener("ro-save-replaced",Hd);const Xh=()=>{var P;if((P=document.getElementById("charpanel"))!=null&&P.classList.contains("hidden"))return;const I=st(a);I&&(t=I,Ja())};Hd=Xh,window.addEventListener("ro-save-replaced",Xh),tn(Se("cp-inventory"),"[data-uid], [data-ore]",I=>{if(I.dataset.ore){const Z=Number(I.dataset.ore);return`<div class="tip-item"><img class="tip-icon" src="${Ee(Z)}" alt=""><div><b>${ot(kt(Z))}</b>
