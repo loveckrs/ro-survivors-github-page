@@ -28,7 +28,7 @@ const css=`
 #charpanel.ro-char-sheet #cp-ro-bag-shade .browse-detail{min-height:0;margin:0}
 #charpanel.ro-char-sheet #cp-ro-bag-shade .browse-detail>.box-title{display:none}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-empty-slot{box-sizing:border-box;min-width:0;min-height:0;border:1px solid var(--ro-line);border-radius:6px;background:var(--ro-panel-2);pointer-events:none}
-#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-empty-note{flex:none;margin:0 0 4px;font-size:10px;line-height:1.25;color:var(--ro-muted)}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-empty-note{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag{--ro-bag-row:clamp(21px,min((100vw - 56px) / 7,(94dvh - 250px) / 6),51px)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag>.panel-window{height:min(96dvh,calc(var(--ro-bag-row)*6 + var(--ro-bag-gap)*5 + 211px + var(--ro-cp-bottom,8px)))}
 #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag .panel-window>.panel-body,
@@ -76,11 +76,21 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell:is(:hover,.sel){transform:none}
 #charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell.sel{border-color:#5278be;box-shadow:inset 0 0 0 2px #5278be}
 #charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inventory,#cp-cards)>.item-cell:focus-visible{outline:2px solid #38558e;outline-offset:-3px}
-#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra{margin-left:auto;min-width:0;max-width:100%}
-#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra>summary{min-height:23px;padding:1px 4px;gap:3px}
-#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra>summary::after{width:4px;height:4px;margin-inline:0 2px}
-#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra>#cp-ro-kafra-more{box-sizing:border-box;min-height:42px;padding:4px;line-height:1.2;text-align:center;color:#294b7b;font-size:clamp(9px,2.65vw,11px)}
-#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra #cp-ro-kafra-tradable{display:block;font-size:clamp(11px,3vw,13px);margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra{margin-left:auto;min-width:0;max-width:100%;--ro-kafra-line:17px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra>summary,
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra[open]>summary{position:relative;min-height:23px;padding:0 3px;gap:3px;border:0;border-radius:0;background:none;color:#294b7b}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra>summary #cp-kafra{padding:0;margin:0;border:0;background:none;box-shadow:none}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra>summary::after,
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra[open]>summary::after{content:"▼";width:auto;height:auto;margin:0;border:0;transform:none;font-size:8px;line-height:1}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra[open]>summary::after{content:"▲"}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra[open]{z-index:9}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra[open]::before{content:"";position:absolute;inset:0 0 calc(-1 * var(--ro-kafra-line));border-radius:5px;background:#eff4fd;pointer-events:none}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra>#cp-ro-kafra-more{box-sizing:border-box;inset:100% 0 auto;height:var(--ro-kafra-line);min-height:0;padding:0 3px;border:0;border-radius:0;background:none;box-shadow:none;line-height:15px;white-space:nowrap;text-align:left;overflow:hidden;text-overflow:ellipsis;color:#294b7b;font-size:clamp(9px,2.65vw,11px)}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra #cp-ro-kafra-tradable{display:inline;font-size:inherit;font-weight:700;font-variant-numeric:tabular-nums}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inv-filters,#cp-card-filters){gap:3px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag :is(#cp-inv-filters,#cp-card-filters)>.inv-chip{flex:1 0 auto;min-height:29px;padding:3px clamp(2px,0.85vw,4px);font-size:clamp(10px,2.85vw,12px);line-height:1.15;white-space:nowrap}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-options{display:flex;flex-wrap:wrap;gap:5px}
+#charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-options .ro-bag-menu>summary{min-height:23px;padding:1px 5px;gap:5px;font-size:clamp(9px,2.52vw,10px)}
 `;
 function roBagMenu(id,label,options,current,choose){
   const picked=options.find(entry=>String(entry[0])===String(current))??options[0];
@@ -104,9 +114,9 @@ function roBagBalance(){
   const value=Ho(),k=Se("cp-kafra"),fmt=n=>n.toLocaleString(d("es-ES"));
   const label=S("Puntos Kafra","Kafra Points","卡普拉點數","Pontos Kafra","カプラポイント");
   const tradable=I7(value);
-  k.textContent=label+": "+fmt(value);
+  k.textContent=label+" :"+fmt(value);
   k.title=k.textContent;
-  Se("cp-ro-kafra-tradable-label").textContent=S("Comerciables","Tradable","可交易點數","Negociáveis","取引可能");
+  Se("cp-ro-kafra-tradable-label").textContent=S("Comerciables","Tradable","可交易點數","Negociáveis","取引可能")+":";
   Se("cp-ro-kafra-tradable").textContent=fmt(tradable);
 }
 function roBagFillSlots(grid){
@@ -152,6 +162,10 @@ module.exports=function bagSheet(source){
   b=edit(b,';const pe=Se("cp-card-detail")',';if(roBagMode)roBagFillSlots(ae);const pe=Se("cp-card-detail")');
   for(const suffix of [' <small>${At}</small>',' <small>${ha.length}</small>',' <small>${Je}</small>'])b=edit(b,suffix,'');
   b=edit(b,'Se("cp-kafra").innerHTML=Xc(Ho(),xe=>xe.toLocaleString(d("es-ES")))','roBagBalance()');
+  b=edit(b,'const At=Pe.filter(Ma=>Je(xe,Ma)).length;return`<button','return`<button');
+  b=edit(b,'${At||xe.id==="all"?"":" disabled"}','');
+  b=edit(b,'const Je=I.filter(Ye=>P(Pe,Ye.id)).length;return`<button','return`<button');
+  b=edit(b,'${Je||Pe.id==="all"?"":" disabled"}','');
   const sortStart=b.indexOf('const mt=Se("cp-inv-sort");'),sortEnd=b.indexOf('if(jn){I.innerHTML=',sortStart);
   if(sortStart<0||sortEnd<0)throw Error("Missing sort or tier controls");
   b=b.slice(0,sortStart)+"const mt=Se(\"cp-inv-sort\"),Pn=Se(\"cp-inv-tier\"),flags=Se(\"cp-ro-bag-flags\");\nmt.parentElement.hidden=flags.hidden=jn;\nif(!jn){\n  const sortLabel=d(\"Ordenar\"),tierLabel=S(\"Tier\",\"Tier\",\"階級\",\"Tier\",\"ティア\");\n  roBagMenu(\"cp-inv-sort\",sortLabel,TG.map(xe=>[xe.id,d(xe.name)]),zd,value=>{zd=value;J();});\n  Pn.classList.toggle(\"hidden\",le.length<2);\n  if(le.length>1)roBagMenu(\"cp-inv-tier\",tierLabel,[[0,d(\"Todo\")],...le.map(At=>[At,\"T\"+At,!Ge.some(ri=>pe.get(ri.uid)===At)])],pi,value=>{pi=value;J();});\n  flags.innerHTML=`<label class=\"inv-mine${Z?\"\":\" off\"}\"><input type=\"checkbox\" id=\"cp-only-new\"${ae?\" checked\":\"\"}${Z?\"\":\" disabled\"}> ${d(\"Solo lo nuevo\")}</label>`;\n  if(bl)flags.prepend(bl.closest(\"label\"));\n  Se(\"cp-only-new\").onchange=event=>{t$=event.currentTarget.checked;J();};\n}\n"+b.slice(sortEnd);
