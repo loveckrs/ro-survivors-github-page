@@ -33,9 +33,14 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.muted{line-height:1.18}
 }
 #charpanel.ro-char-sheet.ro-cp-bag-nav .equip-slot>.ro-eq-slot-badge{position:absolute;z-index:2;display:flex;align-items:center;pointer-events:none;font-variant-numeric:tabular-nums;font-size:clamp(7px,2.4vw,10px);line-height:1;font-weight:900;white-space:nowrap}
-#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-refine{top:0;left:0;padding:1px 2px;border-radius:4px;background:#4766a1;color:#fff}
-#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-cards{right:0;bottom:0;gap:1px;padding:1px 2px;border-radius:4px;background:#4a3f70;color:#fff}
-#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-cards img{width:6px;height:8px;object-fit:cover;image-rendering:pixelated}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-refine{top:0;right:0;padding:1px 2px;border-radius:4px;background:#4766a1;color:#fff}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-cards{right:2px;bottom:2px;gap:1px;max-width:calc(100% - 4px)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole{display:block;flex:0 1 auto;width:clamp(3px,1.12vw,5px);min-width:2px;height:clamp(3px,1.3vw,5px);box-sizing:border-box;border:1px solid #25365066;border-radius:1px;background:#252832;transform:skew(-20deg)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole.t1{background:#fff}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole.t2{background:#83c96a}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole.t3{background:#56a9ed}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole.mini{background:#ae74d9}
+#charpanel.ro-char-sheet.ro-cp-bag-nav .ro-eq-slot-hole.mvp{background:#f4bc4c}
 `;
 module.exports=function polish(source){
   const edit=(a,b)=>{if(source.split(a).length!==2)throw Error("Handset polish anchor: "+a);source=source.replace(a,()=>b);};
@@ -64,7 +69,8 @@ module.exports=function polish(source){
   adjustPreview("return d(\"Logro del Cronista: mata {n} veces a {m} (llevas {k}).\",{n:Fu,m:d(ae),k:Math.min(Z,Fu)})","const goal=d(\"Logro del Cronista: mata {n} veces a {m} (llevas {k}).\",{n:Fu,m:d(ae),k:Math.min(Z,Fu)});return Be.lang===\"zh-TW\"?`${goal.split(/[：:]/u,1)[0]}：擊敗 ${d(ae)} ${Math.min(Z,Fu)}/${Fu}次`:goal");
   adjustPreview("[$t.length?d(\"Tapa también: {s}.\",{s:$t.join(\", \")}):\"\",Ye??\"\"].filter(Boolean).join(\" \")","(Ye??\"\")");
   adjustPreview("</b></div>${Ce?`<div class=\"muted ro-appearance-source\">${Ce}</div>`:\"\"}","</b></div>${Ge!==null&&Ge!==rm&&$t.length?`<div class=\"muted ro-appearance-cover\">${Be.lang===\"zh-TW\"?\"同時遮住 \"+$t.join(\"、\").replace(/（/g,\"(\").replace(/）/g,\")\"):d(\"Tapa también: {s}.\",{s:$t.join(\", \")})}</div>`:\"\"}${Ce?`<div class=\"muted ro-appearance-source\">${Ce}</div>`:\"\"}");
-  adjustPreview("      <div class=\"ico\">${P?`<img src=\"${Ee(P.itemId)}\">`:\"\"}</div>\n      <div><span class=\"lbl\">${I.name}${k(I.gear)?E:\"\"}</span><span class=\"nm\">${P?ot(l(P)):\"—\"}</span></div>","      <div class=\"ico\">${P?`<img src=\"${Ee(P.itemId)}\">`:\"\"}</div>\n      ${P?.refine>0?`<span class=\"ro-eq-slot-badge ro-eq-slot-refine\">+${P.refine}</span>`:\"\"}\n      ${P&&X?`<span class=\"ro-eq-slot-badge ro-eq-slot-cards\" title=\"${ot(P.cards.filter(Boolean).map(jt).join(\"、\")).replace(/\"/g,\"&quot;\")}\"><img src=\"${Ca(P.cards.find(Boolean))}\" alt=\"\"><b>${X}</b></span>`:\"\"}\n      <div><span class=\"lbl\">${I.name}${k(I.gear)?E:\"\"}</span><span class=\"nm\">${P?ot(l(P)):\"—\"}</span></div>");
+  adjustPreview("      <div class=\"ico\">${P?`<img src=\"${Ee(P.itemId)}\">`:\"\"}</div>\n      <div><span class=\"lbl\">${I.name}${k(I.gear)?E:\"\"}</span><span class=\"nm\">${P?ot(l(P)):\"—\"}</span></div>","      <div class=\"ico\">${P?`<img src=\"${Ee(P.itemId)}\">`:\"\"}</div>\n      ${P?.refine>0?`<span class=\"ro-eq-slot-badge ro-eq-slot-refine\">+${P.refine}</span>`:\"\"}\n      ${P?.cards.length?`<span class=\"ro-eq-slot-badge ro-eq-slot-cards\" aria-hidden=\"true\">${P.cards.map(card=>`<i class=\"ro-eq-slot-hole ${roEquipCardTone(card)}\"></i>`).join(\"\")}</span>`:\"\"}\n      <div><span class=\"lbl\">${I.name}${k(I.gear)?E:\"\"}</span><span class=\"nm\">${P?ot(l(P)):\"—\"}</span></div>");
   edit("const captions={inv:roMobileBagLabel(),cards:d(\"Cartas\"),","const captions={inv:roMobileBagLabel(),cards:tr(\"Cartas\",\"Cards\",\"卡冊\",\"Cartas\",\"カード\"),");
+  edit("function roCharBind(close,switchTab) {","function roEquipCardTone(id){\n  if(!id)return \"empty\";\n  const kind=zU(id);\n  if(kind===\"mvp\")return \"mvp\";\n  if(kind===\"mini\"||kind===\"miniboss\")return \"mini\";\n  return \"t\"+Math.max(1,Math.min(3,HU(id)));\n}\nfunction roCharBind(close,switchTab) {");
   return source;
 };
