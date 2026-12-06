@@ -15,11 +15,11 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-count{grid-column:2;grid-row:1;justify-self:end;align-self:center;text-align:right;color:var(--ro-muted);font-size:10px;line-height:13px;white-space:nowrap}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-categories{min-height:0;padding-block:1px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-count #cp-cos-count{font-size:inherit;margin-left:3px}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview{column-gap:clamp(8px,2.65vw,12px)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview{grid-template-columns:clamp(128px,42vw,182px) minmax(0,1fr);column-gap:clamp(10px,3.2vw,15px)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.eq-name,
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.ro-appearance-source{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.ro-appearance-help{white-space:normal;overflow-wrap:anywhere;word-break:normal}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview #cp-cos-avatar{align-self:safe end}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview #cp-cos-avatar{align-self:safe end;width:min(100%,calc(clamp(105px,17.5dvh,145px) * 284 / 220));height:auto}
 `;
 module.exports=function polish(source){
   const edit=(a,b)=>{if(source.split(a).length!==2)throw Error("Handset polish anchor: "+a);source=source.replace(a,()=>b);};
@@ -38,9 +38,11 @@ module.exports=function polish(source){
   if(panel.split(anchor).length!==2)throw Error("Missing appearance avatar anchor");
   source=source.slice(0,start)+panel.replace(anchor,"pe.width/2,pe.height*(pe.id===\"cp-cos-avatar\"?.875:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)")+source.slice(end);
   const adjustPreview=(a,b)=>{const from=source.indexOf("function roCharPhonePanel("),to=source.indexOf("const roCharHandset=",from);if(from<0||to<0)throw Error("No phone preview");const p=source.slice(from,to);if(p.split(a).length!==2)throw Error("Appearance anchor "+a);source=source.slice(0,from)+p.replace(a,()=>b)+source.slice(to);};
-  adjustPreview("pe.width/2,pe.height*(pe.id===\"cp-cos-avatar\"?.875:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)","pe.width*(pe.id===\"cp-cos-avatar\"?.555:.5),pe.height*(pe.id===\"cp-cos-avatar\"?.875:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)");
+  adjustPreview("pe.width/2,pe.height*(pe.id===\"cp-cos-avatar\"?.875:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)","pe.id===\"cp-cos-avatar\"?143:pe.width/2,pe.height*(pe.id===\"cp-cos-avatar\"?.875:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)");
   adjustPreview("${Ce?`<div class=\"muted\">${Ce}</div>`:\"\"}\n      <div class=\"btn-row\"><button class=\"ro-btn small${ha?\" primary\":\"\"}\" data-cos-use","${Ce?`<div class=\"muted ro-appearance-source\">${Ce}</div>`:\"\"}\n      <div class=\"btn-row\"><button class=\"ro-btn small${ha?\" primary\":\"\"}\" data-cos-use");
   adjustPreview("<div class=\"muted\">${d(\"Los cosméticos solo cambian cómo se ve:","<div class=\"muted ro-appearance-help\">${d(\"Los cosméticos solo cambian cómo se ve:");
   adjustPreview(",Se(\"cp-cos-detail\").querySelector(\"[data-cos-use]\").onclick=",",Se(\"cp-cos-detail\").querySelectorAll(\".eq-name,.ro-appearance-source\").forEach(line=>line.title=line.textContent.trim()),Se(\"cp-cos-detail\").querySelector(\"[data-cos-use]\").onclick=");
+  adjustPreview("      avatar.parentElement!==preview||preview.parentElement!==layout)return;","      avatar.parentElement!==preview||preview.parentElement!==layout)return;\n    avatar.width=284;avatar.getContext(\"2d\").imageSmoothingEnabled=false;");
+  adjustPreview("<div class=\"muted ro-appearance-help\">${d(\"Los cosméticos solo cambian cómo se ve: las estadísticas son las de tu equipo. Son de la cuenta y no se comercian.\")}</div>","<div class=\"muted ro-appearance-help\">${Be.lang===\"zh-TW\"?\"外觀道具只會改變外表<br>屬性仍以目前裝備為準。屬於帳號，無法交易。\":d(\"Los cosméticos solo cambian cómo se ve: las estadísticas son las de tu equipo. Son de la cuenta y no se comercian.\")}</div>");
   return source;
 };
