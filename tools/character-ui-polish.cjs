@@ -26,5 +26,11 @@ module.exports=function polish(source){
   // overview chips in the handset detailed stats modal.
   edit('combat.append(changes,Se("cp-derived").parentElement,Se("cp-stats"));',
        'Se("cp-tab-stats").append(changes);combat.append(Se("cp-stats"));');
+  // Give taller headgear more clearance without moving the equipment preview.
+  const start=source.indexOf("function roCharPhonePanel("),end=source.indexOf("const roCharHandset=",start);
+  if(start<0||end<0)throw Error("Missing phone controller");
+  const panel=source.slice(start,end),anchor="pe.width/2,pe.height*.76,pe.id===\"cp-cos-avatar\"?1.85:1.5)";
+  if(panel.split(anchor).length!==2)throw Error("Missing appearance avatar anchor");
+  source=source.slice(0,start)+panel.replace(anchor,"pe.width/2,pe.height*(pe.id===\"cp-cos-avatar\"?.83:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)")+source.slice(end);
   return source;
 };
