@@ -24,6 +24,14 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-layout{gap:5px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview #cp-cos-avatar{width:min(100%,min(116px,31dvh))}
 }
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.eq-name{transform:translateY(-3px)}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.ro-appearance-source.ro-appearance-unlock{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+@media(max-height:455px){
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-layout{gap:3px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail .btn-row{margin-block:1px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail .ro-btn{min-height:22px;padding-block:1px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.muted{line-height:1.18}
+}
 `;
 module.exports=function polish(source){
   const edit=(a,b)=>{if(source.split(a).length!==2)throw Error("Handset polish anchor: "+a);source=source.replace(a,()=>b);};
@@ -48,5 +56,6 @@ module.exports=function polish(source){
   adjustPreview(",Se(\"cp-cos-detail\").querySelector(\"[data-cos-use]\").onclick=",",Se(\"cp-cos-detail\").querySelectorAll(\".eq-name,.ro-appearance-source\").forEach(line=>line.title=line.textContent.trim()),Se(\"cp-cos-detail\").querySelector(\"[data-cos-use]\").onclick=");
   adjustPreview("      avatar.parentElement!==preview||preview.parentElement!==layout)return;","      avatar.parentElement!==preview||preview.parentElement!==layout)return;\n    avatar.width=284;avatar.height=284;avatar.getContext(\"2d\").imageSmoothingEnabled=false;");
   adjustPreview("<div class=\"muted ro-appearance-help\">${d(\"Los cosméticos solo cambian cómo se ve: las estadísticas son las de tu equipo. Son de la cuenta y no se comercian.\")}</div>","<div class=\"muted ro-appearance-help\">${Be.lang===\"zh-TW\"?\"外觀道具只會改變外表<br>屬性仍以目前裝備為準。屬於帳號，無法交易。\":d(\"Los cosméticos solo cambian cómo se ve: las estadísticas son las de tu equipo. Son de la cuenta y no se comercian.\")}</div>");
+  adjustPreview("Se(\"cp-cos-detail\").querySelectorAll(\".eq-name,.ro-appearance-source\").forEach(line=>line.title=line.textContent.trim()),Se(\"cp-cos-detail\").querySelector(\"[data-cos-use]\").onclick=","Se(\"cp-cos-detail\").querySelectorAll(\".eq-name,.ro-appearance-source\").forEach(line=>{\n        const text=line.textContent.trim();line.title=text;\n        if(!line.classList.contains(\"ro-appearance-source\")||Be.lang!==\"zh-TW\")return;\n        const mark=\"取得該裝備即可解鎖\",i=text.indexOf(mark);if(i<0)return;\n        const stop=i+mark.length,origin=text.slice(stop).replace(/^[\\s：:；;。]+/u,\"\");if(!origin)return;\n        line.classList.add(\"ro-appearance-unlock\");\n        line.replaceChildren(document.createTextNode(text.slice(0,stop)),document.createElement(\"br\"),document.createTextNode(origin));\n      }),Se(\"cp-cos-detail\").querySelector(\"[data-cos-use]\").onclick=");
   return source;
 };
