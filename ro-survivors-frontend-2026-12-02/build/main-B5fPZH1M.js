@@ -2131,14 +2131,14 @@ function roTradeQuickDetail(tile,account,trade,fallback){
   const slot=ua.find(entry=>entry.gear===def.slot),s=kn(gear);
   const stat=[s.atk?`+${s.atk} ATK`:"",s.matk?`+${s.matk} MATK`:"",s.def?`DEF ${Qe(s.def,1)}`:""].filter(Boolean);
   const meta=[gear.quality?Ue[gear.quality]?.name:"",def.starter?d("equipo inicial"):`Tier ${En(gear)}`,slot?.name,def.rare?`★ ${d("raro")}`:"",def.season?d("Festival"):""].filter(Boolean);
-  const sockets=gear.cards.length?`<div class="card-slots">${gear.cards.map(id=>id?`<div class="card-slot filled" title="${Tc(jt(id))}"><img src="${Ca(id)}" alt=""></div>`:`<div class="card-slot" title="${d("Hueco libre")}">◇</div>`).join("")}</div>`:"";
+  const slots=gear.cards.length?`<span class="ro-trade-name-slots" aria-label="${S("Ranuras","Slots","卡片插槽","Encaixes","カードスロット")}: ${gear.cards.length}"><span aria-hidden="true">${"◇".repeat(gear.cards.length)}</span></span>`:"";
   const exempt=(side==="t"?trade.theirFree:new Set(Cs?.free)).has(gear.uid);
   const klass=gear.quality?ia(gear.quality):"inherit";
   return `<div class="eq-item"><img class="big" src="${Ee(gear.itemId)}" alt=""><div class="eq-info">
-    <div class="eq-name"><b style="color:${klass}">${Tc(ea(gear))}</b><span class="gs">GS <b>${Xo(gear,trade.job)}</b></span></div>
+    <div class="eq-name"><b style="color:${klass}">${Tc(ea(gear))}</b>${slots}<span class="gs">GS <b>${Xo(gear,trade.job)}</b></span></div>
     <span class="muted">${meta.join(" · ")}</span>${wv(gear)}${kv(def)}
     ${exempt?`<span class="ro-trade-free-detail">${d("Libre")}</span>`:""}
-    ${stat.length?`<div class="base-stats">${stat.join(" · ")}</div>`:""}${Am(gear)}${sockets}
+    ${stat.length?`<div class="base-stats">${stat.join(" · ")}</div>`:""}${Am(gear)}
   </div></div><div class="ro-trade-gear-markup" hidden>${roEquipSlotBadges(gear)}</div>`;
 }
 function roTradeBoxGearStats(content){
@@ -2153,17 +2153,7 @@ function roTradeBoxGearStats(content){
     });
     list.prepend(...rows);base.remove();
   }
-  for(const li of [...list.querySelectorAll(".bon-card:not(.bon-jewel)")]){
-    const effects=li.textContent.trim().split(" · ").filter(Boolean);
-    if(effects.length<2)continue;
-    const icon=li.querySelector("img");
-    const rows=effects.map(text=>{
-      const row=li.cloneNode(false);
-      if(icon)row.append(icon.cloneNode(true));
-      row.append(text);return row;
-    });
-    li.replaceWith(...rows);
-  }
+
   return list;
 }
 function roTradeFitEffectRows(list){
@@ -2175,7 +2165,7 @@ function roTradeFitEffectRows(list){
     const font=getComputedStyle(cell);
     if(measure)measure.font=font.fontWeight+" "+font.fontSize+" "+font.fontFamily;
     const space=(measure?.measureText(cell.textContent.trim()).width??cell.textContent.length*8)+(icon?16:0)+10;
-    cell.classList.toggle("ro-trade-wide-effect",space>width-5);
+    cell.classList.toggle("ro-trade-wide-effect",cell.matches(".bon-card:not(.bon-jewel)")||space>width-5);
   }
 }
 function roTradeQuickOpen(trade,tile,title,markup,action,run){
