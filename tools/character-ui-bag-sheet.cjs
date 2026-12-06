@@ -96,7 +96,7 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra .ro-kafra-zh>span:last-child{overflow:hidden;text-overflow:ellipsis}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra .ro-kafra-zh>span:nth-child(2){white-space:pre}
 
-#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-cp-sub{box-sizing:border-box;width:min(calc(100vw - max(28px,env(safe-area-inset-left) + env(safe-area-inset-right) + 12px)),420px);max-height:min(82dvh,560px);border-radius:15px;background:#f1f5fc;box-shadow:0 9px 28px #13264d52}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-cp-sub{box-sizing:border-box;width:min(calc(100vw - max(28px,env(safe-area-inset-left) + env(safe-area-inset-right) + 12px)),420px);height:min(430px,82dvh);max-height:min(430px,82dvh);border-radius:15px;background:#f1f5fc;box-shadow:0 9px 28px #13264d52}
 #charpanel.ro-char-sheet #cp-ro-bag-shade .ro-cp-head{box-sizing:border-box;min-height:39px;padding:4px 10px;font-size:13px}
 #charpanel.ro-char-sheet #cp-ro-bag-shade #cp-ro-bag-label{flex:1;text-align:left}
 #charpanel.ro-char-sheet #cp-ro-bag-body{padding:9px 10px 10px;scrollbar-gutter:auto}
@@ -121,7 +121,7 @@ const css=`
 #charpanel.ro-char-sheet #cp-ro-bag-shade:not(:has(#cp-inv-detail:not([hidden]))) #cp-ro-bag-foot{display:none}
 #charpanel.ro-char-sheet #cp-ro-bag-shade #cp-ro-bag-foot .btn-row{display:flex;justify-content:flex-end;flex-wrap:wrap;width:100%;gap:5px;margin:0;padding:0}
 #charpanel.ro-char-sheet #cp-ro-bag-shade #cp-ro-bag-foot .ro-btn{flex:1 1 auto;min-height:32px;min-width:0;padding:4px 7px;border-radius:7px;font-size:clamp(10px,3vw,12px);white-space:nowrap}
-#charpanel.ro-char-sheet #cp-ro-bag-shade #cp-ro-bag-foot #cp-inv-cards{background:linear-gradient(#edf4ff,#dce9ff);border-color:#a6bee6;color:#31558c}
+#charpanel.ro-char-sheet #cp-ro-bag-shade #cp-inv-sockets:focus-visible{outline:2px solid #5278be;outline-offset:2px;border-radius:4px}
 #charpanel.ro-char-sheet #cp-ro-bag-shade #cp-ro-bag-foot #cp-discard{background:linear-gradient(#fff8f7,#f7e8e7);border-color:#dcc0c0;color:#814648}
 `;
 function roBagDetailLayout(detail){
@@ -144,6 +144,10 @@ function roBagDetailLayout(detail){
   };
   group([...info.querySelectorAll(":scope > .base-stats,:scope > .bon-list")],S("Atributos","Attributes","屬性效果","Atributos","効果"));
   const slots=info.querySelector(":scope > .card-slots");
+  if(slots?.id==="cp-inv-sockets"){
+    slots.tabIndex=0;slots.setAttribute("role","button");slots.setAttribute("aria-label",d("Añadir cartas"));
+    slots.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();slots.click();}};
+  }
   if(slots)group([slots,...(slots.nextElementSibling?.classList.contains("muted")?[slots.nextElementSibling]:[])],S("Ranuras","Card slots","卡片插槽","Encaixes","カードスロット"));
   const rest=[...info.children].filter(el=>el!==actions&&!el.matches(".ro-bag-detail-block,.safe-note,.worn-note,.error"));
   if(rest.length)group(rest,"");
@@ -241,6 +245,8 @@ module.exports=function bagSheet(source){
   b=edit(b,"</div></div>`;return}I.innerHTML=","</div></div>`;roBagDetailLayout(I);return}I.innerHTML=");
   b=edit(b,"</div></div>`},J=()=>{roBagBalance();","</div></div>`;roBagDetailLayout(I)},J=()=>{roBagBalance();");
   b=edit(b,"</div></div>`});let Me=null","</div></div>`;roBagDetailLayout(pe)});let Me=null");
+  b=edit(b,"${P.cards.length&&!Z?`<button class=\"ro-btn small\" id=\"cp-inv-cards\">${d(\"Cartas\")}</button>`:\"\"}","");
+  b=edit(b,"const Pe=document.getElementById(\"cp-inv-cards\");Pe&&(Pe.onclick=()=>O(P.uid));","");
   source=source.slice(0,start)+b+source.slice(end);
   source=edit(source,'  const work=equip.querySelector(".eq-work");create("equip").append(work);',
     '  const work=equip.querySelector(".eq-work");create("equip").append(work);\n  const bag=create("bag");bag.append(Se("cp-inv-detail"),Se("cp-card-detail"));\n  const bagOptions=node("div","ro-bag-options");Se("cp-inv-sort").before(bagOptions);bagOptions.append(Se("cp-inv-sort"),Se("cp-inv-tier"));\n  const flags=node("div","ro-bag-flags","cp-ro-bag-flags"),filters=node("div","ro-bag-filter-row");bagOptions.after(filters);const kafraMenu=node("details","ro-bag-menu ro-bag-kafra","cp-ro-kafra-menu"),kafraToggle=node("summary"),kafraMore=node("div","ro-bag-menu-list","cp-ro-kafra-more");\n  kafraToggle.append(Se("cp-kafra"));kafraMenu.append(kafraToggle,kafraMore);filters.append(flags,kafraMenu);\n  kafraToggle.onclick=()=>{for(const menu of cp.querySelectorAll(".ro-bag-menu[open]"))if(menu!==kafraMenu)menu.open=false;};\n  cp.addEventListener("pointerdown",event=>{for(const menu of cp.querySelectorAll(".ro-bag-menu[open]"))if(!menu.contains(event.target))menu.open=false;});\n  cp.addEventListener("keydown",event=>{if(event.key!=="Escape")return;const menu=cp.querySelector(".ro-bag-menu[open]");if(!menu)return;menu.open=false;event.preventDefault();event.stopPropagation();menu.querySelector("summary").focus({preventScroll:true});});\n  const bagStyle=node("style");bagStyle.textContent='+JSON.stringify(css)+';document.head.append(bagStyle);');
