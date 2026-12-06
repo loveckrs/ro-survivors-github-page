@@ -117,7 +117,7 @@ function roBagMenu(id,label,options,current,choose){
 function roBagBalance(){
   const value=Ho(),k=Se("cp-kafra"),fmt=n=>n.toLocaleString(d("es-ES"));
   const label=S("Puntos Kafra","Kafra Points","卡普拉點數","Pontos Kafra","カプラポイント");
-  const tradable=I7(value),separator=S(": ",": "," ：",": ","：");
+  const tradable=I7(value),separator=S(": ",": ","：",": ","：");
   const line=(el,caption,n)=>{
     el.classList.toggle("ro-kafra-zh",Be.lang==="zh-TW");
     const spans=[caption,separator,fmt(n)].map(text=>{
