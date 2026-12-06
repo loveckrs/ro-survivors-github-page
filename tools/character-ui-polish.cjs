@@ -47,7 +47,6 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot:is(.q1,.q2,.q3,.q4,.q5):has(>.ico>img){background:linear-gradient(#fff,color-mix(in srgb,var(--qc) 18%,#f2f6ff))}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot>.ico:has(>img){position:absolute;z-index:0;inset:0 2px;width:auto;height:auto;background:none;border:0;box-shadow:none}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot>.ico:has(>img)::before{content:none}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot:has(>.ro-eq-slot-cards)>.ico{bottom:calc(var(--ro-socket-height) + var(--ro-socket-bottom) + 1px)}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip .equip-slot .ico>img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:center;image-rendering:pixelated}
 #charpanel.ro-char-sheet.ro-cp-bag-nav:has(#cp-tab-equip:not(.hidden))>.panel-window{height:min(calc(570px + var(--ro-cp-bottom) - 6px),94dvh,max(calc(82dvh + 34px + var(--ro-cp-bottom) - 6px),calc(526px + var(--ro-cp-bottom) - 6px)))}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-equip:not(.hidden){grid-template-rows:auto minmax(0,1fr) auto auto}
