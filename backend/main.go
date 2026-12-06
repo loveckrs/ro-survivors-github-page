@@ -102,10 +102,10 @@ func main() {
   w.WriteHeader(http.StatusNotImplemented)
   json.NewEncoder(w).Encode(map[string]string{"error":"not_implemented"})
  })
- frontendReleaseRoutes(mux,root)
- server := &http.Server{Addr:listenAddr,Handler:publicGameGate(db,mux),ReadHeaderTimeout:5*time.Second,ReadTimeout:30*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
  stop,release := signal.NotifyContext(context.Background(),os.Interrupt)
  defer release()
+ frontendReleaseRoutes(mux,root,stop)
+ server := &http.Server{Addr:listenAddr,Handler:publicGameGate(db,mux),ReadHeaderTimeout:5*time.Second,ReadTimeout:30*time.Second,WriteTimeout:30*time.Second,IdleTimeout:60*time.Second}
  if err:=adminReportsSchema(db);err!=nil {log.Printf("玩家檢舉暫停；請由 MariaDB 管理員執行 backend/admin_schema.sql: %v",err)}
  var admin *http.Server
  if !onlinePilot && os.Getenv("RO_ADMIN_DISABLED")!="1" {
