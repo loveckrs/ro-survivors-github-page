@@ -19,6 +19,7 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.eq-name,
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.ro-appearance-source{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos #cp-cos-detail>.ro-appearance-help{white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview #cp-cos-avatar{align-self:safe end}
 `;
 module.exports=function polish(source){
   const edit=(a,b)=>{if(source.split(a).length!==2)throw Error("Handset polish anchor: "+a);source=source.replace(a,()=>b);};
@@ -35,9 +36,9 @@ module.exports=function polish(source){
   if(start<0||end<0)throw Error("Missing phone controller");
   const panel=source.slice(start,end),anchor="pe.width/2,pe.height*.76,pe.id===\"cp-cos-avatar\"?1.85:1.5)";
   if(panel.split(anchor).length!==2)throw Error("Missing appearance avatar anchor");
-  source=source.slice(0,start)+panel.replace(anchor,"pe.width/2,pe.height*(pe.id===\"cp-cos-avatar\"?.83:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)")+source.slice(end);
+  source=source.slice(0,start)+panel.replace(anchor,"pe.width/2,pe.height*(pe.id===\"cp-cos-avatar\"?.875:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)")+source.slice(end);
   const adjustPreview=(a,b)=>{const from=source.indexOf("function roCharPhonePanel("),to=source.indexOf("const roCharHandset=",from);if(from<0||to<0)throw Error("No phone preview");const p=source.slice(from,to);if(p.split(a).length!==2)throw Error("Appearance anchor "+a);source=source.slice(0,from)+p.replace(a,()=>b)+source.slice(to);};
-  adjustPreview("pe.width/2,pe.height*(pe.id===\"cp-cos-avatar\"?.83:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)","pe.width*(pe.id===\"cp-cos-avatar\"?.555:.5),pe.height*(pe.id===\"cp-cos-avatar\"?.83:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)");
+  adjustPreview("pe.width/2,pe.height*(pe.id===\"cp-cos-avatar\"?.875:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)","pe.width*(pe.id===\"cp-cos-avatar\"?.555:.5),pe.height*(pe.id===\"cp-cos-avatar\"?.875:.76),pe.id===\"cp-cos-avatar\"?1.85:1.5)");
   adjustPreview("${Ce?`<div class=\"muted\">${Ce}</div>`:\"\"}\n      <div class=\"btn-row\"><button class=\"ro-btn small${ha?\" primary\":\"\"}\" data-cos-use","${Ce?`<div class=\"muted ro-appearance-source\">${Ce}</div>`:\"\"}\n      <div class=\"btn-row\"><button class=\"ro-btn small${ha?\" primary\":\"\"}\" data-cos-use");
   adjustPreview("<div class=\"muted\">${d(\"Los cosméticos solo cambian cómo se ve:","<div class=\"muted ro-appearance-help\">${d(\"Los cosméticos solo cambian cómo se ve:");
   adjustPreview(",Se(\"cp-cos-detail\").querySelector(\"[data-cos-use]\").onclick=",",Se(\"cp-cos-detail\").querySelectorAll(\".eq-name,.ro-appearance-source\").forEach(line=>line.title=line.textContent.trim()),Se(\"cp-cos-detail\").querySelector(\"[data-cos-use]\").onclick=");
