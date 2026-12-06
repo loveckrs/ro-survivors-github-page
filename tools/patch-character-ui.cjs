@@ -25,5 +25,5 @@ if(require.main===module){
   asset[1]=Buffer.byteLength(next);
   fs.writeFileSync(main,next);
   fs.writeFileSync(sw,source.replace(list[1],Buffer.from(JSON.stringify(entries)).toString("base64"))
-    .replace("-drop-preview02';","-drop-preview02-char-ui09-polish';"));
+    .replace("-drop-preview02';","-drop-preview02-char-ui10-count';"));
 }

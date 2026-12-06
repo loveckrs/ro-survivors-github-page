@@ -11,7 +11,9 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview{grid-template-rows:auto minmax(0,1fr) auto;row-gap:1px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview #cp-cos-detail{grid-row:2 / span 2}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-rotate{grid-column:1;grid-row:3;text-align:center;font-size:clamp(8px,2.65vw,10px);line-height:1.18;color:var(--ro-muted);margin-top:1px}
-#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-count{flex:none;text-align:right;color:var(--ro-muted);font-size:10px;line-height:13px;padding:0 3px 2px}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-preview>.box-title{grid-column:1;grid-row:1;justify-self:start}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-count{grid-column:2;grid-row:1;justify-self:end;align-self:center;text-align:right;color:var(--ro-muted);font-size:10px;line-height:13px;white-space:nowrap}
+#charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-categories{min-height:0;padding-block:1px}
 #charpanel.ro-char-sheet.ro-cp-bag-nav #cp-tab-cos .ro-appearance-count #cp-cos-count{font-size:inherit;margin-left:3px}
 `;
 module.exports=function polish(source){
@@ -19,6 +21,6 @@ module.exports=function polish(source){
   edit('style.id="ro-mobile-bag-style";style.textContent=roMobileBagCSS;',
        'style.id="ro-mobile-bag-style";style.textContent=roMobileBagCSS+'+JSON.stringify(css)+';');
   edit('const name=document.createElement("span");name.textContent=pet?petName:text;\n      entry.replaceChildren(image,name);','entry.replaceChildren(image);');
-  edit('categories.append(title,filters);','categories.append(filters);\n    const collected=document.createElement("div");collected.className="ro-appearance-count";collected.textContent=S("Colección","Collected","已收集","Coleção","収集");collected.append(count);title.remove();items.prepend(collected);\n    const rotate=document.createElement("div");rotate.className="ro-appearance-rotate";rotate.textContent=S("Toca para girar","Tap to rotate","點擊角色可轉向","Toque para girar","タップで回転");preview.append(rotate);');
+  edit('categories.append(title,filters);','categories.append(filters);\n    const collected=document.createElement("div");collected.className="ro-appearance-count";collected.textContent=S("Colección","Collected","已收集","Coleção","収集");collected.append(count);title.remove();preview.append(collected);\n    const rotate=document.createElement("div");rotate.className="ro-appearance-rotate";rotate.textContent=S("Toca para girar","Tap to rotate","點擊角色可轉向","Toque para girar","タップで回転");preview.append(rotate);');
   return source;
 };
