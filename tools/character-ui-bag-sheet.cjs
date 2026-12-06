@@ -95,7 +95,63 @@ const css=`
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra:not([open])>#cp-ro-kafra-more{display:none}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra .ro-kafra-zh>span:last-child{overflow:hidden;text-overflow:ellipsis}
 #charpanel.ro-char-sheet.ro-cp-mode-bag .ro-bag-kafra .ro-kafra-zh>span:nth-child(2){white-space:pre}
+
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-cp-sub{box-sizing:border-box;width:min(calc(100vw - max(28px,env(safe-area-inset-left) + env(safe-area-inset-right) + 12px)),420px);max-height:min(82dvh,560px);border-radius:15px;background:#f1f5fc;box-shadow:0 9px 28px #13264d52}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-cp-head{box-sizing:border-box;min-height:39px;padding:4px 10px;font-size:13px}
+#charpanel.ro-char-sheet #cp-ro-bag-shade #cp-ro-bag-label{flex:1;text-align:left}
+#charpanel.ro-char-sheet #cp-ro-bag-body{padding:9px 10px 10px;scrollbar-gutter:auto}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .browse-detail{box-sizing:border-box;min-width:0;padding:0;border:0;background:none;box-shadow:none}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .browse-detail>.eq-item{display:grid;gap:7px;margin:0;padding:0;border:0;background:none}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;min-width:0;padding:8px;background:linear-gradient(110deg,#e8f0ff,#f9fbff);border:1px solid #cbd8ee;border-radius:11px}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-hero .big{box-sizing:border-box;width:49px;height:49px;object-fit:contain;padding:7px;border:1px solid #bac9e5;border-radius:9px;background:#f7faff;image-rendering:pixelated}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-hero .card-art{width:45px;height:58px;object-fit:contain;image-rendering:pixelated}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-copy{min-width:0}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-copy .eq-name{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;font-size:clamp(13px,3.75vw,16px);line-height:1.25;margin:0 0 4px;overflow-wrap:anywhere}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-copy>.muted{font-size:11px;line-height:1.3}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-copy .untradable-tag{vertical-align:middle}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-content{display:grid;gap:6px;min-width:0;font-size:clamp(11px,3.3vw,13px);line-height:1.4;overflow-wrap:anywhere}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-content:empty{display:none}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-block{box-sizing:border-box;min-width:0;padding:6px 8px;border:1px solid #d3dff2;border-radius:8px;background:#fbfcff}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-block>.ro-bag-detail-subtitle{display:block;margin-bottom:3px;font-size:10px;line-height:1.2;font-weight:800;color:#496598}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-content .bon-list{margin:0;padding-left:1.2em;line-height:1.4}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-content .bon-list li+li{margin-top:1px}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-content :is(.worn-note,.safe-note,.error){margin:0}
+#charpanel.ro-char-sheet #cp-ro-bag-shade .ro-bag-detail-content .card-slots{margin:2px 0;gap:5px}
+#charpanel.ro-char-sheet #cp-ro-bag-shade #cp-ro-bag-foot{padding:7px 10px;border-top:1px solid #d0dbed;background:#eaf0fa}
+#charpanel.ro-char-sheet #cp-ro-bag-shade:not(:has(#cp-inv-detail:not([hidden]))) #cp-ro-bag-foot{display:none}
+#charpanel.ro-char-sheet #cp-ro-bag-shade #cp-ro-bag-foot .btn-row{display:flex;justify-content:flex-end;flex-wrap:wrap;width:100%;gap:5px;margin:0;padding:0}
+#charpanel.ro-char-sheet #cp-ro-bag-shade #cp-ro-bag-foot .ro-btn{flex:1 1 auto;min-height:32px;min-width:0;padding:4px 7px;border-radius:7px;font-size:clamp(10px,3vw,12px);white-space:nowrap}
+#charpanel.ro-char-sheet #cp-ro-bag-shade #cp-ro-bag-foot #cp-inv-cards{background:linear-gradient(#edf4ff,#dce9ff);border-color:#a6bee6;color:#31558c}
+#charpanel.ro-char-sheet #cp-ro-bag-shade #cp-ro-bag-foot #cp-discard{background:linear-gradient(#fff8f7,#f7e8e7);border-color:#dcc0c0;color:#814648}
 `;
+function roBagDetailLayout(detail){
+  const item=detail.querySelector(":scope > .eq-item"),info=item?.querySelector(":scope > .eq-info");
+  if(!info||item.querySelector(".ro-bag-detail-hero"))return;
+  const make=(tag,cls)=>{const el=document.createElement(tag);el.className=cls;return el;};
+  const name=info.querySelector(":scope > .eq-name"),pic=item.querySelector(":scope > img");
+  if(!name||!pic)return;
+  const hero=make("div","ro-bag-detail-hero"),copy=make("div","ro-bag-detail-copy"),actions=info.querySelector(":scope > .btn-row");
+  hero.append(pic,copy);copy.append(name);
+  for(const bit of info.querySelectorAll(":scope > span.muted,:scope > .untradable-tag"))copy.append(bit);
+  pic.alt="";
+  item.prepend(hero);info.classList.add("ro-bag-detail-content");
+  const group=(nodes,title)=>{
+    if(!nodes.length)return;
+    const block=make("div","ro-bag-detail-block");
+    nodes[0].before(block);
+    if(title){const key=make("span","ro-bag-detail-subtitle");key.textContent=title;block.append(key);}
+    block.append(...nodes);
+  };
+  group([...info.querySelectorAll(":scope > .base-stats,:scope > .bon-list")],S("Atributos","Attributes","屬性效果","Atributos","効果"));
+  const slots=info.querySelector(":scope > .card-slots");
+  if(slots)group([slots,...(slots.nextElementSibling?.classList.contains("muted")?[slots.nextElementSibling]:[])],S("Ranuras","Card slots","卡片插槽","Encaixes","カードスロット"));
+  const rest=[...info.children].filter(el=>el!==actions&&!el.matches(".ro-bag-detail-block,.safe-note,.worn-note,.error"));
+  if(rest.length)group(rest,"");
+  for(const node of [...info.childNodes])if(node.nodeType===3&&!node.textContent.trim())node.remove();
+}
+function roBagDetailActions(row){
+  const foot=Se("cp-ro-bag-foot");foot.replaceChildren();if(row)foot.append(row);
+}
 function roBagMenu(id,label,options,current,choose){
   const picked=options.find(entry=>String(entry[0])===String(current))??options[0];
   const host=Se(id);
@@ -178,10 +234,17 @@ module.exports=function bagSheet(source){
   const sortStart=b.indexOf('const mt=Se("cp-inv-sort");'),sortEnd=b.indexOf('if(jn){I.innerHTML=',sortStart);
   if(sortStart<0||sortEnd<0)throw Error("Missing sort or tier controls");
   b=b.slice(0,sortStart)+"const mt=Se(\"cp-inv-sort\"),Pn=Se(\"cp-inv-tier\"),flags=Se(\"cp-ro-bag-flags\");\nmt.parentElement.hidden=flags.hidden=jn;\nif(!jn){\n  const sortLabel=d(\"Ordenar\"),tierLabel=S(\"Tier\",\"Tier\",\"階級\",\"Tier\",\"ティア\");\n  roBagMenu(\"cp-inv-sort\",sortLabel,TG.map(xe=>[xe.id,d(xe.name)]),zd,value=>{zd=value;J();});\n  Pn.classList.toggle(\"hidden\",le.length<2);\n  if(le.length>1)roBagMenu(\"cp-inv-tier\",tierLabel,[[0,d(\"Todo\")],...le.map(At=>[At,\"T\"+At,!Ge.some(ri=>pe.get(ri.uid)===At)])],pi,value=>{pi=value;J();});\n  flags.innerHTML=`<label class=\"inv-mine${Z?\"\":\" off\"}\"><input type=\"checkbox\" id=\"cp-only-new\"${ae?\" checked\":\"\"}${Z?\"\":\" disabled\"}> ${d(\"Solo lo nuevo\")}</label>`;\n  if(bl)flags.prepend(bl.closest(\"label\"));\n  Se(\"cp-only-new\").onchange=event=>{t$=event.currentTarget.checked;J();};\n}\n"+b.slice(sortEnd);
+  b=edit(b,"const V=()=>{const I=Se(\"cp-inv-detail\")","const V=()=>{roBagDetailActions();const I=Se(\"cp-inv-detail\")");
+  b=edit(b,"ne=()=>{var $t;const I=Se(\"cp-inv-detail\")","ne=()=>{var $t;const roActionFocus=Se(\"cp-ro-bag-foot\").contains(document.activeElement)?document.activeElement.id:\"\";roBagDetailActions();const I=Se(\"cp-inv-detail\")");
+  b=edit(b,";const Ge=document.getElementById(\"cp-chatlink\")",";roBagDetailLayout(I);const Ge=document.getElementById(\"cp-chatlink\")");
+  b=edit(b,"roCharView.closeBag(),n(),Ja()}))};let oe=null","roCharView.closeBag(),n(),Ja()}));roBagDetailActions(I.querySelector(\".btn-row\"));if(roActionFocus)Se(roActionFocus)?.focus({preventScroll:true});};let oe=null");
+  b=edit(b,"</div></div>`;return}I.innerHTML=","</div></div>`;roBagDetailLayout(I);return}I.innerHTML=");
+  b=edit(b,"</div></div>`},J=()=>{roBagBalance();","</div></div>`;roBagDetailLayout(I)},J=()=>{roBagBalance();");
+  b=edit(b,"</div></div>`});let Me=null","</div></div>`;roBagDetailLayout(pe)});let Me=null");
   source=source.slice(0,start)+b+source.slice(end);
   source=edit(source,'  const work=equip.querySelector(".eq-work");create("equip").append(work);',
     '  const work=equip.querySelector(".eq-work");create("equip").append(work);\n  const bag=create("bag");bag.append(Se("cp-inv-detail"),Se("cp-card-detail"));\n  const bagOptions=node("div","ro-bag-options");Se("cp-inv-sort").before(bagOptions);bagOptions.append(Se("cp-inv-sort"),Se("cp-inv-tier"));\n  const flags=node("div","ro-bag-flags","cp-ro-bag-flags"),filters=node("div","ro-bag-filter-row");bagOptions.after(filters);const kafraMenu=node("details","ro-bag-menu ro-bag-kafra","cp-ro-kafra-menu"),kafraToggle=node("summary"),kafraMore=node("div","ro-bag-menu-list","cp-ro-kafra-more");\n  kafraToggle.append(Se("cp-kafra"));kafraMenu.append(kafraToggle,kafraMore);filters.append(flags,kafraMenu);\n  kafraToggle.onclick=()=>{for(const menu of cp.querySelectorAll(".ro-bag-menu[open]"))if(menu!==kafraMenu)menu.open=false;};\n  cp.addEventListener("pointerdown",event=>{for(const menu of cp.querySelectorAll(".ro-bag-menu[open]"))if(!menu.contains(event.target))menu.open=false;});\n  cp.addEventListener("keydown",event=>{if(event.key!=="Escape")return;const menu=cp.querySelector(".ro-bag-menu[open]");if(!menu)return;menu.open=false;event.preventDefault();event.stopPropagation();menu.querySelector("summary").focus({preventScroll:true});});\n  const bagStyle=node("style");bagStyle.textContent='+JSON.stringify(css)+';document.head.append(bagStyle);');
-  source=edit(source,'function roCharMount() {',roBagMenu.toString()+'\n'+roBagBalance.toString()+'\n'+roBagFillSlots.toString()+'\nfunction roCharMount() {');
+  source=edit(source,'function roCharMount() {',roBagDetailLayout.toString()+'\n'+roBagDetailActions.toString()+'\n'+roBagMenu.toString()+'\n'+roBagBalance.toString()+'\n'+roBagFillSlots.toString()+'\nfunction roCharMount() {');
   source=edit(source,'for(const key of ["equip","stats"])Se','for(const key of ["equip","stats","bag"])Se');
   source=edit(source,'for(const key of ["stats","equip"])if','for(const key of ["bag","stats","equip"])if');
   source=edit(source,'for(const key of ["equip","stats"]){','for(const key of ["equip","stats","bag"]){');
