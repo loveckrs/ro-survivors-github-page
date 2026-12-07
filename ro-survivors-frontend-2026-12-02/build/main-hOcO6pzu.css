@@ -21,21 +21,6 @@ html.touch.ro-phone-plaza #party-frame .pf-info{min-width:0;align-items:baseline
 html.touch.ro-phone-plaza #party-frame .pf-info>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.touch.ro-phone-plaza #party-frame .pf-leave{justify-self:stretch;min-height:29px;background:linear-gradient(#f7faff,#e0eafa);border-color:#adbfd9;border-radius:7px}
 
-/* The compact preview reuses the regular chat channel badges. */
-html.touch.ro-phone-plaza #ro-chat-preview .ro-preview-tag{flex:none;margin:0;padding:0 4px;line-height:15px;border-radius:4px;text-shadow:0 1px 1px #16223e;font-style:normal}
-html.touch.ro-phone-plaza #ro-chat-preview .local .ro-preview-tag{background:linear-gradient(#9aa6c4,#6b7ba8)}
-html.touch.ro-phone-plaza #ro-chat-preview .system .ro-preview-tag{background:linear-gradient(#73839a,#546378)}
-html.touch.ro-phone-plaza #ro-chat-preview .chat-line.party .ro-preview-copy{color:#ccffdd}
-html.touch.ro-phone-plaza #ro-chat-preview .chat-line.general .ro-preview-copy{color:#d6e6ff}
-html.touch.ro-phone-plaza #ro-chat-preview .chat-line.trade .ro-preview-copy{color:#ffebbc}
-html.touch.ro-phone-plaza #ro-chat-preview .chat-line.system .ro-preview-copy{color:#e1e7f1}
-html.touch.ro-phone-plaza #ro-chat-preview .chat-line.announce .ro-preview-copy{color:#ffd7d4}
-html.touch.ro-phone-plaza #ro-chat-preview .chat-line.whisper .ro-preview-copy{color:#ffd9f4}
-html.touch.ro-phone-plaza #ro-chat-preview .chat-line.cn .ro-preview-copy{color:#ffe1d7}
-html.touch.ro-phone-plaza #ro-chat-preview .chat-line.ind .ro-preview-copy{color:#ffdce9}
-html.touch.ro-phone-plaza #ro-chat-preview .chat-line.jp .ro-preview-copy{color:#e5e1ff}
-html.touch.ro-phone-plaza #ro-chat-preview .ro-preview-copy b{color:inherit}
-
 /* The mobile plaza dock uses the same idle and pressed surfaces as the inventory tabs. */
 html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav{gap:4px;padding-inline:0;background:transparent}
 html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-btn{grid-template-rows:18px auto;border:1px solid var(--ro-line);background:var(--ro-panel-2);color:var(--ro-blue-3);font-weight:800}
@@ -426,23 +411,29 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 }
 #ro-battle-chat:has(#lobby-chat.typing) {--ro-combat-dock:max(var(--ro-combat-bottom),calc(var(--ro-plaza-kb,0px) + 8px))}
 #ro-battle-chat>#chat-toggle {top:auto;left:var(--ro-combat-left);bottom:var(--ro-combat-dock);width:36px;height:36px}
+html.touch.ro-phone-plaza #lobby-ui>#ro-chat-preview {
+ left:calc(var(--ro-plaza-left) + 47px);right:var(--ro-plaza-right);bottom:var(--ro-plaza-chat-bottom);
+}
 #ro-battle-chat>#ro-chat-preview {
- position:absolute;left:calc(var(--ro-combat-left) + 42px);right:var(--ro-combat-right);bottom:max(var(--ro-combat-dock),var(--ro-combat-preview-bottom,0px));
- display:grid;gap:1px;max-width:460px;justify-items:start;pointer-events:none;
+ left:calc(var(--ro-combat-left) + 42px);right:var(--ro-combat-right);bottom:max(var(--ro-combat-dock),var(--ro-combat-preview-bottom,0px));
+}
+/* Shared collapsed chat, independent of the dock. */
+#ro-chat-preview {
+ position:absolute;display:grid;gap:1px;max-width:460px;justify-items:start;pointer-events:none;
 }
 #ro-battle-chat.ro-chat-above-items>#ro-chat-preview {left:var(--ro-combat-left)}
-#ro-battle-chat>#ro-chat-preview[hidden],#ro-battle-chat>#ro-chat-preview:empty,#ro-battle-chat>#lobby-chat.collapsed {display:none}
-#ro-battle-chat>#ro-chat-preview>div {
+#ro-chat-preview[hidden],#ro-chat-preview:empty,#ro-battle-chat>#lobby-chat.collapsed {display:none}
+#ro-chat-preview>div {
  display:flex;align-items:center;gap:4px;max-width:100%;min-width:0;height:17px;
  color:#fff;white-space:nowrap;line-height:1.1;font-size:clamp(11px,2.9vw,13px);
  text-shadow:0 1px 2px #111c30,1px 0 #111c30,-1px 0 #111c30,0 -1px #111c30;
 }
-#ro-battle-chat .ro-preview-copy {overflow:hidden;min-width:0;text-overflow:ellipsis}
-#ro-battle-chat .ro-preview-items {display:flex;gap:3px;min-width:0}
-#ro-battle-chat .ro-preview-items .chat-item {pointer-events:auto;text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ro-battle-chat .ro-preview-tag {flex:none}
-#ro-battle-chat .ro-preview-tag:empty {display:none}
-#ro-battle-chat .chat-line.system .ro-preview-tag {color:#ffe294}
+#ro-chat-preview .ro-preview-copy {overflow:hidden;min-width:0;text-overflow:ellipsis}
+#ro-chat-preview .ro-preview-items {display:flex;gap:3px;min-width:0}
+#ro-chat-preview .ro-preview-items .chat-item {pointer-events:auto;text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ro-chat-preview .ro-preview-tag {flex:none}
+#ro-chat-preview .ro-preview-tag:empty {display:none}
+#ro-chat-preview .chat-line.system .ro-preview-tag {color:#ffe294}
 html #ro-battle-chat>#lobby-chat {
  top:auto;bottom:calc(var(--ro-combat-dock) + 42px);left:var(--ro-combat-left);right:var(--ro-combat-right);
  width:auto;max-width:380px;max-height:max(48px,min(45dvh,calc(100dvh - var(--ro-combat-dock) - 56px)));
