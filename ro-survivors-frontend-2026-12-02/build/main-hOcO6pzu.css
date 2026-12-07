@@ -637,3 +637,21 @@ dialog.ro-trade-card-book .ro-material-quick .ro-card-quick-effect{margin-top:4p
 #shop>.shop-window{box-sizing:border-box;display:flex;flex-direction:column;height:min(672px,calc(100dvh - 16px))}
 #shop>.shop-window>:is(.ro-title,.btn-row.pad){flex:none}
 #shop>.shop-window>.ro-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+
+/* Jewel socket candidates use backpack-style tiles. */
+#jeweler .jw-gear-grid{box-sizing:border-box;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;max-height:156px;max-width:372px;padding:3px;align-content:start;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y}
+#jeweler .jw-gear-grid>.item-cell{box-sizing:border-box;width:100%;height:auto;aspect-ratio:1;min-width:0;padding:0;border-radius:6px;overflow:hidden}
+#jeweler .jw-gear-grid>.item-cell img{width:24px;height:24px;max-width:82%;max-height:85%;object-fit:contain}
+#jeweler .jw-gear-grid>.jw-gear-empty{background:var(--ro-panel-2);pointer-events:none}
+#jeweler .jw-gear-grid>.item-cell.sel{transform:none;outline:1px solid #537be5;outline-offset:-2px}
+#jeweler .jw-gear-grid .ro-eq-slot-badge{position:absolute;display:flex;align-items:center;pointer-events:none;font-size:9px;font-weight:900;line-height:1}
+#jeweler .jw-gear-grid .ro-eq-slot-refine{top:2px;right:2px;color:#f47f20;text-shadow:0 1px #fff9}
+#jeweler .jw-gear-grid .ro-eq-slot-cards{right:2px;bottom:2px;gap:1px}
+#jeweler .jw-gear-grid .ro-eq-slot-hole{display:block;box-sizing:border-box;width:4px;height:6px;border:1px solid #566479;border-radius:1px;background:#252832;transform:skew(-23deg)}
+#jeweler .jw-gear-grid .ro-eq-slot-hole.t1{background:#fff}
+#jeweler .jw-gear-grid .ro-eq-slot-hole.t2{background:#83c96a}
+#jeweler .jw-gear-grid .ro-eq-slot-hole.t3{background:#56a9ed}
+#jeweler .jw-gear-grid .ro-eq-slot-hole.mini{background:#ae74d9}
+#jeweler .jw-gear-grid .ro-eq-slot-hole.mvp{background:#f4bc4c}
+#jeweler .jw-gear-grid .jw-gear-gems{position:absolute;left:2px;bottom:2px;display:flex;gap:1px;pointer-events:none}
+#jeweler .jw-gear-grid .jw-gear-gems>.jw-dot{box-sizing:border-box;width:5px;height:5px;margin:0}
