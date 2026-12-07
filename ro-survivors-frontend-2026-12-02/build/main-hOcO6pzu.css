@@ -594,25 +594,22 @@ dialog#ro-chat-gear-quick {z-index:24}
 #stg-mob-preview .st-drops-sub{flex:none}
 #stg-mob-preview .stg-mob-drops{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 
-/* Reserve the combat HUD and run-party areas before placing the touch boss bar. */
+
+/* A short right-side boss stack leaves the center of combat clear. */
 html.touch #boss-bar{
- --ro-boss-gutter:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
- top:var(--ro-boss-top,106px);left:calc(50% + var(--ro-boss-shift,0px));width:min(440px,calc(100% - 2 * var(--ro-boss-gutter)));
- zoom:1;gap:5px
+ top:var(--ro-boss-top,106px);right:max(12px,env(safe-area-inset-right,0px));
+ left:auto;transform:none;width:min(150px,39vw);text-align:left;zoom:1;gap:4px
 }
 html.touch #boss-bar .boss-row{min-width:0}
 html.touch #boss-bar .boss-name{
- max-width:100%;min-width:0;box-sizing:border-box;gap:5px;padding:1px 3px;
- margin:0 0 3px;font-size:12px;line-height:1.2;letter-spacing:0
+ display:flex;max-width:100%;min-width:0;box-sizing:border-box;gap:4px;padding:0 1px;
+ margin:0 0 2px;font-size:11px;line-height:1.15;letter-spacing:0
 }
-html.touch #boss-bar .mvp-tag{flex:none;padding:1px 5px;font-size:10px}
+html.touch #boss-bar .mvp-tag{flex:none;padding:1px 4px;font-size:9px}
 html.touch #boss-bar .boss-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html.touch #boss-bar .bar{height:9px;box-shadow:0 0 0 1px #fff8,0 1px 4px #0007,inset 0 1px 2px #0009}
-html.touch #boss-bar .mini .bar{height:7px}
-html.touch #boss-bar .boss-more{grid-column:1/-1;color:#fff;text-shadow:0 1px 2px #142134}
+html.touch #boss-bar .bar{height:7px;box-shadow:0 0 0 1px #fff8,0 1px 4px #0007,inset 0 1px 2px #0009}
+html.touch #boss-bar .mini .bar{height:6px}
+html.touch #boss-bar .boss-more{color:#fff;text-shadow:0 1px 2px #142134;text-align:right}
 @media(max-width:720px),(max-height:500px){
- html.touch #boss-bar{width:min(300px,calc(100% - 2 * var(--ro-boss-gutter)))}
- html.touch #boss-bar:has(>.boss-row:not(.boss-more):nth-child(4)){
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 7px
- }
+ html.touch #boss-bar{width:min(132px,39vw);right:var(--col-r)}
 }

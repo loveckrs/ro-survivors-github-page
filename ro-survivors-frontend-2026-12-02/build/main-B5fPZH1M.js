@@ -358,28 +358,18 @@ void main() {
  const watched=new Set;let pending=0;
  const layout=()=>{
   pending=0;if(bar.classList.contains("hidden")||!bar.getClientRects().length)return;
-  const b=bar.getBoundingClientRect(),h=hud.getBoundingClientRect(),gap=8,compact=matchMedia(W6).matches;
+  const b=bar.getBoundingClientRect(),h=hud.getBoundingClientRect(),gap=7;
   const avoid=[...watched].filter(el=>el!==hud&&el!==bar&&el.getClientRects().length)
-   .map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height).sort((a,b)=>a.top-b.top);
-  const center=h.left+(h.width-b.width)/2;
-  const overlapsX=(r,x)=>r.left<x+b.width+gap&&r.right>x-gap;
-  let top=h.top+(compact?96:106),x=center,shifted=false;
-  if(!compact){
-   const rows=avoid.filter(r=>r.bottom+gap>top&&r.top<top+b.height+gap);
-   const candidates=[center,...rows.flatMap(r=>[r.left-gap-b.width,r.right+gap])]
-    .filter(x=>x>=h.left+12&&x+b.width<=h.right-12)
-    .sort((a,b)=>Math.abs(a-center)-Math.abs(b-center));
-   const fit=candidates.find(x=>rows.every(r=>!overlapsX(r,x)));
-   if(fit!==void 0){x=fit;shifted=true}
-  }
-  if(!shifted)for(const r of avoid){
-   if(!overlapsX(r,x)||r.bottom+gap<=top)continue;
+   .map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.left<b.right+gap&&r.right>b.left-gap)
+   .sort((a,b)=>a.top-b.top);
+  let top=h.top+96;
+  for(const r of avoid){
+   if(r.bottom+gap<=top)continue;
    if(top+b.height+gap<=r.top)break;
    top=r.bottom+gap;
   }
-  const set=(key,value)=>{if(bar.style.getPropertyValue(key)!==value)bar.style.setProperty(key,value)};
-  set("--ro-boss-top",Math.ceil(top-h.top)+"px");
-  set("--ro-boss-shift",Math.round(x-center)+"px");
+  const next=Math.ceil(top-h.top)+"px";
+  if(bar.style.getPropertyValue("--ro-boss-top")!==next)bar.style.setProperty("--ro-boss-top",next);
  };
  const schedule=()=>{if(!pending)pending=requestAnimationFrame(layout)};
  const resize=new ResizeObserver(schedule),children=new MutationObserver(()=>{bind();schedule()});
@@ -389,7 +379,7 @@ void main() {
   for(const el of next)if(!watched.has(el)){resize.observe(el);watched.add(el)}
  };
  bind();children.observe(hud,{childList:true});window.addEventListener("resize",schedule);
- return {layout,dispose(){if(pending)cancelAnimationFrame(pending);resize.disconnect();children.disconnect();window.removeEventListener("resize",schedule);bar.style.removeProperty("--ro-boss-top");bar.style.removeProperty("--ro-boss-shift")}};
+ return {layout,dispose(){if(pending)cancelAnimationFrame(pending);resize.disconnect();children.disconnect();window.removeEventListener("resize",schedule);bar.style.removeProperty("--ro-boss-top")}};
 }
 function Xi(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui"))||1}function qe(a,e,t){var n;Te("npc-name").textContent=a,Te("npc-text").innerHTML=e;const s=Te("npc-options");s.innerHTML='<span class="spacer"></span>';for(const o of t){const i=document.createElement("button");i.className=`ro-btn${o.primary?" primary":""}`,i.textContent=o.label,i.onclick=()=>{var r;ve("npc-dialog"),(r=o.run)==null||r.call(o)},s.appendChild(i)}gt("npc-dialog"),(n=s.lastElementChild)==null||n.focus()}function od(){const a=Te("npc-dialog");return a.classList.contains("hidden")?Promise.resolve():new Promise(e=>{const t=new MutationObserver(()=>{a.classList.contains("hidden")&&(t.disconnect(),e())});t.observe(a,{attributes:!0,attributeFilter:["class"]})})}function ga(a,e,t,s){qe(a,e,[{label:d("Cancelar")},{label:t,primary:!0,run:s}])}function ve(a){Te(a).classList.add("hidden")}function gt(a){Te(a).classList.remove("hidden")}const Px=550,X6=14,qx=["hit_fist1","hit_fist2","hit_fist3","hit_fist4"],Y6=`<svg class="bh-mallet" viewBox="0 0 200 100" aria-hidden="true">
   <rect x="66" y="42" width="128" height="16" rx="8" fill="#d39a5c" stroke="#5a3415" stroke-width="3"/>
