@@ -605,7 +605,8 @@ html.touch #boss-bar .boss-name{
  display:flex;max-width:100%;min-width:0;box-sizing:border-box;gap:4px;padding:0 1px;
  margin:0 0 2px;font-size:11px;line-height:1.15;letter-spacing:0
 }
-html.touch #boss-bar .mvp-tag{flex:none;padding:1px 4px;font-size:9px}
+html.touch #boss-bar .boss-skull{display:block;flex:none;width:14px;height:14px;color:#ff3b3b}
+html.touch #boss-bar .mini .boss-skull{color:#ff9a2e}
 html.touch #boss-bar .boss-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.touch #boss-bar .bar{height:7px;box-shadow:0 0 0 1px #fff8,0 1px 4px #0007,inset 0 1px 2px #0009}
 html.touch #boss-bar .mini .bar{height:6px}
