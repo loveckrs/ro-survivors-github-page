@@ -2039,6 +2039,7 @@ function roSocketEmbed(overlay,shade,embed){
  if(!shade||overlay.classList.contains("ro-sock-embedded")===embed)return;
  if(embed){
   overlay.roSocketHome??=overlay.parentNode;
+  shade.style.setProperty("--ro-sock-stack-tile",overlay.style.getPropertyValue("--ro-sock-w")||"var(--ro-bag-tile-width)");
   shade.querySelector(".ro-cp-sub").append(overlay);
   overlay.classList.add("ro-sock-embedded");
   shade.classList.add("ro-sock-stack");
