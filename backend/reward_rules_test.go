@@ -56,11 +56,11 @@ func TestRewardEggEligibilityAndPartyScale(t *testing.T) {
 		draw float64
 		want []int
 	}{
-		{cfg, .000999, []int{9001}}, {cfg, .001001, []int{}},
-		{soloDropRun{Speed: 2, Mult: 1}, .00075, []int{}},
+		{cfg, .0000999, []int{9001}}, {cfg, .0001001, []int{}},
+		{soloDropRun{Speed: 2, Mult: 1}, .000075, []int{}},
 		{soloDropRun{Speed: 1, Mult: 1, Party: true}, 0, []int{}},
-		{soloDropRun{Speed: 1, Mult: 1, Party: true, EggObservations: map[string]map[int]int{"poring": {2: 1}}}, .00075, []int{}},
-		{soloDropRun{Speed: 1, Mult: 1, Party: true, EggObservations: map[string]map[int]int{"poring": {1: 1}}}, .00075, []int{9001}},
+		{soloDropRun{Speed: 1, Mult: 1, Party: true, EggObservations: map[string]map[int]int{"poring": {2: 1}}}, .000075, []int{}},
+		{soloDropRun{Speed: 1, Mult: 1, Party: true, EggObservations: map[string]map[int]int{"poring": {1: 1}}}, .000075, []int{9001}},
 	} {
 		got, err := rewardEggs(prontera, tt.cfg, 720, kills, fixtureRewardRNG(tt.draw))
 		if err != nil || !reflect.DeepEqual(got, tt.want) {
@@ -74,7 +74,7 @@ func TestRewardEggEligibilityAndPartyScale(t *testing.T) {
 		{"goblin_camp", 181, 9046}, {"goblin_camp", 179, 0}, {"payon_cave", 840, 9112}, {"louyang", 1000, 0},
 	} {
 		k := map[string]int{"goblin_leader": 1, "moonlight": 1, "hyegun": 1, "dark_snake_lord": 1}
-		got, err := rewardEggs(soloDropData.Stages[tt.stage], cfg, float64(tt.secs), k, fixtureRewardRNG(.009))
+		got, err := rewardEggs(soloDropData.Stages[tt.stage], cfg, float64(tt.secs), k, fixtureRewardRNG(.0009))
 		if err != nil || tt.expect != 0 && (len(got) != 1 || got[0] != tt.expect) || tt.expect == 0 && len(got) != 0 {
 			t.Fatalf("%+v -> %v %v", tt, got, err)
 		}

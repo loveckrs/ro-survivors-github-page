@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"math/bits"
 	"sort"
 	"strconv"
 )
@@ -61,6 +62,7 @@ type soloDropRun struct {
 	Mult            float64
 	Speed           int
 	Easy            bool
+	ChallengeMask   uint8
 	Job             string
 	Party           bool
 	EggObservations map[string]map[int]int
@@ -111,6 +113,19 @@ func newSoloSeed() (uint32, error) {
 	}
 	return binary.LittleEndian.Uint32(buf[:])&0x7fffffff | 1, nil
 }
+
+// Mark new Tier 3 seeds and store the accepted challenge mask in their high nibble.
+// All legacy seeds were below 2^31. The existing unsigned seed column and wire
+// format are retained; both sides use the full seed for seeded rolls.
+func soloChallengeSeed(seed uint32, mask uint8) uint32 {
+	return (seed & 0x07ffffff) | 0x80000000 | (uint32(mask&15) << 27)
+}
+func soloSeedChallengeMask(seed uint32) uint8 {
+	if seed&0x80000000 == 0 {
+		return 0
+	}
+	return uint8((seed >> 27) & 15)
+}
 func soloSettings(mult, speed float64, easy bool, incense ...bool) soloDropRun {
 	if math.IsNaN(mult) || math.IsInf(mult, 0) || mult < 1 {
 		mult = 1
@@ -147,6 +162,9 @@ func soloRegister(ctx context.Context, db *sql.DB, id uint64, key, stage string,
 	}
 	requested := cfg.wantIncense
 	if created {
+		if soloDropData.Stages[stage].Tier >= 3 {
+			seed = soloChallengeSeed(seed, cfg.ChallengeMask)
+		}
 		if _, e = tx.ExecContext(ctx, "INSERT INTO op_solo_drop_runs(account_id,run_key,seed,mult,speed,easy) VALUES(?,?,?,?,?,?)", id, key, seed, cfg.Mult, cfg.Speed, cfg.Easy); e != nil {
 			return cfg, e
 		}
@@ -164,6 +182,7 @@ func soloRegister(ctx context.Context, db *sql.DB, id uint64, key, stage string,
 }
 func soloReadConfig(tx *sql.Tx, id uint64, key string) (cfg soloDropRun, e error) {
 	e = tx.QueryRow("SELECT seed,mult,speed,easy FROM op_solo_drop_runs WHERE account_id=? AND run_key=?", id, key).Scan(&cfg.Seed, &cfg.Mult, &cfg.Speed, &cfg.Easy)
+	cfg.ChallengeMask = soloSeedChallengeMask(cfg.Seed)
 	return
 }
 
@@ -184,16 +203,16 @@ func soloRoll(seed uint32, id string, kill, kind int) float64 {
 }
 func soloRate(g soloGear, boss bool) float64 {
 	if boss && g.Physical {
-		return .15
+		return .05
 	}
 	if g.Rate <= 0 {
 		return 0
 	}
 	t := max(0, min(1, (math.Log(g.Rate)-math.Log(2))/(math.Log(2000)-math.Log(2))))
 	if boss {
-		return (.1 + .05*t) * 3
+		return .1 + .05*t
 	}
-	return (.00015 + .00015*t) * 3
+	return .00015 + .00015*t
 }
 func soloEquipmentRoll(cfg soloDropRun, id string, e soloEnemy, idx int) (soloGear, bool) {
 	miss := 1.0
@@ -222,6 +241,12 @@ func soloEquipmentRoll(cfg soloDropRun, id string, e soloEnemy, idx int) (soloGe
 	return soloGear{}, false
 }
 func soloQuality(r float64, kind string, disc int, easy bool) int {
+	return soloGearQuality(r, kind, disc, easy, false, 0)
+}
+
+// Mirrors the pre-farewell frontend: discovery modifies rarity weights, each
+// Tier 3 check adds legendary weight, and only all four checks unlock relics.
+func soloGearQuality(r float64, kind string, disc int, easy, tier3 bool, challengeMask uint8) int {
 	minQ := 0
 	switch kind {
 	case "mini":
@@ -241,6 +266,33 @@ func soloQuality(r float64, kind string, disc int, easy bool) int {
 			total += weights[i]
 		}
 		power *= scale
+	}
+	if tier3 {
+		take := func(amount float64) {
+			for i := 0; i < 4 && amount > 0; i++ {
+				moved := min(amount, weights[i])
+				weights[i] -= moved
+				amount -= moved
+			}
+		}
+		weights[4] = [3]float64{.9761, .9545, .8907}[minQ] * scale * scale
+		checks := bits.OnesCount8(challengeMask & 15)
+		bonus := weights[4] * .25 * float64(checks)
+		take(bonus)
+		weights[4] *= 1 + .25*float64(checks)
+		if checks == 4 {
+			total = 0
+			for _, w := range weights {
+				total += w
+			}
+			relic := total * [3]float64{.01, .02, .03}[minQ] * (1 + 4*(scale-1))
+			take(relic)
+			weights[5] = relic
+		}
+		total = 0
+		for _, w := range weights {
+			total += w
+		}
 	}
 	if easy {
 		factors := [6]float64{1, 1, 1, .7, .33, .33}
@@ -273,8 +325,8 @@ func soloQuality(r float64, kind string, disc int, easy bool) int {
 }
 
 // The original boss jewel generator uses the same seeded mob index as
-// equipment, but independent roll lanes 4/5/6. Unlike tier-3 equipment it
-// calls the quality routine without the t3Loot flag.
+// equipment, but independent roll lanes 4/5/6. Jewels use their own unchanged
+// quality roll, with no Tier 3 challenge bonus.
 func soloJewelRoll(cfg soloDropRun, id string, e soloEnemy, idx, disc int) (string, bool) {
 	chance := 1.0
 	if cfg.Easy {
@@ -475,12 +527,7 @@ func soloDropGrantWithRare(stage soloStage, cfg soloDropRun, elapsed int, a opRe
 			if !ok {
 				continue
 			}
-			q := soloQuality(soloRoll(cfg.Seed, id, idx, 3), enemy.Boss, bids[2][j], cfg.Easy)
-			// Original RJ(t,e,a,o,s,n,r) returns Relic directly when r is
-			// t3Loot. It is based on stage tier, not enabled challenge count.
-			if stage.Tier >= 3 {
-				q = 5
-			}
+			q := soloGearQuality(soloRoll(cfg.Seed, id, idx, 3), enemy.Boss, bids[2][j], cfg.Easy, stage.Tier >= 3, cfg.ChallengeMask)
 			uid, e := opRandomUID()
 			if e != nil {
 				return g, e
@@ -519,9 +566,9 @@ func soloDropGrantWithRare(stage soloStage, cfg soloDropRun, elapsed int, a opRe
 		if enemy.Card == 0 || enemy.Boss != "" && (cfg.Easy || len(stage.Festival) > 0) {
 			continue
 		}
-		chance := .001
+		chance := .0001
 		if enemy.Boss != "" {
-			chance = .01
+			chance = .001
 		} else if cfg.Easy {
 			chance *= .5
 		}

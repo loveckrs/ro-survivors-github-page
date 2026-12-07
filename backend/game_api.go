@@ -24,6 +24,7 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
   Speed float64 `json:"speed"`
   Mult float64 `json:"mult"`
   Easy bool `json:"easy"`
+  T3 uint8 `json:"t3"`
   SL bool `json:"sl"`
   Inc bool `json:"inc"`
   Op string `json:"op"`
@@ -123,7 +124,9 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
    if enabled {response["seed"],response["cap"]=cfg.Seed,cap}
   }
   if stage,ok:=soloDropData.Stages[a.Stage];ok&&a.SL&&a.Party=="" {
-   cfg,err:=soloRegister(r.Context(),db,id,a.Key,a.Stage,soloSettings(a.Mult,a.Speed,a.Easy,a.Inc))
+   settings:=soloSettings(a.Mult,a.Speed,a.Easy,a.Inc)
+   if stage.Tier>=3 && !settings.Easy {settings.ChallengeMask=a.T3&15}
+   cfg,err:=soloRegister(r.Context(),db,id,a.Key,a.Stage,settings)
    if errors.Is(err,errTradeMissing){failure(w,409,"closed");return}
    if err!=nil {log.Printf("[RUN] solo drop registration: %v",err);failure(w,500,"internal");return}
    response["seed"],response["cap"]=cfg.Seed,soloMakeCap(stage)

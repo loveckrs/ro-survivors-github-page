@@ -107,12 +107,12 @@ func TestMariaDBSharedGroupRealDrops(t *testing.T) {
 	for i := uint32(1); i < 1_000_000; i++ {
 		cfg.Seed = i
 		_, hit := soloEquipmentRoll(cfg, "eclipse", ecl, 1)
-		if hit && soloRoll(cfg.Seed, "eclipse", 1, 1) < .01 {
+		if hit && soloRoll(cfg.Seed, "eclipse", 1, 1) < .001 {
 			break
 		}
 	}
 	gear, hit := soloEquipmentRoll(cfg, "eclipse", ecl, 1)
-	if !hit || soloRoll(cfg.Seed, "eclipse", 1, 1) >= .01 {
+	if !hit || soloRoll(cfg.Seed, "eclipse", 1, 1) >= .001 {
 		t.Fatalf("no deterministic fixture")
 	}
 	if _, e := db.Exec("UPDATE op_group_drop_runs SET seed=? WHERE group_key=?", cfg.Seed, key); e != nil {
@@ -360,5 +360,54 @@ func testMariaDBGroupFestivalSplitReceipts(t *testing.T, rareWon bool) {
 	var sum int
 	if e := db.QueryRow(`SELECT CAST(JSON_VALUE(JSON_UNQUOTE(JSON_EXTRACT(doc,'$."account.v1"')),'$.materials."25761"') AS UNSIGNED) FROM account_saves WHERE account_id=?`, a).Scan(&sum); e != nil || sum != 1 {
 		t.Fatalf("materials not credited once: %d %v", sum, e)
+	}
+}
+
+func TestMariaDBTierThreeChallengeRegistration(t *testing.T) {
+	db := testDB(t)
+	a, tokenA := testAccount(t, db, 4, 0)
+	b, tokenB := testAccount(t, db, 4, 0)
+	runs := newRunHub(db)
+	room, err := opRandomUID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = db.Exec("DELETE FROM op_group_drop_runs WHERE group_key=?", room) })
+	diff := map[string]any{"bossUp": float64(1), "revenge": float64(1), "totem": float64(1), "caster": float64(1)}
+	if !runs.create(room, a, map[uint64]bool{a: true, b: true}, map[string]any{"stage": "geffen", "diff": diff}) {
+		t.Fatal("could not create room")
+	}
+	mux := http.NewServeMux()
+	gameRoutes(mux, db, runs)
+	reg := func(token, key, party string, mask int, easy bool) uint32 {
+		t.Helper()
+		raw, e := json.Marshal(map[string]any{"key": key, "stage": "geffen", "sl": true, "mult": 1, "party": party, "t3": mask, "easy": easy})
+		if e != nil {
+			t.Fatal(e)
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/run", bytes.NewReader(raw))
+		req.Header.Set("x-session", token)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, req)
+		var out struct{ Seed uint32 }
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &out) != nil || out.Seed == 0 {
+			t.Fatal(w.Code, w.Body.String())
+		}
+		return out.Seed
+	}
+	solo := reg(tokenA, "tier3-solo", "", 13, false)
+	if soloSeedChallengeMask(solo) != 13 || reg(tokenA, "tier3-solo", "", 15, false) != solo {
+		t.Fatal("solo difficulty changed after registering")
+	}
+	if soloSeedChallengeMask(reg(tokenA, "tier3-easy", "", 15, true)) != 0 {
+		t.Fatal("easy accepted challenge bonus")
+	}
+	shared := reg(tokenA, "tier3-a", room, 0, false)
+	if soloSeedChallengeMask(shared) != 15 || reg(tokenB, "tier3-b", room, 1, false) != shared {
+		t.Fatal("party did not share ready-check difficulty")
+	}
+	var stored uint32
+	if e := db.QueryRow("SELECT seed FROM op_group_drop_runs WHERE group_key=?", room).Scan(&stored); e != nil || stored != shared {
+		t.Fatal("stored party seed differs", stored, e)
 	}
 }

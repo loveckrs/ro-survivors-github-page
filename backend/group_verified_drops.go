@@ -59,7 +59,15 @@ func makeGroupDropPlan(trip map[string]any) groupDropPlan {
 		mult += .2 * (min(a.max, max(1, n)) - 1) / (a.max - 1)
 	}
 	easy, _ := diff["easy"].(float64)
-	return groupDropPlan{stage, soloDropRun{Mult: mult, Speed: 1, Easy: easy == 1}}
+	var challengeMask uint8
+	if easy != 1 && soloDropData.Stages[stage].Tier >= 3 {
+		for i, k := range []string{"bossUp", "revenge", "totem", "caster"} {
+			if n, _ := diff[k].(float64); n == 1 {
+				challengeMask |= 1 << i
+			}
+		}
+	}
+	return groupDropPlan{stage, soloDropRun{Mult: mult, Speed: 1, Easy: easy == 1, ChallengeMask: challengeMask}}
 }
 
 func groupRegisterDrops(ctx context.Context, db *sql.DB, runs *runHub, id uint64, group, key, stageID string) (soloDropRun, soloDropCap, bool, error) {
@@ -92,6 +100,9 @@ func groupRegisterDrops(ctx context.Context, db *sql.DB, runs *runHub, id uint64
 	seed, err := newSoloSeed()
 	if err != nil {
 		return plan.cfg, cap, false, err
+	}
+	if stage.Tier >= 3 {
+		seed = soloChallengeSeed(seed, plan.cfg.ChallengeMask)
 	}
 	if _, err = tx.ExecContext(ctx, `INSERT INTO op_group_drop_runs(group_key,stage,seed,mult,easy)
 		VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE group_key=group_key`,
@@ -371,6 +382,7 @@ func groupVerifyReportedDrops(tx *sql.Tx, key string) ([]groupDropItem, error) {
 	if err != nil {
 		return nil, err
 	}
+	cfg.ChallengeMask = soloSeedChallengeMask(cfg.Seed)
 	grant, err := soloDropGrantWithRare(stage, cfg, int(elapsed.Int64), req, rare)
 	if errors.Is(err, errTradeMissing) {
 		return items, nil

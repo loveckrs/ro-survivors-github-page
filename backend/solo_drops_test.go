@@ -38,8 +38,8 @@ func TestSoloBundleRolls(t *testing.T) {
 func soloWinningSeed(t *testing.T) uint32 {
 	t.Helper()
 	e := soloDropData.Enemies["eclipse"]
-	for s := uint32(1); s < 100000; s++ {
-		if _, ok := soloEquipmentRoll(soloDropRun{Seed: s, Mult: 1, Speed: 1}, "eclipse", e, 1); ok && soloRoll(s, "eclipse", 1, 1) < .01 {
+	for s := uint32(1); s < 1000000; s++ {
+		if _, ok := soloEquipmentRoll(soloDropRun{Seed: s, Mult: 1, Speed: 1}, "eclipse", e, 1); ok && soloRoll(s, "eclipse", 1, 1) < .001 {
 			return s
 		}
 	}
@@ -162,11 +162,11 @@ func TestSoloLateStageCatalogAndRelic(t *testing.T) {
 		}
 	}
 	if expected.ID == 0 {
-		t.Fatal("no seeded relic fixture")
+		t.Fatal("no seeded Tier 3 fixture")
 	}
 	a := opRequest{Secs: 35, Kills: json.RawMessage(`{"goblin_king_t":1}`), DR: json.RawMessage(`{"goblin_king_t":[[1,9],[],[0,0]]}`)}
 	g, err := soloDropGrant(stage, cfg, 35, a)
-	if err != nil || len(g.Gear) != 1 || g.Gear[0]["quality"] != 5 || g.Gear[0]["tier"] != 3 || g.Gear[0]["ilvl"] != 40 || g.Gear[0]["itemId"] != expected.ID {
+	if err != nil || len(g.Gear) != 1 || g.Gear[0]["quality"] == 5 || g.Gear[0]["tier"] != 3 || g.Gear[0]["ilvl"] != 40 || g.Gear[0]["itemId"] != expected.ID {
 		t.Fatalf("invalid throne reward: %+v, %v", g, err)
 	}
 }
@@ -418,5 +418,38 @@ func TestMariaDBSoloJewelSettlement(t *testing.T) {
 	}
 	if total != 3 {
 		t.Fatalf("want exactly three jewels: %v", jewels)
+	}
+}
+
+// The final quality bin may be reached only in a Tier 3 run with all four
+// checks. Its lower boundary varies by boss and the existing discovery curve.
+func TestNormalLootRatesAndChallenges(t *testing.T) {
+	for m := uint8(0); m < 16; m++ {
+		seed := soloChallengeSeed(173, m)
+		if soloSeedChallengeMask(seed) != m {
+			t.Fatal(m, seed)
+		}
+		if got := soloGearQuality(.9999, "", 0, false, true, m); (got == 5) != (m == 15) {
+			t.Fatal(m, got)
+		}
+	}
+	if soloSeedChallengeMask(0x7fffffff) != 0 || soloGearQuality(.9999, "", 0, false, false, 15) == 5 {
+		t.Fatal("legacy seed or earlier tier qualifies for relic")
+	}
+	if a, b := soloGearQuality(.9899, "", 0, false, true, 15), soloGearQuality(.9901, "", 0, false, true, 15); a == 5 || b != 5 {
+		t.Fatal("expected 1% base relic bin", a, b)
+	}
+	if soloRate(soloGear{Physical: true}, true) != .05 || soloRate(soloGear{Rate: 2}, true) != .1 || soloRate(soloGear{Rate: 2}, false) != .00015 {
+		t.Fatal("farewell equipment multiplier still applied")
+	}
+	for _, tc := range []struct {
+		stage string
+		easy  float64
+		want  uint8
+	}{{"geffen", 0, 15}, {"geffen", 1, 0}, {"prontera", 0, 0}} {
+		p := makeGroupDropPlan(map[string]any{"stage": tc.stage, "diff": map[string]any{"bossUp": float64(1), "revenge": float64(1), "totem": float64(1), "caster": float64(1), "easy": tc.easy}})
+		if p.cfg.ChallengeMask != tc.want {
+			t.Fatal(tc, p)
+		}
 	}
 }
