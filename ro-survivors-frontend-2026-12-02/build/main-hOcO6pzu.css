@@ -578,3 +578,18 @@ dialog#ro-chat-gear-quick {z-index:24}
 #stages.ro-expedition-phone .stg-change:disabled{opacity:.45;cursor:default}
 #stages.ro-expedition-phone .stg-change:focus-visible{outline:2px solid #bde4ff;outline-offset:-3px}
 #stages.ro-expedition-phone .stages-window>.btn-row .stg-go{min-width:0;flex:0 1 160px;white-space:nowrap}
+
+/* Fixed-size expedition creature cards, separate from skill tooltips. */
+#stg-mob-preview{
+ position:fixed;z-index:6;zoom:1;box-sizing:border-box;width:min(300px,calc(100vw - 16px));
+ height:min(244px,calc(100dvh - 16px));min-width:0;display:flex;flex-direction:column;
+ overflow:hidden;border:1px solid var(--ro-border);border-radius:11px;background:var(--ro-panel);
+ color:var(--ro-text);font-size:12px;box-shadow:0 5px 14px #24304f50;pointer-events:none
+}
+#stg-mob-preview.hidden{display:none}
+#stg-mob-preview[data-pinned]{pointer-events:auto}
+#stg-mob-preview .st-head{flex:none;box-sizing:border-box;min-height:46px}
+#stg-mob-preview .st-head>div{min-width:0}
+#stg-mob-preview .st-tags{flex:none;box-sizing:border-box;min-height:42px;align-content:start}
+#stg-mob-preview .st-drops-sub{flex:none}
+#stg-mob-preview .stg-mob-drops{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
