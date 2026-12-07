@@ -632,3 +632,8 @@ html.touch.ro-phone-plaza #lobby-ui>#lobby-chat{zoom:1}
 dialog.ro-trade-card-book .ro-card-quick.ro-material-quick{grid-template-columns:42px minmax(0,1fr)}
 dialog.ro-trade-card-book .ro-material-quick .ro-card-quick-art{width:40px;height:40px}
 dialog.ro-trade-card-book .ro-material-quick .ro-card-quick-effect{margin-top:4px}
+
+/* Mineral merchant tabs share one window height; short screens scroll the body. */
+#shop>.shop-window{box-sizing:border-box;display:flex;flex-direction:column;height:min(672px,calc(100dvh - 16px))}
+#shop>.shop-window>:is(.ro-title,.btn-row.pad){flex:none}
+#shop>.shop-window>.ro-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
