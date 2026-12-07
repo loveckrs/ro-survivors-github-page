@@ -655,3 +655,9 @@ dialog.ro-trade-card-book .ro-material-quick .ro-card-quick-effect{margin-top:4p
 #jeweler .jw-gear-grid .ro-eq-slot-hole.mvp{background:#f4bc4c}
 #jeweler .jw-gear-grid .jw-gear-gems{position:absolute;left:2px;bottom:2px;display:flex;gap:1px;pointer-events:none}
 #jeweler .jw-gear-grid .jw-gear-gems>.jw-dot{box-sizing:border-box;width:5px;height:5px;margin:0}
+
+/* Keep socketing geometry steady across equipment with different notes and sockets. */
+#jeweler.ro-jw-fixed-set>.jw-window{box-sizing:border-box;display:flex;flex-direction:column;height:min(570px,calc((100dvh - 16px) / var(--ui,1)))}
+#jeweler.ro-jw-fixed-set>.jw-window>:is(.ro-title,.btn-row.pad){flex:none}
+#jeweler.ro-jw-fixed-set>.jw-window>.jw-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#jeweler.ro-jw-fixed-set .jw-piece{min-height:48px}
