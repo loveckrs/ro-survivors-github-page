@@ -367,6 +367,8 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #cp-sock.ro-phone-sockets .ro-sock-tile>img{grid-row:1;width:100%;height:100%;min-height:0;max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto;border-radius:2px}
 #cp-sock.ro-phone-sockets .ro-sock-tile>.gs{grid-row:2}
 #cp-sock.ro-phone-sockets .ro-sock-tile:not(.filled).sock{grid-template-rows:1fr}
+#cp-sock.ro-phone-sockets .ro-sock-tile.sock>.sock-empty{position:absolute;inset:0;width:auto;height:auto;display:grid;place-items:center;font-size:0;pointer-events:none}
+#cp-sock.ro-phone-sockets .ro-sock-tile.sock>.sock-empty::before{content:"";box-sizing:border-box;width:8px;height:8px;border:1px solid currentColor;transform:rotate(45deg)}
 #cp-sock.ro-phone-sockets .ro-sock-index,#cp-sock.ro-phone-sockets .ro-sock-tile>.qty{position:absolute;z-index:1;top:1px;bottom:auto;padding:0 2px;border-radius:3px;background:#233c66e6;color:white;font-size:9px;line-height:11px}
 #cp-sock.ro-phone-sockets .ro-sock-index{left:1px}
 #cp-sock.ro-phone-sockets .ro-sock-tile>.qty{right:1px}
@@ -401,7 +403,8 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #cp-sock.ro-phone-sockets.ro-sock-embedded :is(.ro-title,.btn-row.pad){flex:none}
 #cp-sock.ro-phone-sockets.ro-sock-embedded #cp-sock-body{flex:1 1 auto;min-height:0;overflow:hidden;scrollbar-width:none}
 #cp-sock.ro-phone-sockets.ro-sock-embedded .ro-title{padding:4px 9px;background:#dce7f8;color:#284879}
-#cp-sock.ro-phone-sockets.ro-sock-embedded .sock-cards{grid-template-columns:repeat(4,minmax(0,var(--ro-sock-w)));justify-content:center}
+#cp-sock.ro-phone-sockets.ro-sock-embedded .sock-cards{grid-template-columns:repeat(5,minmax(0,1fr))}
+#cp-sock.ro-phone-sockets:not(.ro-sock-embedded) .sock-cards>.ro-sock-extra-placeholder{display:none}
 
 #cp-sock.ro-phone-sockets.ro-sock-embedded #cp-sock-body{padding:5px}
 #cp-sock.ro-phone-sockets.ro-sock-embedded .sock-row{margin:2px 0 3px}
