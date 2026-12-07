@@ -591,7 +591,11 @@ dialog#ro-chat-gear-quick {z-index:24}
 #stg-mob-preview .st-head>div{min-width:0}
 #stg-mob-preview .st-tags{flex:none;box-sizing:border-box;min-height:42px;align-content:start}
 #stg-mob-preview .st-drops-sub{flex:none}
-#stg-mob-preview .stg-mob-drops{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#stg-mob-preview .stg-mob-drops{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#stg-mob-preview .st-drops{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 5px;margin:4px 0 8px;padding:0 10px}
+#stg-mob-preview .st-drops li{min-width:0;display:grid;justify-items:center;align-content:start;gap:2px;padding:3px 1px;text-align:center;line-height:1.25}
+#stg-mob-preview .st-drops li img{width:24px;height:24px}
+#stg-mob-preview .st-drops li span{max-width:100%;overflow-wrap:anywhere}
 
 
 /* A short right-side boss stack leaves the center of combat clear. */
