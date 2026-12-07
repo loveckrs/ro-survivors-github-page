@@ -73,7 +73,7 @@ func tradeSocketTotal(s tradeSave, tracked map[int]int64) map[int]int64 {
 
 // Cloud saves may move verified cards between loose stock and verified gear,
 // but can never create provenance from client-only cards or bound equipment.
-func planTradeSocketEdits(l tradeLedger, prev, next tradeSave) ([]tradeSocketEdit, map[int]int64, error) {
+func planTradeSocketEdits(l tradeLedger, prev, next tradeSave) ([]tradeSocketEdit, map[int]int64, map[int]int64, error) {
 	before := map[string]tradePiece{}
 	for _, raw := range prev.Gear {
 		p, e := pieceOf(raw)
@@ -82,7 +82,7 @@ func planTradeSocketEdits(l tradeLedger, prev, next tradeSave) ([]tradeSocketEdi
 		}
 	}
 	var edits []tradeSocketEdit
-	added, removed, recoverable, touched := map[int]int64{}, map[int]int64{}, map[int]int64{}, map[int]int64{}
+	added, removed, recoverable, openRecoverable, touched := map[int]int64{}, map[int]int64{}, map[int]int64{}, map[int]int64{}, map[int]int64{}
 	for _, raw := range next.Gear {
 		after, e := pieceOf(raw)
 		if e != nil {
@@ -106,15 +106,15 @@ func planTradeSocketEdits(l tradeLedger, prev, next tradeSave) ([]tradeSocketEdi
 		// Keep the trusted metadata. The new proof copies only the validated slots.
 		var response map[string]json.RawMessage
 		if e = json.Unmarshal(proofRaw, &response); e != nil {
-			return nil, nil, e
+			return nil, nil, nil, e
 		}
 		response["cards"], e = json.Marshal(after.Cards)
 		if e != nil {
-			return nil, nil, e
+			return nil, nil, nil, e
 		}
 		record, e := json.Marshal(response)
 		if e != nil {
-			return nil, nil, e
+			return nil, nil, nil, e
 		}
 		edits = append(edits, tradeSocketEdit{UID: after.UID, Proof: record, Original: sameOriginal})
 		delta := map[int]int64{}
@@ -136,36 +136,57 @@ func planTradeSocketEdits(l tradeLedger, prev, next tradeSave) ([]tradeSocketEdi
 			}
 			if d < 0 {
 				removed[id] -= d
-				// State 1 includes previously transferred gear. A detached card from
-				// it is not interchangeable with a proven loose copy.
-				if sameOriginal && cardSale(id) > 0 {
+				// A card detached from open-only proof never gains original-mode credit.
+				if sameOriginal && cardSale(id) > 0 && id != arenaPrizeCard {
 					recoverable[id] -= d
+				} else if l.Mode.Mode == "open" && cardSale(id) > 0 && id != arenaPrizeCard {
+					openRecoverable[id] -= d
 				}
 			}
 		}
 	}
 	if len(edits) == 0 {
-		return nil, nil, nil
+		return nil, nil, nil, nil
 	}
 	oldTotals, newTotals := tradeSocketTotal(prev, touched), tradeSocketTotal(next, touched)
-	stock := map[int]int64{}
+	stock, openStock := map[int]int64{}, map[int]int64{}
+	usesOpen := false
 	for id := range touched {
 		loose := prev.Cards[id]
 		credit, demand := recoverable[id], added[id]
 		if next.Cards[id] != loose+removed[id]-demand || newTotals[id] > oldTotals[id] {
-			return nil, nil, nil
+			return nil, nil, nil, nil
 		}
-		verified := min(l.Cards[id], loose) + credit
-		if demand > verified || (demand > 0 && cardSale(id) == 0) {
-			return nil, nil, nil
+		base := min(l.Cards[id], loose)
+		verified := base + credit
+		unverifiedDemand := max(0, demand-verified)
+		if demand > 0 && (id == arenaPrizeCard || cardSale(id) == 0) {
+			return nil, nil, nil, nil
 		}
-		stock[id] = min(verified-demand, next.Cards[id])
+		if l.Mode.Mode == "open" {
+			open := min(l.OpenCards[id], max(0, loose-base)) + openRecoverable[id]
+			if unverifiedDemand > open {
+				return nil, nil, nil, nil
+			}
+			openStock[id] = open - unverifiedDemand
+			usesOpen = usesOpen || unverifiedDemand > 0
+		} else if unverifiedDemand > 0 {
+			return nil, nil, nil, nil
+		}
+		stock[id] = min(max(0, verified-demand), next.Cards[id])
 	}
-	return edits, stock, nil
+	if usesOpen {
+		// The save may move many cards at once. If any were provided by open-only
+		// stock, keep all resulting socket proofs out of the original ruleset.
+		for i := range edits {
+			edits[i].Original = false
+		}
+	}
+	return edits, stock, openStock, nil
 }
 
 func reconcileTradeSockets(tx *sql.Tx, id uint64, l *tradeLedger, prev, next tradeSave) error {
-	edits, stock, e := planTradeSocketEdits(*l, prev, next)
+	edits, stock, openStock, e := planTradeSocketEdits(*l, prev, next)
 	if e != nil {
 		return e
 	}
@@ -190,6 +211,16 @@ func reconcileTradeSockets(tx *sql.Tx, id uint64, l *tradeLedger, prev, next tra
 			l.Cards[card] = n
 		} else {
 			delete(l.Cards, card)
+		}
+	}
+	if len(openStock) > 0 && l.OpenCards == nil {
+		l.OpenCards = map[int]int64{}
+	}
+	for card, n := range openStock {
+		if n > 0 {
+			l.OpenCards[card] = n
+		} else {
+			delete(l.OpenCards, card)
 		}
 	}
 	return nil

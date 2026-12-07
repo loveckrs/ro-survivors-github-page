@@ -10,33 +10,48 @@ import (
 // Take one snapshot of legacy stock already persisted by the server. Do not
 // seed on every mode toggle or from a public save/registration request.
 func seedLegacyOpenCards(ctx context.Context, db *sql.DB) error {
+	return seedOpenTradeStock(ctx, db, 1)
+}
+
+// Upgrade existing saves once, before the server accepts connections. Never
+// read legacy trade credit from a new save request or a mode toggle.
+func seedOpenTradeRecovery(ctx context.Context, db *sql.DB) error {
+	return seedOpenTradeStock(ctx, db, 2)
+}
+
+func seedOpenTradeStock(ctx context.Context, db *sql.DB, version int) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	if _, err = tx.ExecContext(ctx, "INSERT IGNORE INTO trade_open_cards_bootstrap(id,done) VALUES(?,0)", version); err != nil {
+		return err
+	}
 	var done bool
-	if err = tx.QueryRowContext(ctx, "SELECT done FROM trade_open_cards_bootstrap WHERE id=1 FOR UPDATE").Scan(&done); err != nil {
+	if err = tx.QueryRowContext(ctx, "SELECT done FROM trade_open_cards_bootstrap WHERE id=? FOR UPDATE", version).Scan(&done); err != nil {
 		return err
 	}
 	if done {
 		return tx.Commit()
 	}
 	var cursor uint64
+	gear := map[string]openGearSnapshot{}
 	for {
-		rows, err := tx.QueryContext(ctx, "SELECT s.account_id,s.doc,COALESCE(w.cards,'{}') FROM account_saves s LEFT JOIN trade_wallets w ON w.account_id=s.account_id WHERE s.account_id>? ORDER BY s.account_id LIMIT 100", cursor)
+		rows, err := tx.QueryContext(ctx, "SELECT s.account_id,s.doc,COALESCE(w.cards,'{}'),COALESCE(o.cards,'{}') FROM account_saves s LEFT JOIN trade_wallets w ON w.account_id=s.account_id LEFT JOIN trade_open_cards o ON o.account_id=s.account_id WHERE s.account_id>? ORDER BY s.account_id LIMIT 100", cursor)
 		if err != nil {
 			return err
 		}
 		type accountStock struct {
 			id    uint64
 			cards map[int]int64
+			open  map[int]int64
 		}
 		var batch []accountStock
 		for rows.Next() {
 			var id uint64
-			var doc, wallet []byte
-			if err = rows.Scan(&id, &doc, &wallet); err != nil {
+			var doc, wallet, open []byte
+			if err = rows.Scan(&id, &doc, &wallet, &open); err != nil {
 				rows.Close()
 				return err
 			}
@@ -45,19 +60,29 @@ func seedLegacyOpenCards(ctx context.Context, db *sql.DB) error {
 			if e != nil {
 				continue // Invalid saves must not become a trading source.
 			}
-			verified := map[int]int64{}
+			if version >= 2 {
+				collectOpenGear(gear, id, save)
+			}
+			verified, existing := map[int]int64{}, map[int]int64{}
+			if err = json.Unmarshal(open, &existing); err != nil {
+				rows.Close()
+				return err
+			}
+			if existing == nil {
+				existing = map[int]int64{}
+			}
 			if err = json.Unmarshal(wallet, &verified); err != nil {
 				rows.Close()
 				return err
 			}
 			extra := map[int]int64{}
 			for id, n := range save.Cards {
-				if legacy := n - max(0, verified[id]); legacy > 0 && id != arenaPrizeCard && cardSale(id) > 0 {
+				if legacy := n - max(0, verified[id]) - max(0, existing[id]); legacy > 0 && id != arenaPrizeCard && cardSale(id) > 0 {
 					extra[id] = legacy
 				}
 			}
 			if len(extra) > 0 {
-				batch = append(batch, accountStock{id, extra})
+				batch = append(batch, accountStock{id, extra, existing})
 			}
 		}
 		err = rows.Err()
@@ -68,36 +93,21 @@ func seedLegacyOpenCards(ctx context.Context, db *sql.DB) error {
 		for _, row := range batch {
 			// Preserve any explicitly bound card grants that can be identified
 			// from historical claimed mail, even if they share a catalog ID.
-			gifts, err := tx.QueryContext(ctx, "SELECT attachment FROM game_mail WHERE account_id=? AND claimed_at IS NOT NULL AND JSON_EXTRACT(attachment,'$.bound')=true", row.id)
+			bound, err := readSnapshotBoundCards(ctx, tx, row.id)
 			if err != nil {
 				return err
 			}
-			for gifts.Next() {
-				var raw []byte
-				var gift mailAttachment
-				if err = gifts.Scan(&raw); err == nil {
-					err = json.Unmarshal(raw, &gift)
+			for id, n := range bound {
+				row.cards[id] -= min(row.cards[id], n)
+				if row.cards[id] <= 0 {
+					delete(row.cards, id)
 				}
-				if err != nil {
-					gifts.Close()
-					return err
-				}
-				for id, n := range gift.Cards {
-					if n > 0 {
-						row.cards[id] -= min(row.cards[id], n)
-						if row.cards[id] <= 0 {
-							delete(row.cards, id)
-						}
-					}
-				}
-			}
-			err = gifts.Err()
-			gifts.Close()
-			if err != nil {
-				return err
 			}
 			if len(row.cards) > 0 {
-				if err = writeLegacyOpenCards(tx, row.id, row.cards); err != nil {
+				for id, count := range row.cards {
+					row.open[id] += count
+				}
+				if err = writeLegacyOpenCards(tx, row.id, row.open); err != nil {
 					return err
 				}
 			}
@@ -113,10 +123,40 @@ func seedLegacyOpenCards(ctx context.Context, db *sql.DB) error {
 			break
 		}
 	}
-	if _, err = tx.ExecContext(ctx, "UPDATE trade_open_cards_bootstrap SET done=1 WHERE id=1"); err != nil {
+	if version >= 2 {
+		if err = recoverOpenGear(ctx, tx, gear); err != nil {
+			return err
+		}
+	}
+	if _, err = tx.ExecContext(ctx, "UPDATE trade_open_cards_bootstrap SET done=1 WHERE id IN (1,?)", version); err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+func readSnapshotBoundCards(ctx context.Context, tx *sql.Tx, account uint64) (map[int]int64, error) {
+	rows, err := tx.QueryContext(ctx, "SELECT attachment FROM game_mail WHERE account_id=? AND claimed_at IS NOT NULL AND JSON_EXTRACT(attachment,'$.bound')=true", account)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	bound := map[int]int64{}
+	for rows.Next() {
+		var raw []byte
+		var gift mailAttachment
+		if err = rows.Scan(&raw); err == nil {
+			err = json.Unmarshal(raw, &gift)
+		}
+		if err != nil {
+			return nil, err
+		}
+		for id, n := range gift.Cards {
+			if n > 0 {
+				bound[id] = min(1_000_000_000_000, bound[id]+min(n, 1_000_000_000_000))
+			}
+		}
+	}
+	return bound, rows.Err()
 }
 
 func readLegacyOpenCards(tx *sql.Tx, id uint64) (map[int]int64, error) {

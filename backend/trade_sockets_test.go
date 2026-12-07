@@ -21,7 +21,7 @@ func TestTradeSocketProofConservation(t *testing.T) {
 	l := tradeLedger{Mode: tradeMode{Mode: "original"}, Cards: map[int]int64{armorCard: 1}, Gear: map[string]ownedTradeGear{uid: {Raw: pristine}}}
 	check := func(name string, ledger tradeLedger, a, b tradeSave, want bool, remaining int64) {
 		t.Helper()
-		edits, stock, e := planTradeSocketEdits(ledger, a, b)
+		edits, stock, _, e := planTradeSocketEdits(ledger, a, b)
 		if e != nil || (len(edits) > 0) != want {
 			t.Fatalf("%s: edits=%v err=%v", name, edits, e)
 		}
@@ -144,5 +144,35 @@ func TestMariaDBTradeSocketProof(t *testing.T) {
 	piece, e := pieceOf(got.Gear[0])
 	if e != nil || !slices.Equal(piece.Cards, []int{4001}) {
 		t.Fatalf("card did not follow the equipment: %v %v", piece, e)
+	}
+}
+
+func TestOpenOnlyCardSocketRoundTrip(t *testing.T) {
+	const card, uid = 4001, "legacy-open-proof"
+	raw := socketTestPiece(uid, 2302, 2, 0)
+	fitted := socketTestPiece(uid, 2302, 2, card)
+	loose := tradeSave{Gear: []json.RawMessage{raw}, Cards: map[int]int64{card: 1}}
+	slotted := tradeSave{Gear: []json.RawMessage{fitted}, Cards: map[int]int64{}}
+	l := tradeLedger{Mode: tradeMode{Mode: "open", Ready: true}, OpenCards: map[int]int64{card: 1},
+		Gear: map[string]ownedTradeGear{uid: {Raw: raw}}}
+	edits, standard, open, err := planTradeSocketEdits(l, loose, slotted)
+	if err != nil || len(edits) != 1 || edits[0].Original || standard[card] != 0 || open[card] != 0 {
+		t.Fatalf("wrong insert proof: %v %v %v %v", edits, standard, open, err)
+	}
+	l.Mode.Mode = "original"
+	if edits, _, _, err = planTradeSocketEdits(l, loose, slotted); err != nil || len(edits) != 0 {
+		t.Fatalf("original mode accepted open-only copy: %v %v", edits, err)
+	}
+	l.Mode.Mode = "open"
+	l.OpenCards = nil
+	l.Gear[uid] = ownedTradeGear{Raw: raw, OpenRaw: fitted, Status: 1}
+	edits, standard, open, err = planTradeSocketEdits(l, slotted, loose)
+	if err != nil || len(edits) != 1 || edits[0].Original || standard[card] != 0 || open[card] != 1 {
+		t.Fatalf("wrong detach credit: %v %v %v %v", edits, standard, open, err)
+	}
+	fake := loose
+	fake.Cards = map[int]int64{card: 2}
+	if edits, _, _, err = planTradeSocketEdits(l, slotted, fake); err != nil || len(edits) != 0 {
+		t.Fatalf("duplicated loose copy accepted: %v %v", edits, err)
 	}
 }

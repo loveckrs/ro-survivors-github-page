@@ -361,6 +361,12 @@ func tradeReconcileSave(tx *sql.Tx, id uint64, previous tradeSave, s *tradeSave,
 	if err = reconcileTradeSockets(tx, id, &l, previous, *s); err != nil {
 		return false, err
 	}
+	previousUIDs := make(map[string]bool, len(previous.Gear))
+	for _, raw := range previous.Gear {
+		if piece, e := pieceOf(raw); e == nil {
+			previousUIDs[piece.UID] = true
+		}
+	}
 	added := map[string]bool{}
 	for _, uid := range bound {
 		added[uid] = true
@@ -378,9 +384,19 @@ func tradeReconcileSave(tx *sql.Tx, id uint64, previous tradeSave, s *tradeSave,
 		}
 		seen[p.UID] = true
 		rec, ok := l.Gear[p.UID]
-		if strings.HasPrefix(p.UID, tradePrefix) && !ok {
-			filtered = true
-			continue
+		if !ok {
+			known := strings.HasPrefix(p.UID, tradePrefix)
+			// A snapshot-restored legacy UID must not reappear on the sender
+			// after transfer, sale or destruction, even without an srv- prefix.
+			if !known && !previousUIDs[p.UID] {
+				if err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM trade_gear WHERE uid=?)", p.UID).Scan(&known); err != nil {
+					return false, err
+				}
+			}
+			if known {
+				filtered = true
+				continue
+			}
 		}
 		out = append(out, raw)
 		if !ok {
