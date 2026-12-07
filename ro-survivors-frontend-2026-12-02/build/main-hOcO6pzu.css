@@ -21,11 +21,42 @@ html.touch.ro-phone-plaza #party-frame .pf-info{min-width:0;align-items:baseline
 html.touch.ro-phone-plaza #party-frame .pf-info>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.touch.ro-phone-plaza #party-frame .pf-leave{justify-self:stretch;min-height:29px;background:linear-gradient(#f7faff,#e0eafa);border-color:#adbfd9;border-radius:7px}
 
-/* The mobile plaza dock uses the same idle and pressed surfaces as the inventory tabs. */
-html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav{gap:4px;padding-inline:0;background:transparent}
-html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-btn{grid-template-rows:18px auto;border:1px solid var(--ro-line);background:var(--ro-panel-2);color:var(--ro-blue-3);font-weight:800}
-html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-btn:active{border-color:var(--ro-blue-2);background:var(--ro-title);color:white;text-shadow:1px 1px 0 #1d2d57}
-html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-plaza-nav-icon{width:18px;height:18px}
+/* Mobile plaza controls use the equipment-slot surface, without a tray. */
+html.touch.ro-phone-plaza #lobby-ui {
+ --ro-plaza-button:linear-gradient(180deg,#fafbff 0%,#edf2fb 56%,#e4eaf7 100%);
+ --ro-plaza-button-line:#aab8d4;
+ --ro-plaza-button-ink:#274578;
+ --ro-plaza-button-shadow:inset 0 1px #fff,inset 0 -1px #91a6cf30,0 2px 3px #1d2d5630;
+ --ro-plaza-button-active:linear-gradient(180deg,#e4edff,#cfddf7);
+}
+html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav {
+ gap:5px;padding-inline:0;background:transparent;
+}
+html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-btn,
+html.touch.ro-phone-plaza #lobby-ui>#chat-toggle,
+html.touch.ro-phone-plaza #lobby-ui>#chat-emote.ro-emote-dock {
+ border:1px solid var(--ro-plaza-button-line);
+ border-radius:11px;background:var(--ro-plaza-button);
+ box-shadow:var(--ro-plaza-button-shadow);color:var(--ro-plaza-button-ink);
+}
+html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-btn {
+ grid-template-rows:21px auto;gap:2px;font-weight:800;
+}
+html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-btn:active,
+html.touch.ro-phone-plaza #lobby-ui>#chat-toggle:is(.on,:active),
+html.touch.ro-phone-plaza #lobby-ui>#chat-emote.ro-emote-dock:is(.on,:active) {
+ border-color:#7a95c4;background:var(--ro-plaza-button-active);color:#203c70;
+ box-shadow:inset 0 1px 2px #637fa940;text-shadow:none;
+}
+html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-plaza-nav-icon {
+ width:19px;height:19px;align-self:center;
+}
+html.touch.ro-phone-plaza #lobby-ui #lobby-actions.ro-plaza-nav .ro-plaza-nav-label {
+ font-size:clamp(11px,3vw,13px);letter-spacing:.02em;
+}
+html.touch.ro-phone-plaza #lobby-ui>:is(#chat-toggle,#chat-emote.ro-emote-dock):focus-visible {
+ outline:2px solid #5377b5;outline-offset:2px;
+}
 
 /* Phone trade: presentation only. Offers, lock, confirmation and chat use the original handlers. */
 #trade.ro-trade-phone .trade-window{zoom:1;box-sizing:border-box;width:min(470px,calc(100vw - max(8px,env(safe-area-inset-left,0px)) - max(8px,env(safe-area-inset-right,0px))));max-height:calc(100dvh - max(8px,env(safe-area-inset-top,0px)) - max(8px,env(safe-area-inset-bottom,0px)));border-radius:15px}
