@@ -660,4 +660,6 @@ dialog.ro-trade-card-book .ro-material-quick .ro-card-quick-effect{margin-top:4p
 #jeweler.ro-jw-fixed-set>.jw-window{box-sizing:border-box;display:flex;flex-direction:column;height:min(570px,calc((100dvh - 16px) / var(--ui,1)))}
 #jeweler.ro-jw-fixed-set>.jw-window>:is(.ro-title,.btn-row.pad){flex:none}
 #jeweler.ro-jw-fixed-set>.jw-window>.jw-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-#jeweler.ro-jw-fixed-set .jw-piece{min-height:48px}
+#jeweler.ro-jw-fixed-set .jw-piece{height:50px;min-height:50px}
+#jeweler.ro-jw-fixed-set .jw-piece>div:last-child{min-width:0;display:grid;grid-template-rows:repeat(3,15px);line-height:15px}
+#jeweler.ro-jw-fixed-set .jw-piece>div:last-child>:is(b,small){display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:15px}
