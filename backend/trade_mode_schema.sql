@@ -20,3 +20,14 @@ CREATE TABLE IF NOT EXISTS trade_rule_settings (
  id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
  settings JSON NOT NULL
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS trade_open_cards (
+ account_id BIGINT UNSIGNED PRIMARY KEY,
+ cards JSON NOT NULL,
+ FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS trade_open_cards_bootstrap (
+ id TINYINT UNSIGNED PRIMARY KEY,
+ done TINYINT NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+INSERT IGNORE INTO trade_open_cards_bootstrap(id,done) VALUES (1,0);

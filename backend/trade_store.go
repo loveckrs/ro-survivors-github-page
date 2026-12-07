@@ -171,6 +171,7 @@ type tradeLedger struct {
 	UnsafeKafra int64
 	Gear        map[string]ownedTradeGear
 	Cards       map[int]int64
+	OpenCards   map[int]int64
 	Kafra       int64
 }
 
@@ -186,6 +187,10 @@ func loadTradeLedger(tx *sql.Tx, id uint64) (tradeLedger, error) {
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return l, err
 		}
+	}
+	l.OpenCards, err = readLegacyOpenCards(tx, id)
+	if err != nil {
+		return l, err
 	}
 	var cards []byte
 	err = tx.QueryRow("SELECT cards,kafra FROM trade_wallets WHERE account_id=?", id).Scan(&cards, &l.Kafra)
@@ -234,6 +239,9 @@ func writeTradeWallet(tx *sql.Tx, id uint64, l tradeLedger) error {
 			_, e = tx.Exec("DELETE FROM trade_open_wallets WHERE account_id=?", id)
 		}
 	}
+	if e == nil && l.OpenCards != nil {
+		e = writeLegacyOpenCards(tx, id, l.OpenCards)
+	}
 	return e
 }
 func (l tradeLedger) available(s tradeSave) tradeLedger {
@@ -241,8 +249,12 @@ func (l tradeLedger) available(s tradeSave) tradeLedger {
 	if l.Mode.Mode == "open" {
 		a.Kafra = max(0, s.Kafra-l.UnsafeKafra)
 	}
-	for id, n := range l.Cards {
-		if count := min(n, s.Cards[id]); count > 0 && cardSale(id) > 0 {
+	for id, owned := range s.Cards {
+		count := min(owned, l.Cards[id])
+		if l.Mode.Mode == "open" {
+			count += min(owned-count, l.OpenCards[id])
+		}
+		if count > 0 && id != arenaPrizeCard && cardSale(id) > 0 {
 			a.Cards[id] = count
 		}
 	}
@@ -399,6 +411,7 @@ func tradeReconcileSave(tx *sql.Tx, id uint64, previous tradeSave, s *tradeSave,
 			delete(l.Cards, cid)
 		}
 	}
+	l.capOpenCards(*s)
 	l.Kafra = min(l.Kafra, s.Kafra)
 	return filtered, writeTradeWallet(tx, id, l)
 }

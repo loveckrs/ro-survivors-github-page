@@ -41,6 +41,7 @@ func tradeSell(ctx context.Context, db *sql.DB, id uint64, uids []string, cards 
 	if err != nil {
 		return nil, err
 	}
+	p.Ledger.capOpenCards(p.Save)
 	raw, err := updateTradeSave(tx, id, p.Save)
 	if err != nil {
 		return nil, err
@@ -121,11 +122,13 @@ func merchantApplySale(tx *sql.Tx, p *tradePlayer, requested map[string]bool, st
 			if rec.Status == 0 || rec.Status == 1 || rec.Status == 4 {
 				canonical := gearSale(original)
 				if piece.Item == original.Item {
-     tradable += min(price,canonical)
-     trusted,e:=pieceOf(tradeOpenPiece(rec))
-     if e!=nil{return 0,e}
-     verifiedOpen+=min(price,gearSale(trusted))
-    }
+					tradable += min(price, canonical)
+					trusted, e := pieceOf(tradeOpenPiece(rec))
+					if e != nil {
+						return 0, e
+					}
+					verifiedOpen += min(price, gearSale(trusted))
+				}
 			}
 			res, err := tx.Exec("UPDATE trade_gear SET state=2 WHERE uid=? AND account_id=? AND state IN (0,1,3,4)", piece.UID, p.ID)
 			if err != nil {

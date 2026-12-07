@@ -271,7 +271,7 @@ func tradePreview(db *sql.DB, a, b uint64, offers [2]tradeOfferData, opening boo
 	err = tx.Commit()
 	return
 }
-func takeTradeOffer(p *tradePlayer, o tradeOfferData, verified int64) error {
+func takeTradeOffer(p *tradePlayer, o tradeOfferData, verified int64, legacy map[int]int64) error {
 	take := map[string]bool{}
 	for _, g := range o.Gear {
 		take[g["uid"].(string)] = true
@@ -289,11 +289,17 @@ func takeTradeOffer(p *tradePlayer, o tradeOfferData, verified int64) error {
 	p.Save.Gear = left
 	for _, stack := range o.Cards {
 		id, n := stack[0], int64(stack[1])
-		if p.Save.Cards[id] < n || p.Ledger.Cards[id] < n {
+		regular := min(n, p.Ledger.Cards[id])
+		extra := n - regular
+		if p.Save.Cards[id] < n || (extra > 0 && (p.Ledger.Mode.Mode != "open" || p.Ledger.OpenCards[id] < extra)) {
 			return errTradeMissing
 		}
 		p.Save.Cards[id] -= n
-		p.Ledger.Cards[id] -= n
+		p.Ledger.Cards[id] -= regular
+		if extra > 0 {
+			p.Ledger.OpenCards[id] -= extra
+			legacy[id] += extra
+		}
 		if p.Save.Cards[id] == 0 {
 			delete(p.Save.Cards, id)
 		}
@@ -308,7 +314,7 @@ func takeTradeOffer(p *tradePlayer, o tradeOfferData, verified int64) error {
 	p.Ledger.Kafra -= verified
 	return nil
 }
-func receiveTradeOffer(tx *sql.Tx, to *tradePlayer, from uint64, o tradeOfferData, verified int64) error {
+func receiveTradeOffer(tx *sql.Tx, to *tradePlayer, from uint64, o tradeOfferData, verified int64, legacy map[int]int64) error {
 	for _, g := range o.Gear {
 		uid := g["uid"].(string)
 		for _, rr := range to.Save.Gear {
@@ -346,8 +352,15 @@ func receiveTradeOffer(tx *sql.Tx, to *tradePlayer, from uint64, o tradeOfferDat
 		if id == arenaPrizeCard || cardSale(id) <= 0 {
 			return errTradeMissing
 		}
-		to.Ledger.Cards[id] += n
-		if !validTradeAmount(to.Ledger.Cards[id]) || to.Ledger.Cards[id] > to.Save.Cards[id] {
+		extra := legacy[id]
+		to.Ledger.Cards[id] += n - extra
+		if extra > 0 {
+			if to.Ledger.OpenCards == nil {
+				to.Ledger.OpenCards = map[int]int64{}
+			}
+			to.Ledger.OpenCards[id] += extra
+		}
+		if total := to.Ledger.Cards[id] + to.Ledger.OpenCards[id]; !validTradeAmount(total) || total > to.Save.Cards[id] {
 			return errTradeMissing
 		}
 	}
@@ -416,6 +429,7 @@ func commitTrade(db *sql.DB, key string, a, b uint64, offers [2]tradeOfferData, 
 	if _, err = tx.Exec("INSERT INTO trade_history(trade_id,account_lo,account_hi,trade_day) VALUES(?,?,?,UTC_DATE())", key, lo, hi); err != nil {
 		return
 	}
+	legacyCards := [2]map[int]int64{{}, {}}
 	var verified [2]int64
 	for i := range players {
 		verified[i] = quotes[i].Offer.Kafra
@@ -423,12 +437,12 @@ func commitTrade(db *sql.DB, key string, a, b uint64, offers [2]tradeOfferData, 
 			personal := max(0, players[i].Save.Kafra-players[i].Ledger.UnsafeKafra-players[i].Ledger.Kafra)
 			verified[i] = max(0, verified[i]-personal)
 		}
-		if err = takeTradeOffer(&players[i], quotes[i].Offer, verified[i]); err != nil {
+		if err = takeTradeOffer(&players[i], quotes[i].Offer, verified[i], legacyCards[i]); err != nil {
 			return
 		}
 	}
 	for i := range players {
-		if err = receiveTradeOffer(tx, &players[i], players[1-i].ID, quotes[1-i].Offer, verified[1-i]); err != nil {
+		if err = receiveTradeOffer(tx, &players[i], players[1-i].ID, quotes[1-i].Offer, verified[1-i], legacyCards[1-i]); err != nil {
 			return
 		}
 	}
