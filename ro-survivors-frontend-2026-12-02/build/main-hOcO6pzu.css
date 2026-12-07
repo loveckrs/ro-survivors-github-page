@@ -335,3 +335,6 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-effect{min-width:76px
 /* Give card names a natural width instead of sizing only from effect text. */
 dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy{min-width:min(124px,39vw)}
 dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-name{contain:none;overflow-wrap:break-word}
+
+.ro-gear-job-row{display:block;line-height:1.25;overflow-wrap:anywhere}
+.ro-gear-job-row .ro-gear-job-other{color:#b42328}
