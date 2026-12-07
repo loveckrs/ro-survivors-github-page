@@ -341,16 +341,17 @@ func receiveTradeOffer(tx *sql.Tx, to *tradePlayer, from uint64, o tradeOfferDat
 		if !validTradeAmount(to.Save.Cards[id]) {
 			return errTradeMissing
 		}
-		// A loose ordinary card already passed the sender's verified wallet check.
-		// Move that proof with the card; never promote old saves or bound grants.
-		if tradeCatalog.Cards[id].Kind == "normal" {
-			to.Ledger.Cards[id] += n
-			if !validTradeAmount(to.Ledger.Cards[id]) || to.Ledger.Cards[id] > to.Save.Cards[id] {
-				return errTradeMissing
-			}
+		// The quoted loose stack was debited from the sender's verified wallet.
+		// Move the same proof for every eligible card, regardless of rarity.
+		if id == arenaPrizeCard || cardSale(id) <= 0 {
+			return errTradeMissing
+		}
+		to.Ledger.Cards[id] += n
+		if !validTradeAmount(to.Ledger.Cards[id]) || to.Ledger.Cards[id] > to.Save.Cards[id] {
+			return errTradeMissing
 		}
 	}
-	// Rare cards and gear keep their existing transfer restrictions; Kafra remains tradable.
+	// Kafra remains tradable; gear retains the mode-specific restrictions.
 	to.Save.Kafra += o.Kafra
 	to.Ledger.Kafra += verified
 	if !validTradeAmount(to.Save.Kafra) || !validTradeAmount(to.Ledger.Kafra) {

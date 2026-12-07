@@ -186,7 +186,7 @@ func TestMariaDBTradeAtomic(t *testing.T) {
 	}
 	r, sa, va := testGet(t, db, a)
 	_, sb, vb := testGet(t, db, b)
-	if len(sa.Gear) != 0 || len(sb.Gear) != 1 || sb.Cards[4001] != 2 || sb.Cards[4266] != 1 || len(vb["uids"].([]string)) != 0 || vb["cards"].(map[int]int64)[4001] != 2 || vb["cards"].(map[int]int64)[4266] != 0 || r != 2 {
+	if len(sa.Gear) != 0 || len(sb.Gear) != 1 || sb.Cards[4001] != 2 || sb.Cards[4266] != 1 || len(vb["uids"].([]string)) != 0 || vb["cards"].(map[int]int64)[4001] != 2 || vb["cards"].(map[int]int64)[4266] != 1 || r != 2 {
 		t.Fatalf("settlement state: %d %v %v %v %v", r, sa, va, sb, vb)
 	}
 	if _, e = commitTrade(db, key, a, b, [2]tradeOfferData{x, z}, [2]int64{0, 0}); e == nil {
@@ -468,26 +468,60 @@ func TestMariaDBTradeRecheckAfterQuote(t *testing.T) {
 	}
 }
 
-func TestMariaDBTradeOrdinaryCardCanBeRetraded(t *testing.T) {
+func TestMariaDBTradeAllUnboundCardsCanBeRetraded(t *testing.T) {
 	db := testDB(t)
 	a, _ := testAccount(t, db, 4, 0)
 	b, _ := testAccount(t, db, 4, 0)
 	c, _ := testAccount(t, db, 4, 0)
-	testGrant(t, db, a, false, []int{4001})
+	const normal, mini, mvp = 4001, 4266, 4123
+	testGrant(t, db, a, false, []int{normal, mini, mvp})
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	player, err := tradeLoadPlayer(tx, a, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A bound copy of the same catalog ID stays separate from the verified
+	// loose copy. A unique arena prize must not gain any wallet balance.
+	if err = applyMailAttachment(tx, &player, mailAttachment{Cards: map[int]int64{normal: 1, arenaPrizeCard: 1}, Bound: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = updateTradeSave(tx, a, player.Save); err != nil {
+		t.Fatal(err)
+	}
+	if err = tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
 	for _, pair := range [][2]uint64{{a, b}, {b, c}} {
 		testExec(t, db, "INSERT INTO friends(user_id,friend_id,user_name,friend_name,affinity) VALUES(?,?, 'giver','receiver',30)", pair[0], pair[1])
 	}
 	offer := emptyTradeOffer()
-	offer.Cards = [][]int{{4001, 1}}
+	offer.Cards = [][]int{{normal, 1}, {mini, 1}, {mvp, 1}}
+	for _, stack := range [][]int{{normal, 2}, {arenaPrizeCard, 1}} {
+		bound := emptyTradeOffer()
+		bound.Cards = [][]int{stack}
+		if _, _, _, err := tradePreview(db, a, b, [2]tradeOfferData{bound, emptyTradeOffer()}, false); !errors.Is(err, errTradeMissing) {
+			t.Fatalf("bound or prize card became offerable: %v", err)
+		}
+	}
 	for _, pair := range [][2]uint64{{a, b}, {b, c}} {
 		if _, err := commitTrade(db, testKey(t), pair[0], pair[1], [2]tradeOfferData{offer, emptyTradeOffer()}, [2]int64{}); err != nil {
 			t.Fatal(err)
 		}
 		_, before, ledgerBefore := testGet(t, db, pair[0])
 		_, after, ledgerAfter := testGet(t, db, pair[1])
-		if before.Cards[4001] != 0 || ledgerBefore["cards"].(map[int]int64)[4001] != 0 ||
-			after.Cards[4001] != 1 || ledgerAfter["cards"].(map[int]int64)[4001] != 1 {
-			t.Fatalf("ordinary card or its proof duplicated or lost: %v %v", ledgerBefore, ledgerAfter)
+		for _, id := range []int{normal, mini, mvp} {
+			wantLeft := int64(0)
+			if pair[0] == a && id == normal {
+				wantLeft = 1 // bound copy is still in the album
+			}
+			if before.Cards[id] != wantLeft || ledgerBefore["cards"].(map[int]int64)[id] != 0 ||
+				after.Cards[id] != 1 || ledgerAfter["cards"].(map[int]int64)[id] != 1 {
+				t.Fatalf("card %d or its proof duplicated or lost: %v %v", id, ledgerBefore, ledgerAfter)
+			}
 		}
 	}
 	if _, err := commitTrade(db, testKey(t), b, c, [2]tradeOfferData{offer, emptyTradeOffer()}, [2]int64{}); !errors.Is(err, errTradeMissing) {
