@@ -497,3 +497,11 @@ html #ro-battle-chat #chat-log,html #ro-battle-chat #lobby-chat.typing #chat-log
  box-sizing:border-box;max-width:380px;pointer-events:auto;z-index:3;
  overscroll-behavior:contain;
 }
+
+/* Shared equipment-sheet sections; occupants keep their original card links. */
+.ro-bag-detail-stats.ro-gear-stat-sections{display:grid;gap:4px;min-width:0}
+.ro-bag-detail-stats.ro-gear-stat-sections:empty{display:none}
+.ro-gear-stat-sections .ro-gear-stat-section{min-width:0}
+.ro-gear-stat-sections .ro-gear-stat-section>.ro-bag-detail-subtitle{display:block;margin:0 0 1px;font-weight:800;color:#496598}
+.ro-gear-stat-sections .ro-gear-stat-section+.ro-gear-stat-section{border-top:1px solid var(--ro-line);padding-top:3px}
+.ro-gear-stat-sections .ro-gear-stat-section .ro-gear-no-cards{grid-column:1/-1;font-weight:500}

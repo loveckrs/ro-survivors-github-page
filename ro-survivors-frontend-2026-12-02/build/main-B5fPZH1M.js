@@ -1711,7 +1711,7 @@ function roCharPrepareUnifiedGear(detail,item,job){
   name.after(badge);
  }
  detail.querySelector(".ro-bag-detail-sockets")?.remove();
- roTradeBoxGearStats(detail);
+ roTradeBoxGearStats(detail,item.cards.length>0);
  const shade=detail.closest(".ro-cp-shade");
  if(!shade)return;
  const layer=shade.roGearSocketPeek??(shade.roGearSocketPeek={job});
@@ -1740,7 +1740,7 @@ function roPlaceUnifiedGear(shade,anchor){
  }
  shade.style.setProperty("--ro-card-left",Math.round(Math.max(l+pad,Math.min(l+w-width-pad,x)))+"px");
  shade.style.setProperty("--ro-card-top",Math.round(Math.max(t+pad,Math.min(t+h-height-pad,y)))+"px");
- roTradeFitEffectRows(shade.querySelector(".browse-detail:not([hidden]) .ro-bag-detail-stats .bon-list"));
+ roGearFitStatSections(shade.querySelector(".browse-detail:not([hidden]) .ro-bag-detail-stats"));
 }
 const roBagActionIcons={"cp-ro-bag-equip":"<path d=\"m8 4-5 3 2.5 4L8 9.5V20h8V9.5l2.5 1.5L21 7l-5-3a4 4 0 0 1-8 0Z\"/>","cp-ro-bag-unequip":"<path d=\"m8 3-5 3 2.5 4L8 8.5V14h8V8.5l2.5 1.5L21 6l-5-3a4 4 0 0 1-8 0ZM12 17v5m-3-3 3 3 3-3\"/>","cp-ro-bag-insert-card":"<rect x=\"6\" y=\"3\" width=\"12\" height=\"18\" rx=\"2\"/><path d=\"m12 8 3.5 4-3.5 4-3.5-4Z\"/>","cp-ro-bag-compare":"<path d=\"M20 7H4m4-4L4 7l4 4m-4 6h16m-4-4 4 4-4 4\"/>","cp-chatlink":"<path d=\"M21 11.6a8.8 8.8 0 0 1-8.9 8.4 9 9 0 0 1-3.2-.6L4 21l1.3-3.6A8 8 0 0 1 3 11.6 8.8 8.8 0 0 1 12.1 3a8.8 8.8 0 0 1 8.9 8.6Z\"/><path d=\"M8 12h.01m4 0h.01m4 0h.01\" stroke-width=\"2.6\"/>","cp-safe":"<rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 1 1 8 0v3m-4 4v3\"/>","cp-discard":"<path d=\"M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7\"/>"};
 const roBagUnlockIcon="<rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 0 1 7.8-1.2M12 14v3\"/>";
@@ -2618,20 +2618,43 @@ function roTradeQuickDetail(tile,account,trade,fallback){
     ${stat.length?`<div class="base-stats">${stat.join(" · ")}</div>`:""}${Am(gear,true)}
   </div></div><div class="ro-trade-gear-markup" hidden>${roEquipSlotBadges(gear)}</div>`;
 }
-function roTradeBoxGearStats(content){
+function roTradeBoxGearStats(content,hasSlots=!!content.querySelector(".ro-trade-name-slots")){
   const stats=content.querySelector(".ro-bag-detail-stats");
   if(!stats)return null;
-  const list=stats.querySelector(".bon-list")??document.createElement("ul");
-  if(!list.isConnected&&!stats.contains(list)){list.className="bon-list";stats.append(list);}
-  const base=stats.querySelector(".base-stats");
-  if(base){
-    const rows=base.textContent.split(" · ").filter(Boolean).map(text=>{
-      const li=document.createElement("li");li.className="ro-trade-base-effect";li.textContent=text;return li;
-    });
-    list.prepend(...rows);base.remove();
+  if(stats.classList.contains("ro-gear-stat-sections"))return stats;
+  const base=(stats.querySelector(".base-stats")?.textContent??"").split(" · ").map(text=>text.trim()).filter(Boolean).map(text=>{
+    const row=document.createElement("li");
+    row.className="ro-trade-base-effect";row.textContent=text;
+    return row;
+  });
+  const bonus=[],cards=[];
+  for(const cell of stats.querySelectorAll(".bon-list>li")){
+    (cell.matches(".bon-card:not(.bon-jewel)")?cards:bonus).push(cell);
   }
-
-  return list;
+  stats.replaceChildren();
+  stats.classList.add("ro-gear-stat-sections");
+  const add=(kind,title,rows)=>{
+    if(!rows.length)return;
+    const section=document.createElement("section"),heading=document.createElement("b"),list=document.createElement("ul");
+    section.className="ro-gear-stat-section";
+    section.dataset.gearStat=kind;
+    heading.className="ro-bag-detail-subtitle";heading.textContent=title;
+    list.className="bon-list";list.append(...rows);section.append(heading,list);stats.append(section);
+  };
+  add("base",S("Estadísticas base","Base equipment stats","裝備基礎屬性","Atributos base","装備の基本能力"),base);
+  add("bonus",S("Atributos adicionales","Additional stats","附加屬性","Atributos adicionais","追加能力"),bonus);
+  if(hasSlots){
+    if(!cards.length){
+      const empty=document.createElement("li");empty.className="ro-gear-no-cards";
+      empty.textContent=S("Sin cartas insertadas","No cards inserted","未插卡","Sem cartas inseridas","カード未装着");
+      cards.push(empty);
+    }
+    add("cards",S("Efectos de cartas","Card effects","卡片效果","Efeitos das cartas","カード効果"),cards);
+  }
+  return stats;
+}
+function roGearFitStatSections(stats){
+  stats?.querySelectorAll(".bon-list").forEach(roTradeFitEffectRows);
 }
 const roGearFontRefit=new WeakSet();
 function roTradeFitEffectRows(list){
@@ -2743,7 +2766,7 @@ function roTradeQuickOpen(trade,tile,title,markup,action,run,cardBook=false){
     if(compactCard)dialog.style.maxWidth=Math.min(300,room)+"px";
     const maxHeight=Math.max(1,Math.min(fullGear?324:344,h-2*pad));
     dialog.style.maxHeight=maxHeight+"px";
-    if(fullGear){dialog.style.height=maxHeight+"px";roTradeFitEffectRows(effects);}
+    if(fullGear){dialog.style.height=maxHeight+"px";roGearFitStatSections(effects);}
     const r=tile.getBoundingClientRect(),box=dialog.getBoundingClientRect(),width=box.width,height=box.height;
     const clamp=(value,start,end)=>Math.max(start,Math.min(end,value));
     const right=l+w-pad-r.right-gap,left=r.left-l-pad-gap;
