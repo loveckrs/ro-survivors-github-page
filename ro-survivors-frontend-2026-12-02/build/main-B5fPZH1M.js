@@ -2039,7 +2039,11 @@ function roSocketEmbed(overlay,shade,embed){
  if(!shade||overlay.classList.contains("ro-sock-embedded")===embed)return;
  if(embed){
   overlay.roSocketHome??=overlay.parentNode;
-  shade.querySelector(".ro-cp-sub").append(overlay);
+  const gear=shade.querySelector(".ro-cp-sub"),body=Se("cp-ro-bag-body"),row=overlay.style.getPropertyValue("--ro-sock-h")||"var(--ro-bag-row,44px)";
+  shade.style.setProperty("--ro-sock-gear-panel-h",gear.getBoundingClientRect().height+"px");
+  shade.style.setProperty("--ro-sock-gear-body-h",body.getBoundingClientRect().height+"px");
+  shade.style.setProperty("--ro-sock-stack-row",row);
+  gear.append(overlay);
   overlay.classList.add("ro-sock-embedded");
   shade.classList.add("ro-sock-stack");
  }else{
