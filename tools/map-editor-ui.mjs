@@ -3,8 +3,23 @@ const $=id=>document.getElementById(id);
 const original=new Map(BUILT_INS.map(([id,label,x,y,dir])=>[id,{id,label,x,y,dir}]));
 const canvas=$('map'), ctx=canvas.getContext('2d');
 let index,layout=emptyLayout(),revision='',dirty=false,saving=false,selected='vendor',map,frame,mask,img,seq=0,busy=false;
-const names={prontera_plaza:'普羅德拉・噴泉廣場',prontera:'普羅德拉',prontera_field:'普羅德拉原野',payon_cave:'斐揚洞窟',endless:'無盡塔',geffen_field:'吉芬原野',goblin_camp:'哥布靈營地'};
-const label=id=>names[id]??id;
+const mapNames={
+ prontera_plaza:'普羅德拉・噴泉廣場',prontera:'普羅德拉・全城',
+ prt_fild08:'普羅德拉原野',prontera_field:'普羅德拉原野（預備地圖）',
+ pay_fild08:'斐揚森林',payon_field:'斐揚森林（預備地圖）',payon_cave:'斐揚洞窟',
+ sunken_deck:'沉船甲板',sunken:'沉船內部（劇情）',
+ prt_throne:'普羅德拉城・王座廳',prt_sewer:'普羅德拉地下水道',endless:'無盡塔',
+ festival:'洛陽・燈籠節',byalan_field:'柏伊亞嵐神殿',
+ gef_fild08:'吉芬原野',geffen_field:'吉芬原野（預備地圖）',
+ gef_fild09_sur:'哥布靈營地',goblin_camp:'哥布靈營地（預備地圖）',goblin_pit:'哥布靈王座'
+};
+const stageNames={
+ prontera:'普羅德拉原野',sewer:'普羅德拉地下水道',sunken:'沉船甲板',
+ byalan:'柏伊亞嵐神殿',payon:'斐揚森林',payon_cave:'斐揚洞窟',
+ geffen:'吉芬原野',goblin_camp:'哥布靈營地',goblin_throne:'哥布靈王座',louyang:'洛陽'
+};
+const mapLabel=id=>Object.hasOwn(mapNames,id)?mapNames[id]:'未命名地圖（'+id+'）';
+const stageLabel=id=>Object.hasOwn(stageNames,id)?stageNames[id]:'未命名副本（'+id+'）';
 const status=(v,error=false)=>{$('status').textContent=v;$('status').classList.toggle('error',error)};
 function pending(v) {dirty=v;for(const id of ['save']) $(id).disabled=!v||saving; }
 function options(el,values){el.replaceChildren(...values.map(([id,name])=>new Option(name,id)));}
@@ -64,7 +79,7 @@ async function loadMap(){
   map=def;mask=bin&&def.collision&&bin.byteLength===def.collision.w*def.collision.h?new Uint8Array(bin):null;
   frame=mapFrame(def);img=picture;
   const scale=648/Math.max(frame.w,frame.h);canvas.width=Math.round(frame.w*scale);canvas.height=Math.round(frame.h*scale);
-  render();status(id===PLAZA?'原生 NPC 可調位置，也可添加只說話的 NPC。':'唯讀地圖預覽。');showWaves();
+  render();status(id===PLAZA?'原生 NPC 可調位置，也可添加只說話的 NPC。':'唯讀地圖預覽。');$('coords').textContent='地圖代號：'+id;showWaves();
  }catch(e){if(seq===my)status('讀取失敗：'+e.message,true);}
  finally{if(seq===my)busy=false;}
 }
@@ -76,7 +91,7 @@ function showWaves(){
  const stage=index.monsters.stages[$('stages').value];
  $('waves').textContent=stage?.waves?.map(w=>w.from+'～'+w.to+' 秒｜每秒 '+w.perSecond+' 隻\n'+w.pool.join('、')).join('\n\n')??'此副本沒有登錄普通波次。';
 }
-canvas.onpointermove=e=>{if(!frame)return;const {x,y}=at(e);$('coords').textContent='地圖中心偏移：X '+x+'，Y '+y+(mask?(gridWalkable(map,mask,x,y)?' · 可走':' · 不可走'):'');};
+canvas.onpointermove=e=>{if(!frame)return;const {x,y}=at(e);$('coords').textContent='地圖代號：'+$('maps').value+' ｜ X '+x+'，Y '+y+(mask?(gridWalkable(map,mask,x,y)?' · 可走':' · 不可走'):'');};
 canvas.onclick=e=>{
  if(busy||saving||!frame||$('maps').value!==PLAZA||!current())return;
  const p=at(e);
@@ -121,8 +136,8 @@ $('save').onclick=async()=>{
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 try{
  index=await get('/api/index');
- options($('maps'),index.maps.map(id=>[id,label(id)]));$('maps').value=PLAZA;
+ options($('maps'),index.maps.map(id=>[id,mapLabel(id)]));$('maps').value=PLAZA;
  options($('sprite'),index.sprites.map(x=>[x,x]));options($('dir'),['南','西南','西','西北','北','東北','東','東南'].map((x,i)=>[i,x]));
- options($('stages'),Object.keys(index.monsters.stages).map(x=>[x,label(x)]));
+ options($('stages'),Object.keys(index.monsters.stages).map(x=>[x,stageLabel(x)]));
  await reload();await loadMap();
 }catch(e){status('初始化失敗：'+e.message,true);}
