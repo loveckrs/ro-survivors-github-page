@@ -2633,16 +2633,27 @@ function roTradeBoxGearStats(content){
 
   return list;
 }
+const roGearFontRefit=new WeakSet();
 function roTradeFitEffectRows(list){
-  if(!list)return;
-  const width=(list.clientWidth-4)/2;
-  const measure=document.createElement("canvas").getContext("2d");
-  for(const cell of list.children){
-    const icon=cell.querySelector("img");
-    const font=getComputedStyle(cell);
-    if(measure)measure.font=font.fontWeight+" "+font.fontSize+" "+font.fontFamily;
-    const space=(measure?.measureText(cell.textContent.trim()).width??cell.textContent.length*8)+(icon?16:0)+10;
-    cell.classList.toggle("ro-trade-wide-effect",cell.matches(".bon-card:not(.bon-jewel)")||space>width-5);
+  if(!list?.clientWidth)return;
+  const style=getComputedStyle(list);
+  const widths=style.gridTemplateColumns.split(/\s+/).map(Number.parseFloat);
+  const available=widths.length===2&&widths.every(Number.isFinite)?Math.min(...widths):(list.clientWidth-(Number.parseFloat(style.columnGap)||0))/2;
+  const cells=[...list.children],probes=[],batch=document.createDocumentFragment();
+  for(const cell of cells){
+    if(cell.matches(".bon-card:not(.bon-jewel)"))continue;
+    const probe=cell.cloneNode(true);
+    probe.setAttribute("aria-hidden","true");
+    probe.style.cssText+=";position:absolute;visibility:hidden;pointer-events:none;inset:auto;width:max-content;max-width:none;white-space:nowrap;";
+    batch.append(probe);probes.push([cell,probe]);
+  }
+  list.append(batch);
+  const wide=new Set(probes.filter(([,probe])=>probe.offsetWidth+2>available).map(([cell])=>cell));
+  for(const [,probe] of probes)probe.remove();
+  for(const cell of cells)cell.classList.toggle("ro-trade-wide-effect",wide.has(cell)||cell.matches(".bon-card:not(.bon-jewel)"));
+  if(document.fonts?.status==="loading"&&!roGearFontRefit.has(list)){
+    roGearFontRefit.add(list);
+    document.fonts.ready.then(()=>{roGearFontRefit.delete(list);if(list.isConnected)roTradeFitEffectRows(list)});
   }
 }
 function roTradeCardBookPeek(id,job,meta=""){
