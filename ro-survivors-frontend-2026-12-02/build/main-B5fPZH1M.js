@@ -1645,10 +1645,10 @@ function roGearJobLine(def,job){
  const all=S("Todos los jobs","All classes","全職業","Todas as classes","全職業");
  const allowed=TL(def);
  if(!allowed)return '<span class="muted ro-gear-job-row">'+label+": "+all+"</span>";
- const bases=new Map(sc.map(cls=>[cls.id,cls.base]));
+ const base=id=>_e(id)?.base;
  const set=new Set(allowed),explicit=new Set(def.jobs??[]);
- const shown=allowed.filter(id=>explicit.has(id)||!set.has(bases.get(id)));
- const active=set.has(job)?shown.includes(job)?job:bases.get(job):null;
+ const shown=allowed.filter(id=>explicit.has(id)||!set.has(base(id)));
+ const active=set.has(job)?shown.includes(job)?job:base(job):null;
  const names=shown.map(id=>'<span'+(job&&id!==active?' class="ro-gear-job-other"':'')+'>'+Tc(_e(id).name)+'</span>');
  return '<span class="muted ro-gear-job-row">'+label+": "+names.join(", ")+"</span>";
 }
