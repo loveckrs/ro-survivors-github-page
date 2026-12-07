@@ -58,9 +58,10 @@ func lobbyPartyMembers(parties map[*lobbyPeer]*lobbyPeer, active map[uint64]*lob
 		inRun := runs.presence(q.runGroup).live[q.id]
 		members = append(members, map[string]any{"mid": q.id, "id": q.id, "name": q.name, "job": job, "gender": gender,
 			"promotion": look["promotion"], "level": partyProfileNumber(profile["level"], 1, 1, 999),
-			"jobLevel": partyProfileNumber(profile["jobLevel"], 1, 1, 999),
-			"gs":       partyProfileNumber(profile["gs"], 0, 0, 1_000_000),
-			"online":   active[q.id] == q, "channel": q.room.channel, "inRun": inRun})
+			"jobLevel":     partyProfileNumber(profile["jobLevel"], 1, 1, 999),
+			"baseJobLevel": partyProfileNumber(profile["baseJobLevel"], 0, 1, 50),
+			"gs":           partyProfileNumber(profile["gs"], 0, 0, 1_000_000),
+			"online":       active[q.id] == q, "channel": q.room.channel, "inRun": inRun})
 	}
 	sort.Slice(members, func(i, j int) bool { return members[i]["mid"].(uint64) < members[j]["mid"].(uint64) })
 	return members

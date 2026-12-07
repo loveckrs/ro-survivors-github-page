@@ -111,7 +111,7 @@ type towerCharacter struct {
 var towerMVPs = [][]string{{"mastering", "golden_thief_bug"}, {"golden_thief_bug"}, {"drake"}, {"kraken", "eddga", "moonlight"}, {"eddga"}, {"moonlight"}}
 
 func towerUnlocked(c towerCharacter) int {
-	if c.Promotion == "" {
+	if storySecondJob(c.Job, c.Promotion) == "" {
 		return 0
 	}
 	n := 0
@@ -181,14 +181,27 @@ func towerSnapshot(doc map[string]json.RawMessage, save tradeSave, id string, re
 		fields["endless"], _ = json.Marshal(rec.Progress)
 		if rec.VerifiedSet {
 			c.MVPs = rec.Verified.MVPs
-			c.Promotion = ""
-			if rec.Verified.Promotion != nil {
-				c.Promotion = *rec.Verified.Promotion
-			}
 			fields["mvpsDefeated"], _ = json.Marshal(c.MVPs)
-			fields["promotion"], _ = json.Marshal(c.Promotion)
 			fields["level"], _ = json.Marshal(rec.Verified.Level)
-			fields["jobLevel"], _ = json.Marshal(rec.Verified.JobLevel)
+			if economyJobBases[c.Job] == "" {
+				// Old verification records refer to the first-job level, never
+				// overwrite the new independent second-job progression with it.
+				c.Promotion = ""
+				if rec.Verified.Promotion != nil {
+					c.Promotion = *rec.Verified.Promotion
+				}
+				fields["promotion"], _ = json.Marshal(c.Promotion)
+				fields["jobLevel"], _ = json.Marshal(rec.Verified.JobLevel)
+			}
+		}
+		if economyJobBases[c.Job] != "" {
+			s, err := storyJobRead(fields)
+			if s.BaseJobLevel == 0 {
+				s.BaseJobLevel = 50
+			}
+			if err != nil || !storyTalentsValid(fields, c.Job, s.JobLevel, s.BaseJobLevel) {
+				return nil, c, endlessRule("talents")
+			}
 		}
 		result, e := json.Marshal(fields)
 		return result, c, e
@@ -244,7 +257,7 @@ func towerStart(ctx context.Context, db *sql.DB, owner uint64, m towerMessage) (
 	if e = rankSafeSnapshot(snap); e != nil {
 		return s, e
 	}
-	if c.Promotion == "" {
+	if storySecondJob(c.Job, c.Promotion) == "" {
 		return s, endlessRule("job")
 	}
 	last := towerUnlocked(c)

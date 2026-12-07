@@ -12,7 +12,7 @@ import (
 )
 
 func TestStorySkipPrerequisites(t *testing.T) {
-	chars := []map[string]any{{"id": "new", "stagesCleared": []string{}}, {"id": "old", "stagesCleared": []string{"sunken_story"}, "promotion": "knight"}}
+	chars := []map[string]any{{"id": "new", "stagesCleared": []string{}}, {"id": "old", "stagesCleared": []string{"sunken_story"}, "job": "swordsman", "promotion": "knight"}}
 	raw, _ := json.Marshal(chars)
 	doc, _ := json.Marshal(map[string]string{"characters.v1": string(raw)})
 	if !authorizeStorySkip(doc, "new", "sunken_story") || !authorizeStorySkip(doc, "new", "prt_castle") {

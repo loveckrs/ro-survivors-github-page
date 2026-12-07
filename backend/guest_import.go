@@ -72,6 +72,9 @@ func prepareGuestImport(doc map[string]json.RawMessage, guest string) ([]guestIm
 			return nil, err
 		}
 	}
+	if _, err := storyMigrateLegacy(doc); err != nil {
+		return nil, err
+	}
 	if _, err := decodeTradeSave(doc); err != nil {
 		return nil, err
 	}

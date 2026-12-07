@@ -21,6 +21,7 @@ type accountRequest struct {
  Guest string `json:"guest"`
  Patch map[string]json.RawMessage `json:"patch"`
  Rev uint64 `json:"rev"`
+ Run string `json:"run"`
  Bound []string `json:"bound"`
  Answers []string `json:"answers"`
  Declined bool `json:"declined"`
@@ -122,7 +123,7 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
   id,err:=auth(r);if err!=nil {failure(w,401,"unauthorized");return}
   var name string
   if db.QueryRowContext(r.Context(),"SELECT name FROM accounts WHERE id=?",id).Scan(&name)!=nil {failure(w,500,"internal");return}
-  rev,doc,view,err:=tradeReadSave(r.Context(),db,id)
+  rev,doc,view,err:=tradeReadSave(r.Context(),db,id,true)
   if err!=nil {logTradeFailure("read save",err);failure(w,500,"internal");return}
   state,err:=accountRecoveryState(r.Context(),db,id)
   if err!=nil {failure(w,500,"internal");return}
@@ -139,10 +140,13 @@ func accountRoutes(mux *http.ServeMux,db *sql.DB) {
   if doc==nil&&a.Patch!=nil {if json.Unmarshal(raw,&doc)!=nil||doc==nil {failure(w,500,"internal");return};for k,v:=range a.Patch {if string(v)=="null" {delete(doc,k)} else {doc[k]=v}}}
   if doc==nil {failure(w,400,"invalid");return}
   prev,e:=parseTradeSave(raw);if e!=nil {failure(w,400,"invalid");return}
+  storyChanged,e:=storyValidateTransitions(prev.doc,doc,a.Run,storyAuthorizePromotion(r.Context(),tx,id,a.Run))
+  if e!=nil {if errors.Is(e,errTradeMissing){failure(w,400,"invalid")}else{logTradeFailure("story promotion",e);failure(w,500,"internal")};return}
   save,e:=decodeTradeSave(doc);if e!=nil {failure(w,400,"invalid");return}
   if len(a.Bound)>512 {failure(w,400,"invalid");return}
   filtered,e:=tradeReconcileSave(tx,id,prev,&save,a.Bound)
   if e!=nil {if errors.Is(e,errTradeMissing){failure(w,400,"invalid")}else{logTradeFailure("save",e);failure(w,500,"internal")};return}
+  filtered=filtered||storyChanged
   if filtered {raw,e=save.encode()}else{raw,e=json.Marshal(doc)}
   if e!=nil||len(raw)>tradeMaxSave {failure(w,400,"invalid");return}
   view,e:=loadTradeLedger(tx,id);if e!=nil{failure(w,500,"internal");return}

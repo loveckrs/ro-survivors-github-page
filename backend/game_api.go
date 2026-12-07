@@ -101,7 +101,7 @@ func gameRoutes(mux *http.ServeMux, db *sql.DB,runs *runHub) {
  })
  bind("POST /api/run",func(w http.ResponseWriter,r *http.Request,id uint64,a request){
   if a.Skip {storySkip(w,r,db,id,a.Char,a.Stage);return}
-  if a.Key==""||len(a.Key)>128||a.Stage==""||len(a.Stage)>128||len(a.Char)>128 {failure(w,400,"bad");return}
+  if a.Key==""||len(a.Key)>128||strings.HasPrefix(a.Key,"skip-")||a.Stage==""||len(a.Stage)>128||len(a.Char)>128 {failure(w,400,"bad");return}
   if a.Party!="" {
    if (!a.SL&&a.Stage!=arenaStage)||!validOpKey(a.Party) {failure(w,403,"unauthorized");return}
    plan,ok:=runs.groupDropPlan(a.Party,id)

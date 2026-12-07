@@ -18,8 +18,8 @@ func TestTowerOriginalUnlockAndPoints(t *testing.T) {
 		c    towerCharacter
 		last int
 	}{
-		{towerCharacter{Promotion: "knight", MVPs: []string{"mastering"}}, 10},
-		{towerCharacter{Promotion: "knight", MVPs: []string{"golden_thief_bug", "drake", "moonlight"}}, 40},
+		{towerCharacter{Job: "swordsman", Promotion: "knight", MVPs: []string{"mastering"}}, 10},
+		{towerCharacter{Job: "swordsman", Promotion: "knight", MVPs: []string{"golden_thief_bug", "drake", "moonlight"}}, 40},
 		{towerCharacter{MVPs: []string{"mastering"}}, 0},
 	} {
 		if got := towerUnlocked(tc.c); got != tc.last {

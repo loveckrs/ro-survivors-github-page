@@ -321,13 +321,16 @@ func tradePublic(s tradeSave, l tradeLedger) map[string]any {
 	sort.Strings(ids)
 	return map[string]any{"uids": ids, "bound": bound, "cards": a.Cards, "ores": map[string]int{}, "kafra": a.Kafra, "mode": l.Mode.Mode, "generation": l.Mode.Generation}
 }
-func tradeReadSave(ctx context.Context, db *sql.DB, id uint64) (rev uint64, raw json.RawMessage, view map[string]any, err error) {
-	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+func tradeReadSave(ctx context.Context, db *sql.DB, id uint64, migrateStory ...bool) (rev uint64, raw json.RawMessage, view map[string]any, err error) {
+ migrate:=len(migrateStory)>0 && migrateStory[0]
+ tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: !migrate})
 	if err != nil {
 		return
 	}
 	defer tx.Rollback()
-	err = tx.QueryRowContext(ctx, selectSave, id).Scan(&rev, &raw)
+	query:=selectSave
+	if migrate {query+=" FOR UPDATE"}
+	err = tx.QueryRowContext(ctx, query, id).Scan(&rev, &raw)
 	if err != nil {
 		return
 	}
@@ -341,8 +344,13 @@ func tradeReadSave(ctx context.Context, db *sql.DB, id uint64) (rev uint64, raw 
 		err = e
 		return
 	}
-	view = tradePublic(s, l)
-	err = tx.Commit()
+	if migrate {
+  var migrated json.RawMessage
+  if migrated,err=storyMigrateStored(ctx,tx,id,s.doc,&rev);err!=nil{return}
+  if migrated!=nil {raw=migrated}
+ }
+ view = tradePublic(s, l)
+ err = tx.Commit()
 	return
 }
 

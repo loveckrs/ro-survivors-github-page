@@ -100,9 +100,14 @@ func stageAccountSession(ctx context.Context, tx *sql.Tx, id uint64, name string
 	}
 	var rev uint64
 	var doc []byte
-	if err := tx.QueryRowContext(ctx, "SELECT rev,doc FROM account_saves WHERE account_id=?", id).Scan(&rev, &doc); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT rev,doc FROM account_saves WHERE account_id=? FOR UPDATE", id).Scan(&rev, &doc); err != nil {
 		return nil, err
 	}
+	var saved map[string]json.RawMessage
+	if err := json.Unmarshal(doc,&saved); err != nil { return nil,err }
+	migrated, err := storyMigrateStored(ctx,tx,id,saved,&rev)
+	if err != nil {return nil,err}
+	if migrated != nil {doc=migrated}
 	state, err := accountRecoveryState(ctx, tx, id)
 	if err != nil {
 		return nil, err

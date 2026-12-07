@@ -59,6 +59,7 @@ func progressionLevelXP(level int, xp, gain float64, need func(int) float64, cap
 type progressionCharacter struct {
 	ID, Job, Promotion, Pet     string
 	Level, JobLevel, LevelRules int
+	BaseJobLevel                int
 	Exp, JobExp                 float64
 }
 
@@ -192,6 +193,14 @@ func progressionApplyVerified(doc map[string]json.RawMessage, charID, stage stri
 		return nil, e
 	}
 	now := progressionCurrent(c)
+	// A replay already started on the old placeholder remains valid when the
+	// account migrates mid-run. That run never earned second-job XP.
+	previousPromotion := storySecondJob(start.Job, start.Promotion)
+	legacyRun := start.Promotion != "" && previousPromotion != "" && previousPromotion == c.Job &&
+		c.Promotion == "" && c.BaseJobLevel == start.JobLevel && c.JobLevel == 1 && c.JobExp == 0
+	if legacyRun {
+		start.Job, start.Promotion, start.JobLevel, start.JobXP = c.Job, "", 1, 0
+	}
 	// Selecting another pet in town while a replay is pending cannot redirect
 	// the earned intimacy to it. The original frozen pet remains the recipient.
 	now.Pet = start.Pet
@@ -202,7 +211,7 @@ func progressionApplyVerified(doc map[string]json.RawMessage, charID, stage stri
 		return nil, errProgressionStale
 	}
 	base, job := math.Round(proof.BaseXP), math.Round(proof.JobXP)
-	if c.Promotion != "" {
+	if c.Promotion != "" || legacyRun {
 		job = 0
 	}
 	lev, xp := progressionLevelXP(c.Level, c.Exp, base, progressionBaseNeed, progressionBaseCap)
@@ -436,7 +445,7 @@ func progressionProtectCloud(previous, incoming map[string]json.RawMessage, mana
 			if orig == nil {
 				return false, errTradeMissing
 			}
-			for _, key := range []string{"job", "promotion", "level", "jobLevel", "exp", "jobExp", "levelRules", "stagesCleared", "mvpsDefeated", "record"} {
+			for _, key := range []string{"job", "promotion", "baseJobLevel", "level", "jobLevel", "exp", "jobExp", "levelRules", "stagesCleared", "mvpsDefeated", "record"} {
 				if !bytes.Equal(c[key], orig[key]) {
 					if val, ok := orig[key]; ok {
 						c[key] = val
