@@ -2066,7 +2066,7 @@ function roPlacePhoneSocketDock(overlay){
   if(overlay.classList.contains("ro-sock-attached"))overlay.classList.remove("ro-sock-attached");
   return;
  }
- const stacked=innerWidth<=540&&innerHeight>innerWidth;
+ const stacked=innerWidth<=540&&innerHeight>innerWidth&&innerHeight>=500;
  roSocketEmbed(overlay,shade,stacked);
  if(stacked){if(overlay.classList.contains("ro-sock-attached"))overlay.classList.remove("ro-sock-attached");return}
  const gear=shade.querySelector(".ro-cp-sub"),g=gear?.getBoundingClientRect();
@@ -2129,7 +2129,7 @@ function roCharPhonePanel(a,e){roCharMount();roBindPhoneSocketDock();const roBag
   if(value>0)overlay.style.setProperty(key,value+"px");else overlay.style.removeProperty(key);
  }
  Y=I;G=Math.max(0,P.cards.indexOf(null));roSocketOrder=[];A(!1);gt("cp-sock");roPlacePhoneSocketDock(overlay);
-},A=(I=!0)=>{var $t;const P=h(Y),X=P&&Ae[P.itemId];if(!P||!X)return ve("cp-sock");const Z=Se("cp-sock-body"),ae=I?Z.scrollTop:0,pe=I?(($t=Z.querySelector(".sock-cards"))==null?void 0:$t.scrollTop)??0:0,de=LE(X.slot),le=Object.entries(t.cards).map(([Ce,wt])=>({id:Number(Ce),n:wt})).filter(({id:Ce,n:wt})=>{var ha;return wt>0&&((ha=Zt[Ce])==null?void 0:ha.compound)===de}).map(Ce=>({...Ce,s:Wl(Ce.id,t.job)})).sort((Ce,wt)=>wt.s-Ce.s),Ge=P.cards[G],Pe=P.cards.map((Ce,wt)=>`<button type="button" class="sock item-cell ro-sock-tile${wt===G?" sel":""}${Ce?" filled":""}" data-i="${wt}" aria-pressed="${wt===G}" aria-label="${Tc(d("Hueco {n}",{n:wt+1})+(Ce?" · "+jt(Ce):" · "+d("vacío")))}"><span class="ro-sock-index">${wt+1}</span>${Ce?`<img src="${Ca(Ce)}" alt="">${y(Wl(Ce,t.job))}`:`<span class="sock-empty" aria-hidden="true">◇</span>`}</button>`).join("");
+},A=(I=!0)=>{var $t;const P=h(Y),X=P&&Ae[P.itemId];if(!P||!X)return ve("cp-sock");const Z=Se("cp-sock-body"),pe=I?(($t=Z.querySelector(".sock-cards"))==null?void 0:$t.scrollTop)??0:0,de=LE(X.slot),le=Object.entries(t.cards).map(([Ce,wt])=>({id:Number(Ce),n:wt})).filter(({id:Ce,n:wt})=>{var ha;return wt>0&&((ha=Zt[Ce])==null?void 0:ha.compound)===de}).map(Ce=>({...Ce,s:Wl(Ce.id,t.job)})).sort((Ce,wt)=>wt.s-Ce.s),Ge=P.cards[G],Pe=P.cards.map((Ce,wt)=>`<button type="button" class="sock item-cell ro-sock-tile${wt===G?" sel":""}${Ce?" filled":""}" data-i="${wt}" aria-pressed="${wt===G}" aria-label="${Tc(d("Hueco {n}",{n:wt+1})+(Ce?" · "+jt(Ce):" · "+d("vacío")))}"><span class="ro-sock-index">${wt+1}</span>${Ce?`<img src="${Ca(Ce)}" alt="">${y(Wl(Ce,t.job))}`:`<span class="sock-empty" aria-hidden="true">◇</span>`}</button>`).join("");
  const stock=new Map(le.map(card=>[card.id,card]));
  for(const card of le)if(!roSocketOrder.includes(card.id))roSocketOrder.push(card.id);
  const cards=Array.from({length:Math.max(8,roSocketOrder.length)},(_,index)=>{
@@ -2141,7 +2141,7 @@ function roCharPhonePanel(a,e){roCharMount();roBindPhoneSocketDock();const roBag
  Se("cp-sock-body").innerHTML=`<div class="sock-row">${Pe}</div>
       <div class="sock-hint">${Ge?`<span>${d("Hueco {n}",{n:G+1})} · ${ot(jt(Ge))}</span> <button type="button" class="ro-btn small" id="cp-sock-remove">${d("Quitar carta")}</button>${P.cards.filter(Ce=>Ce).length>1?` <button type="button" class="ro-btn small" id="cp-sock-strip">${d("Quitar todas")}</button>`:""}`:d("Elige la carta para el hueco {n}.",{n:G+1})}</div>
       <div class="box-title">${le.length?d("Cartas para {slot}",{slot:a$(de)}):S("Sin cartas compatibles","No compatible cards","沒有可用卡片","Sem cartas compatíveis","装着できるカードなし")}</div>
-      <div class="sock-cards">${cards}</div>`,Z.scrollTop=ae,pe&&(Z.querySelector(".sock-cards").scrollTop=pe),Z.querySelectorAll(".sock").forEach(Ce=>{Ce.onclick=()=>{G=Number(Ce.dataset.i),A()}}),Z.querySelectorAll(".sock-card").forEach(Ce=>{Ce.onclick=()=>{
+      <div class="sock-cards">${cards}</div>`,pe&&(Z.querySelector(".sock-cards").scrollTop=pe),Z.querySelectorAll(".sock").forEach(Ce=>{Ce.onclick=()=>{G=Number(Ce.dataset.i),A()}}),Z.querySelectorAll(".sock-card").forEach(Ce=>{Ce.onclick=()=>{
  const overlay=Se("cp-sock"),uid=Y,slot=G,card=Number(Ce.dataset.id),name=jt(card);
  const layer=overlay.roSocketCardPeek??={};layer.job=t.job;
  roTradeQuickOpen(layer,Ce,name,roTradeCardBookPeek(card,t.job),S("Insertar","Insert","插入","Inserir","装着"),()=>{
