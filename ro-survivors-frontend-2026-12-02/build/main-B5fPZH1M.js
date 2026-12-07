@@ -2697,17 +2697,11 @@ function roChatGearPosition(dialog,tile,chatBox){
   const roomR=right-r.right-gap,roomL=r.left-(l+pad)-gap;
   const side=roomR>=width||roomL>=width;
   dialog.style.width=width+"px";dialog.style.minHeight="0";
-  dialog.style.height=side?"min(var(--ro-gear-full-height), "+height+"px)":"auto";
-  dialog.style.maxHeight="min(var(--ro-gear-full-height), "+height+"px)";
-  let aboveLink=false;
-  if(!side){
-    const above=link.top-(t+pad)-gap,below=bottom-link.bottom-gap;
-    const preferred=dialog.getBoundingClientRect().height;
-    aboveLink=above>=preferred||above>=below;
-    const room=aboveLink?above:below;
-    dialog.style.maxHeight="min(var(--ro-gear-full-height), "+Math.max(1,Math.min(height,Math.max(72,room)))+"px)";
-  }
+  dialog.style.height="min(var(--ro-gear-full-height), "+height+"px)";
+  dialog.style.maxHeight=height+"px";
   const box=dialog.getBoundingClientRect();
+  const above=link.top-(t+pad)-gap,below=bottom-link.bottom-gap;
+  const aboveLink=above>=box.height||above>=below;
   const x=side?(roomR>=width?r.right+gap:r.left-box.width-gap):link.left;
   const y=side?link.top:(aboveLink?link.top-box.height-gap:link.bottom+gap);
   dialog.style.left=Math.round(clamp(x,l+pad,right-box.width))+"px";
