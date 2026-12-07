@@ -622,3 +622,10 @@ html.touch #boss-bar .boss-more{color:#fff;text-shadow:0 1px 2px #142134;text-al
 /* Keep touch chat above the IME without iOS auto-zoom or focus-driven dock jumps. */
 html.touch #lobby-chat #chat-input{font-size:max(16px,var(--fs-md))}
 html.touch.ro-phone-plaza #lobby-ui>#lobby-chat{zoom:1}
+
+/* Materials use the empty filter strip for a seventh line of backpack cells. */
+#charpanel.ro-char-sheet.ro-cp-mode-bag #cp-tab-inv.ro-bag-materials .ro-bag-filter-row{display:none}
+#charpanel.ro-char-sheet.ro-cp-mode-bag #cp-tab-inv.ro-bag-materials #cp-inventory{margin-top:0;height:calc(var(--ro-bag-row)*7 + var(--ro-bag-gap)*6)}
+dialog.ro-trade-card-book .ro-card-quick.ro-material-quick{grid-template-columns:42px minmax(0,1fr)}
+dialog.ro-trade-card-book .ro-material-quick .ro-card-quick-art{width:40px;height:40px}
+dialog.ro-trade-card-book .ro-material-quick .ro-card-quick-effect{margin-top:4px}

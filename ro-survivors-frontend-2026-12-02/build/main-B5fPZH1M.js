@@ -1979,7 +1979,7 @@ function roBagBalance(){
   line(k,label,value);k.title=k.textContent;
   line(Se("cp-ro-kafra-more"),S("Comerciables","Tradable","可交易點數","Negociáveis","取引可能"),tradable);
 }
-function roBagFillSlots(grid){
+function roBagFillSlots(grid,rows=grid.id==="cp-cards"?7:6){
   const notice=grid.querySelector(":scope > .empty-note");
   let status=grid.previousElementSibling;
   if(!status?.classList.contains("ro-bag-empty-note")){
@@ -1992,7 +1992,7 @@ function roBagFillSlots(grid){
   status.hidden=!notice;
   notice?.remove();
   const itemCount=grid.childElementCount;
-  const total=Math.max(grid.id==="cp-cards"?49:42,Math.ceil(itemCount/7)*7);
+  const total=Math.max(rows*7,Math.ceil(itemCount/7)*7);
   const slots=document.createDocumentFragment();
   for(let i=itemCount;i<total;i++){
     const slot=document.createElement("span");
@@ -2569,6 +2569,14 @@ const roBagOpen=id=>{
   return;
  }
  const anchor=Se("cp-inventory").querySelector(".item-cell.sel");
+ if(F!==null&&anchor?.matches("[data-ore]")){
+  const name=detail.querySelector(".eq-name"),art=detail.querySelector(".ro-bag-detail-hero img"),meta=detail.querySelector(".ro-bag-detail-copy>.muted"),description=detail.querySelector(".ro-bag-detail-content");
+  if(!name||!art||!description)return;
+  const markup=`<div class="ro-card-quick ro-material-quick"><div class="ro-card-quick-visual"><img class="ro-card-quick-art" src="${Tc(art.src)}" alt=""></div><div class="ro-card-quick-copy"><strong class="ro-card-quick-name">${name.innerHTML}</strong>${meta?.outerHTML??""}<div class="ro-card-quick-effect">${description.innerHTML}</div></div></div>`;
+  shade.roGearSocketPeek??={};
+  roTradeQuickOpen(shade.roGearSocketPeek,anchor,kt(F),markup,null,null,true);
+  return;
+ }
  for(const pane of Se("cp-ro-bag-body").children)pane.hidden=pane!==detail;
  const gear=F===null&&!!h(_??void 0);
  shade.classList.remove("ro-card-popover");
@@ -2587,6 +2595,8 @@ const roBagOpen=id=>{
       <div>${d(mb[F]??"")}</div>
       <div class="muted">${d("Para refinar, habla con el herrero Hollgrehenn en la plaza.")}</div>
     </div></div>`;roBagDetailLayout(I)},J=()=>{roBagBalance();const I=Se("cp-inventory"),Ce=nu(t),P=t.inventory.filter(xe=>Lo(t,xe)&&Ae[xe.itemId]&&(!roBagMode||!Ce.has(xe.uid))),X=M0?P.filter(xe=>Ao(t,Ae[xe.itemId])):P,Z=X.reduce((xe,At)=>At.isNew?xe+1:xe,0),ae=t$&&Z>0,pe=new Map;let de=0;for(const xe of X){const At=En(xe);pe.set(xe.uid,At),de|=1<<At}const le=[];for(let xe=1;xe<31;xe++)de&1<<xe&&le.push(xe);pi&&!(de&1<<pi)&&(pi=0);const Ge=ae?X.filter(xe=>xe.isNew):X,Pe=pi?Ge.filter(xe=>pe.get(xe.uid)===pi):Ge,Je=(xe,At)=>!xe.slots||xe.slots.includes(Ae[At.itemId].slot),Ye=k0.find(xe=>xe.id===S0)??k0[0],$t=Pe.filter(xe=>Je(Ye,xe));if(zd==="new")$t.reverse();else{const xe=new Map;for(const Ba of $t)xe.set(Ba.uid,m(Ba));const At=(Ba,mo)=>xe.get(mo.uid)-xe.get(Ba.uid),Ma=Ba=>Ba.quality??0,ri=Ba=>pe.get(Ba.uid)??0;$t.sort(zd==="quality"?(Ba,mo)=>Ma(mo)-Ma(Ba)||ri(mo)-ri(Ba)||At(Ba,mo):zd==="tier"?(Ba,mo)=>ri(mo)-ri(Ba)||Ma(mo)-Ma(Ba)||At(Ba,mo):At)}const wt=Pt().materials,ha=[...CG,...vi].filter(xe=>wt[xe]>0),jn=S0===ZM;Se("cp-inv-filters").innerHTML=k0.map(xe=>{return`<button class="inv-chip${!jn&&xe.id===Ye.id?" active":""}" data-f="${xe.id}">${d(xe.name)}</button>`}).join("")+`<button class="inv-chip${jn?" active":""}" data-f="${ZM}">${d("Materiales")}</button>`+(jn?"":`<label class="inv-mine"><input type="checkbox" id="cp-only-mine"${M0?" checked":""}> ${d("Solo mi job")}</label>`),Se("cp-inv-filters").querySelectorAll(".inv-chip").forEach(xe=>{xe.onclick=()=>{S0=xe.dataset.f,J()}});const bl=document.getElementById("cp-only-mine");bl&&(bl.onchange=()=>{M0=bl.checked,J()});const mt=Se("cp-inv-sort"),Pn=Se("cp-inv-tier"),flags=Se("cp-ro-bag-flags");
+Se("cp-tab-inv").classList.toggle("ro-bag-materials",jn);
+if(jn)Se("cp-ro-kafra-menu").open=false;
 mt.parentElement.hidden=flags.hidden=jn;
 if(!jn){
   const sortLabel=d("Ordenar"),tierLabel=S("Tier","Tier","階級","Tier","ティア");
@@ -2597,7 +2607,7 @@ if(!jn){
   if(bl)flags.prepend(bl.closest("label"));
   Se("cp-only-new").onchange=event=>{t$=event.currentTarget.checked;J();};
 }
-if(jn){I.innerHTML=ha.length?ha.map(xe=>`<button type="button" title="${ot(kt(xe)).replace(/"/g,"&quot;")}" class="item-cell${F===xe?" sel":""}" data-ore="${xe}"><img src="${Ee(xe)}"><span class="qty">${wt[xe]}</span></button>`).join(""):`<div class="empty-note">${d("Sin materiales. Los minerales de refine se compran a la Kafra de la plaza.")}</div>`,I.querySelectorAll("[data-ore]").forEach(xe=>{xe.onclick=()=>{F=Number(xe.dataset.ore),J(),roBagOpen("cp-inv-detail")}}),V();if(roBagMode)roBagFillSlots(I);return}P.length?$t.length?(I.innerHTML=$t.map(xe=>{const At=Ae[xe.itemId],Ma=["item-cell"],ri=Ce.get(xe.uid),roHand=roBagMode?["acc1","acc2"].find(slot=>t.equipped[slot]===xe.uid):null;return Jn(t,xe.uid)?Ma.push("equipped"):ri&&Ma.push("worn"),At!=null&&At.rare&&Ma.push("rare"),xe.quality&&Ma.push(`q${xe.quality}`),At&&!Ao(t,At)&&Ma.push("locked"),_===xe.uid&&Ma.push("sel"),`<button type="button" title="${ot(l(xe)).replace(/"/g,"&quot;")}" class="${Ma.join(" ")}" data-uid="${xe.uid}"${roHand?` data-ro-hand="${roBagHandLabel(roHand,true)}" aria-label="${ot(l(xe)).replace(/"/g,"&quot;")} · ${roBagHandLabel(roHand)}"`:""}><img src="${Ee(xe.itemId)}">${xe.isNew?E:""}${xe.safe?AA:""}${roBagMode&&At?.slot?roEquipSlotBadges(xe):TM(xe)}</button>`}).join(""),I.querySelectorAll(".item-cell").forEach(xe=>{xe.onclick=()=>{_=xe.dataset.uid,roBagCompare=false,roBagTarget="",M(_)&&z(),J(),roBagOpen("cp-inv-detail")}})):I.innerHTML=`<div class="empty-note">${d("Nada de este tipo.")}</div>`:I.innerHTML=`<div class="empty-note">${d("Vacío. Los minis y MVPs sueltan equipo durante la partida.")}</div>`,ne();if(roBagMode)roBagFillSlots(I)},ne=()=>{var $t;Se("cp-ro-bag-shade").roGearSocketPeek?.roTradeDismiss?.(false);const roActionFocus=Se("cp-ro-bag-foot").contains(document.activeElement)?document.activeElement.id:"";roBagDetailActions();const I=Se("cp-inv-detail"),P=h(_??void 0),X=P&&Ae[P.itemId],Z=P&&nu(t).get(P.uid);if(!P||!X||!Lo(t,P)||roBagMode&&Z){if(roBagMode&&Z){roBagCompare=false;roBagTarget="";roCharView.closeBag()}_=null,I.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="empty-note">${d("Selecciona un objeto para ver sus estadísticas.")}</div>`;return}const {target:roTarget}=roBagSlotFor(P,X),roCan=roBagMode&&roCanEquip(P,roTarget);if(roBagMode&&roBagCompare&&roTarget)return roBagRenderCompare(I,P,X,roTarget);Se("cp-ro-bag-label").textContent=d("Detalle");const ae=(($t=Object.entries(t.equipped).find(([,Ce])=>Ce===P.uid))==null?void 0:$t[0])??"",pe=ua.find(Ce=>Ce.gear===X.slot).name,de=P.cards.filter(Ce=>!!Ce).map(Ce=>ot(jt(Ce))),le=ae?(roBagMode?"":`<div class="worn-note">${d("Equipado en {slot}",{slot:u(ae).name})}</div>`):Z?`<div class="worn-note">${d("Lo lleva {who}. Quítaselo desde su personaje para usarlo aquí.",{who:ot(Z)})}</div>`:"";I.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="eq-item"><img class="big" src="${Ee(P.itemId)}"><div class="eq-info">
+if(jn){I.innerHTML=ha.length?ha.map(xe=>`<button type="button" title="${ot(kt(xe)).replace(/"/g,"&quot;")}" class="item-cell${F===xe?" sel":""}" data-ore="${xe}"><img src="${Ee(xe)}"><span class="qty">${wt[xe]}</span></button>`).join(""):`<div class="empty-note">${d("Sin materiales. Los minerales de refine se compran a la Kafra de la plaza.")}</div>`,I.querySelectorAll("[data-ore]").forEach(xe=>{xe.onclick=()=>{F=Number(xe.dataset.ore),J(),roBagOpen("cp-inv-detail")}}),V();if(roBagMode)roBagFillSlots(I,7);return}P.length?$t.length?(I.innerHTML=$t.map(xe=>{const At=Ae[xe.itemId],Ma=["item-cell"],ri=Ce.get(xe.uid),roHand=roBagMode?["acc1","acc2"].find(slot=>t.equipped[slot]===xe.uid):null;return Jn(t,xe.uid)?Ma.push("equipped"):ri&&Ma.push("worn"),At!=null&&At.rare&&Ma.push("rare"),xe.quality&&Ma.push(`q${xe.quality}`),At&&!Ao(t,At)&&Ma.push("locked"),_===xe.uid&&Ma.push("sel"),`<button type="button" title="${ot(l(xe)).replace(/"/g,"&quot;")}" class="${Ma.join(" ")}" data-uid="${xe.uid}"${roHand?` data-ro-hand="${roBagHandLabel(roHand,true)}" aria-label="${ot(l(xe)).replace(/"/g,"&quot;")} · ${roBagHandLabel(roHand)}"`:""}><img src="${Ee(xe.itemId)}">${xe.isNew?E:""}${xe.safe?AA:""}${roBagMode&&At?.slot?roEquipSlotBadges(xe):TM(xe)}</button>`}).join(""),I.querySelectorAll(".item-cell").forEach(xe=>{xe.onclick=()=>{_=xe.dataset.uid,roBagCompare=false,roBagTarget="",M(_)&&z(),J(),roBagOpen("cp-inv-detail")}})):I.innerHTML=`<div class="empty-note">${d("Nada de este tipo.")}</div>`:I.innerHTML=`<div class="empty-note">${d("Vacío. Los minis y MVPs sueltan equipo durante la partida.")}</div>`,ne();if(roBagMode)roBagFillSlots(I)},ne=()=>{var $t;Se("cp-ro-bag-shade").roGearSocketPeek?.roTradeDismiss?.(false);const roActionFocus=Se("cp-ro-bag-foot").contains(document.activeElement)?document.activeElement.id:"";roBagDetailActions();const I=Se("cp-inv-detail"),P=h(_??void 0),X=P&&Ae[P.itemId],Z=P&&nu(t).get(P.uid);if(!P||!X||!Lo(t,P)||roBagMode&&Z){if(roBagMode&&Z){roBagCompare=false;roBagTarget="";roCharView.closeBag()}_=null,I.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="empty-note">${d("Selecciona un objeto para ver sus estadísticas.")}</div>`;return}const {target:roTarget}=roBagSlotFor(P,X),roCan=roBagMode&&roCanEquip(P,roTarget);if(roBagMode&&roBagCompare&&roTarget)return roBagRenderCompare(I,P,X,roTarget);Se("cp-ro-bag-label").textContent=d("Detalle");const ae=(($t=Object.entries(t.equipped).find(([,Ce])=>Ce===P.uid))==null?void 0:$t[0])??"",pe=ua.find(Ce=>Ce.gear===X.slot).name,de=P.cards.filter(Ce=>!!Ce).map(Ce=>ot(jt(Ce))),le=ae?(roBagMode?"":`<div class="worn-note">${d("Equipado en {slot}",{slot:u(ae).name})}</div>`):Z?`<div class="worn-note">${d("Lo lleva {who}. Quítaselo desde su personaje para usarlo aquí.",{who:ot(Z)})}</div>`:"";I.innerHTML=`<div class="box-title">${d("Detalle")}</div><div class="eq-item"><img class="big" src="${Ee(P.itemId)}"><div class="eq-info">
       <div class="eq-name"><b style="color:${c(P)}">${ot(l(P))}</b>${y(m(P))}</div>
       <span class="muted">${b(P)}${pe}${X.rare?` · ★ ${d("raro")}`:""}${X.starter?` · ${d("equipo inicial")}`:""}${X.season?` · ${d("Festival")}`:""}</span>${wv(P)}${kv(X)}
       ${roGearJobLine(X,t.job)}${roGearUnidentifiedMarkup(P)}
@@ -2867,6 +2877,7 @@ function roPreviewNeighbor(event,root,selector,previous){
 function roPreviewGroup(tile){
  if(tile.matches("[data-ro-trade-card]"))return [tile.closest(".ro-bag-detail-content"),"[data-ro-trade-card]"];
  if(tile.matches(".sock-card[data-id]"))return [tile.closest(".sock-cards"),".sock-card[data-id]"];
+ if(tile.matches("[data-ore]")&&tile.closest("#cp-inventory"))return [tile.closest("#cp-inventory"),".item-cell[data-ore]"];
  if(tile.closest("#cp-cards"))return [tile.closest("#cp-cards"),".item-cell[data-card]"];
  if(tile.closest("#trade"))return [tile.closest("#trade"),".item-cell[data-side][data-uid]"];
  return [null,null];
