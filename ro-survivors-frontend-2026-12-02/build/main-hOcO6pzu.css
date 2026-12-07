@@ -528,7 +528,7 @@ html.touch #charpanel.ro-char-sheet.ro-cp-bag-nav .panel-body>.tab {
 }
 
 /* Keep gear detail windows the same size across items; card previews are separate. */
-:root{--ro-gear-full-height:550px}
+:root{--ro-gear-full-height:430px}
 :is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-gear-quick-visual{align-self:end}
 :is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-gear-quick-visual>.big{width:46px;height:46px;padding:3px}
 :is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-bag-detail-copy:has(>.ro-gear-job-row){display:flex;flex-direction:column;min-height:46px}
