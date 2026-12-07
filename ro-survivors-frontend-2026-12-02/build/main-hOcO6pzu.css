@@ -512,17 +512,17 @@ html.touch.ro-phone-plaza #lobby-ui>#ro-chat-preview {
  max-width:400px;
  margin-inline:0;
 }
-html.touch #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag {
+html.touch #charpanel.ro-char-sheet.ro-cp-bag-nav {
  --ro-bag-layout-width:min(100vw,420px);
  --ro-bag-row:clamp(21px,min((var(--ro-bag-layout-width) - 56px) / 7,(94dvh - 250px) / 6),51px);
  --ro-bag-tile-width:calc((var(--ro-bag-layout-width) - var(--ro-cp-left) - var(--ro-cp-right) - 14px - var(--ro-bag-gap)*6)/7);
 }
-html.touch #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag>.panel-window {
+html.touch #charpanel.ro-char-sheet.ro-cp-bag-nav>.panel-window {
  width:100%;
  max-width:420px;
  align-self:center;
  margin-inline:auto;
 }
-html.touch #charpanel.ro-char-sheet.ro-cp-bag-nav.ro-cp-mode-bag .panel-body>:is(#cp-tab-inv,#cp-tab-cards) {
+html.touch #charpanel.ro-char-sheet.ro-cp-bag-nav .panel-body>.tab {
  padding-inline:var(--ro-cp-left) var(--ro-cp-right);
 }
