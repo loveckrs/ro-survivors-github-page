@@ -542,3 +542,39 @@ dialog#ro-chat-gear-quick {z-index:24}
 .chat-item.ro-chat-gear-link{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
 
 :is(#chat-log,#ro-chat-preview),:is(#chat-log,#ro-chat-preview) *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* Handset expedition navigation belongs to the map banner. */
+#stages.ro-expedition-phone .stages-window{width:min(420px,calc(100vw - 12px));height:min(810px,calc(100dvh - 12px));max-height:none}
+#stages.ro-expedition-phone .stages-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:8px;gap:0}
+#stages.ro-expedition-phone .stg-side{display:none}
+#stages.ro-expedition-phone .stg-feature{position:relative;flex:none;min-width:0}
+#stages.ro-expedition-phone .stg-feature .stg-banner{
+ display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+ box-sizing:border-box;height:auto;min-height:150px;padding:8px 38px 9px;isolation:isolate
+}
+#stages.ro-expedition-phone :is(.stg-banner-lv,.stg-banner-state,.stg-banner-text){position:static;max-width:100%}
+#stages.ro-expedition-phone .stg-banner-state{white-space:nowrap}
+#stages.ro-expedition-phone .stg-banner-text{margin-top:auto;padding-top:7px;overflow-wrap:anywhere}
+#stages.ro-expedition-phone .stg-banner-mvp{right:31px;z-index:-1}
+#stages.ro-expedition-phone .stg-banner-mvp img{max-height:134px}
+#stages.ro-expedition-phone .stg-banner:has(.stg-banner-reqs) .stg-banner-mvp{opacity:.55}
+#stages.ro-expedition-phone .stg-banner-new{left:auto;right:38px;top:8px;translate:none;font-size:9px}
+#stages.ro-expedition-phone .stg-banner-secret{left:auto;right:38px;top:31px;font-size:9px}
+#stages.ro-expedition-phone .stg-banner-reqs{display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:100%;padding:1px 0 0;overflow:visible}
+#stages.ro-expedition-phone .stg-banner-reqs .stg-req{
+ box-sizing:border-box;max-width:100%;padding:2px 6px;font-size:11px;line-height:1.3;
+ white-space:normal;overflow-wrap:anywhere;background:#f7fafff0
+}
+#stages.ro-expedition-phone .stg-banner-reqs .stg-req.ok{color:#176e42;border-color:#82ba9e}
+#stages.ro-expedition-phone .stg-banner-reqs .stg-req.no{color:#a7252a;border-color:#e0a0a1}
+#stages.ro-expedition-phone .stg-change{
+ position:absolute;z-index:1;top:50%;translate:0 -50%;display:grid;place-items:center;width:30px;height:38px;
+ padding:0;border:1px solid #a2b5d8;border-radius:9px;background:var(--ro-title);color:white;
+ font-family:inherit;font-size:20px;font-weight:900;line-height:1;text-shadow:0 1px 1px #223b6b;
+ box-shadow:0 1px 3px #19294760;cursor:pointer
+}
+#stages.ro-expedition-phone [data-stg-change="-1"]{left:4px}
+#stages.ro-expedition-phone [data-stg-change="1"]{right:4px}
+#stages.ro-expedition-phone .stg-change:disabled{opacity:.45;cursor:default}
+#stages.ro-expedition-phone .stg-change:focus-visible{outline:2px solid #bde4ff;outline-offset:-3px}
+#stages.ro-expedition-phone .stages-window>.btn-row .stg-go{min-width:0;flex:0 1 160px;white-space:nowrap}
