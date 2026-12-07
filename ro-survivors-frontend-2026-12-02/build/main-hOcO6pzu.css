@@ -427,9 +427,10 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #ro-battle-chat:has(#lobby-chat.typing) {--ro-combat-dock:max(var(--ro-combat-bottom),calc(var(--ro-plaza-kb,0px) + 8px))}
 #ro-battle-chat>#chat-toggle {top:auto;left:var(--ro-combat-left);bottom:var(--ro-combat-dock);width:36px;height:36px}
 #ro-battle-chat>#ro-chat-preview {
- position:absolute;left:calc(var(--ro-combat-left) + 42px);right:var(--ro-combat-right);bottom:var(--ro-combat-dock);
+ position:absolute;left:calc(var(--ro-combat-left) + 42px);right:var(--ro-combat-right);bottom:max(var(--ro-combat-dock),var(--ro-combat-preview-bottom,0px));
  display:grid;gap:1px;max-width:460px;justify-items:start;pointer-events:none;
 }
+#ro-battle-chat.ro-chat-above-items>#ro-chat-preview {left:var(--ro-combat-left)}
 #ro-battle-chat>#ro-chat-preview[hidden],#ro-battle-chat>#ro-chat-preview:empty,#ro-battle-chat>#lobby-chat.collapsed {display:none}
 #ro-battle-chat>#ro-chat-preview>div {
  display:flex;align-items:center;gap:4px;max-width:100%;min-width:0;height:17px;

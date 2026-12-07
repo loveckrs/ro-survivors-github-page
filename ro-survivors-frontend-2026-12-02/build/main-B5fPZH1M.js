@@ -2506,10 +2506,17 @@ function roStartBattleChat(game,role,party,stage){
  dock.id="ro-battle-chat";document.getElementById("hud").append(dock);
  const old=ids.map(id=>{const node=document.getElementById(id);return [node,node.nextSibling]});
  for(const [node] of old)dock.append(node);
- const bar=document.getElementById("skillbar");
- const place=()=>{const h=bar.getBoundingClientRect();if(h.height)dock.style.setProperty("--ro-combat-bottom",Math.ceil(Math.max(12,innerHeight-h.top)+8)+"px")};
+ const bar=document.getElementById("skillbar"),items=document.getElementById("runitems");
+ const place=()=>{
+  const skills=bar.getBoundingClientRect(),slots=items.getBoundingClientRect();
+  if(skills.height)dock.style.setProperty("--ro-combat-bottom",Math.ceil(Math.max(12,innerHeight-skills.top)+8)+"px");
+  const top=Math.min(skills.height?skills.top:innerHeight,slots.height?slots.top:innerHeight);
+  if(top<innerHeight)dock.style.setProperty("--ro-combat-preview-bottom",Math.ceil(innerHeight-top+8)+"px");
+  else dock.style.removeProperty("--ro-combat-preview-bottom");
+  dock.classList.toggle("ro-chat-above-items",!!slots.height&&(!skills.height||slots.top<skills.top));
+ };
  const observer=new ResizeObserver(place);
- observer.observe(bar);window.addEventListener("resize",place);place();
+ observer.observe(bar);observer.observe(items);window.addEventListener("resize",place);place();
  const open=e=>{
   if(e.key!=="Enter"||e.defaultPrevented||e.repeat||chat.typing||e.target?.closest?.("input,textarea,button,[contenteditable=true]")||document.querySelector(".overlay:not(.hidden),dialog[open]"))return;
   e.preventDefault();chat.setCollapsed(false);chat.focus();
