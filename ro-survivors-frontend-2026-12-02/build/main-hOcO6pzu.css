@@ -410,3 +410,8 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty) .btn-row.ro-bag-icon-actions>.ro-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;width:100%;min-height:36px;margin:0;padding:3px 1px;border-radius:6px;font-size:10px;line-height:1.1;white-space:nowrap}
 #charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty) .btn-row.ro-bag-icon-actions>.ro-btn>svg{display:block;flex:none;width:15px;height:15px;pointer-events:none}
 #charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty) .btn-row.ro-bag-icon-actions>.ro-btn>span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+
+/* 裝備詳情 GS 列：每個標籤使用獨立外框。 */
+.ro-shared-gear-gs>:is(.gs,.two-hand-tag,.untradable-tag,.ro-trade-free-detail,.ro-bag-locked-label){box-sizing:border-box;border-style:solid;border-width:1px;border-radius:999px;padding:0 5px;white-space:nowrap}
+.ro-shared-gear-gs>.ro-trade-free-detail{border-color:var(--ro-line,#bdcce5)}
+.ro-shared-gear-gs>.ro-bag-locked-label{font-weight:800;color:#ac3439;background:#fdeceb;border-color:#f1b9b3}
