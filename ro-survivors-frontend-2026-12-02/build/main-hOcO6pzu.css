@@ -412,7 +412,7 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #ro-battle-chat:has(#lobby-chat.typing) {--ro-combat-dock:max(var(--ro-combat-bottom),calc(var(--ro-plaza-kb,0px) + 8px))}
 #ro-battle-chat>#chat-toggle {top:auto;left:var(--ro-combat-left);bottom:var(--ro-combat-dock);width:36px;height:36px}
 html.touch.ro-phone-plaza #lobby-ui>#ro-chat-preview {
- left:calc(var(--ro-plaza-left) + 47px);right:var(--ro-plaza-right);bottom:var(--ro-plaza-chat-bottom);
+ left:var(--ro-plaza-left);right:var(--ro-plaza-right);bottom:calc(var(--ro-plaza-chat-bottom) + 48px);
 }
 #ro-battle-chat>#ro-chat-preview {
  left:calc(var(--ro-combat-left) + 42px);right:var(--ro-combat-right);bottom:max(var(--ro-combat-dock),var(--ro-combat-preview-bottom,0px));
