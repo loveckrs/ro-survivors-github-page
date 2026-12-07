@@ -472,7 +472,7 @@ function Xi(){return parseFloat(getComputedStyle(document.documentElement).getPr
 const roUpdateArrival=new URL(location.href).searchParams.has("ro-update");
 const roUpdatingLabel=p=>S("Actualizando…","Updating…","更新中…","Atualizando…","更新中…")+" "+p+"%";
 const roReleaseCurrent=new URL(import.meta.url).pathname.match(/\/__ro\/([a-f0-9]{24})\/build\//)?.[1];
-let roReleasePending="",roReleaseBusy=false,roReleaseInFlight=false,roReleaseAutoAt=0,roReleaseEventEpoch=0;
+let roReleaseDeferred="",roReleasePending="",roReleaseBusy=false,roReleaseInFlight=false,roReleaseAutoAt=0,roReleaseEventEpoch=0;
 let roReleaseFeed=null;
 const roReleaseVisible=id=>{const el=document.getElementById(id);return !!el&&!el.classList.contains("hidden")};
 const roReleasePlaza=()=>!W&&!!ce&&roReleaseVisible("lobby-ui")&&!roReleaseVisible("loading");
@@ -482,11 +482,17 @@ function roReleaseCreateModal(){
  modal.id="ro-release-modal";
  modal.setAttribute("aria-labelledby","ro-release-title");
  modal.setAttribute("aria-describedby","ro-release-message");
- modal.innerHTML='<div class="ro-window npc-window"><div class="ro-title" id="ro-release-title"></div><div class="ro-body"><div class="npc-text" id="ro-release-message"></div><div class="npc-text" id="ro-release-status" role="status" hidden></div></div><div class="btn-row pad"><span class="spacer"></span><button type="button" class="ro-btn primary" autofocus></button></div></div>';
+ modal.innerHTML='<div class="ro-window npc-window"><div class="ro-title" id="ro-release-title"></div><div class="ro-body"><div class="npc-text" id="ro-release-message"></div><div class="npc-text" id="ro-release-status" role="status" hidden></div></div><div class="btn-row pad"><span class="spacer"></span><button type="button" class="ro-btn" data-release-later></button><button type="button" class="ro-btn primary" data-release-update autofocus></button></div></div>';
  const style=document.createElement("style");
  style.textContent="#ro-release-modal{position:fixed;inset:0;margin:auto;padding:0;border:0;overflow:visible;background:transparent;color:inherit;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px)}#ro-release-modal::backdrop{background:#00000080}#ro-release-modal .ro-window{max-width:100%}#ro-release-status:not([hidden]){margin-top:6px}";
  document.head.append(style);
- const button=modal.querySelector("button");
+ const later=modal.querySelector("[data-release-later]"),button=modal.querySelector("[data-release-update]");
+ later.textContent=S("Más tarde","Later","稍後","Mais tarde","あとで");
+ later.onclick=()=>{
+  if(roReleaseBusy)return;
+  roReleaseDeferred=roReleasePending;
+  modal.close();
+ };
  modal.querySelector("#ro-release-title").textContent=S("Nueva actualización","Update available","發現更新","Atualização disponível","アップデートがあります");
  modal.querySelector("#ro-release-message").textContent=S("La actualización se descargará automáticamente al volver a la pantalla de inicio.","The update will download automatically when you return to the title screen.","回到首頁後將會自動下載更新","A atualização será baixada automaticamente ao voltar à tela inicial.","タイトルに戻ると更新が自動でダウンロードされます。");
  button.textContent=S("Actualizar","Update","更新","Atualizar","更新");
@@ -498,8 +504,9 @@ function roReleaseCreateModal(){
 async function roReleaseGo(){
  if(roReleaseBusy||!roReleasePending||W)return;
  roReleaseBusy=true;
- const button=roReleaseModal?.querySelector("button"),status=roReleaseModal?.querySelector("#ro-release-status");
+ const button=roReleaseModal?.querySelector("[data-release-update]"),later=roReleaseModal?.querySelector("[data-release-later]"),status=roReleaseModal?.querySelector("#ro-release-status");
  if(button)button.disabled=true;
+ if(later)later.disabled=true;
  if(status)status.hidden=true;
  let navigating=false;
  try {
@@ -519,12 +526,13 @@ async function roReleaseGo(){
   if(!navigating){
    roReleaseBusy=false;
    if(button)button.disabled=false;
+   if(later)later.disabled=false;
    if(roReleaseModal?.open)button?.focus({preventScroll:true});
   }
  }
 }
 function roReleaseOffer(){
- if(!roReleasePending||!roReleasePlaza()){
+ if(!roReleasePending||roReleasePending===roReleaseDeferred||!roReleasePlaza()){
   if(roReleaseModal?.open)roReleaseModal.close();
   return;
  }
@@ -538,7 +546,7 @@ function roReleaseOffer(){
 function roReleaseReceive(release){
  if(!/^[a-f0-9]{24}$/.test(release))return;
  const next=release===roReleaseCurrent?"":release;
- if(next!==roReleasePending){roReleasePending=next;roReleaseAutoAt=0}
+ if(next!==roReleasePending){roReleasePending=next;roReleaseDeferred="";roReleaseAutoAt=0}
  roReleaseOffer();
 }
 async function roReleaseCheck(){
