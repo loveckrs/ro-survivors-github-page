@@ -476,6 +476,7 @@ html #ro-battle-chat #chat-log,html #ro-battle-chat #lobby-chat.typing #chat-log
 }
 #ro-battle-chat #chat-form,#ro-battle-chat #chat-tabs {flex:none}
 #ro-battle-chat #chat-smaller,#ro-battle-chat #chat-bigger {display:none}
+html.touch #ro-battle-chat>:is(#chat-emote,#emote-panel){display:none!important}
 #lobby-ui>#chat-emote.ro-emote-dock,#lobby-ui>#emote-panel.ro-emote-dock {
  --ro-emote-left:var(--ro-plaza-left);
  --ro-emote-right:var(--ro-plaza-right);
