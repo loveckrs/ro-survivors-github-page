@@ -537,3 +537,6 @@ html.touch #charpanel.ro-char-sheet.ro-cp-bag-nav .panel-body>.tab {
 :is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog:is(#ro-trade-full-quick,#ro-chat-gear-quick).ro-trade-quick) .ro-bag-detail-stats.ro-gear-stat-sections .ro-gear-stat-section .bon-list{row-gap:0}
 
 dialog#ro-chat-gear-quick {z-index:24}
+
+/* Item links are game buttons, not text selections. Keep regular chat copyable. */
+.chat-item.ro-chat-gear-link{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
