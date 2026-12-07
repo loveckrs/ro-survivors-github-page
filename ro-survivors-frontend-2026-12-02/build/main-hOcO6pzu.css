@@ -346,11 +346,7 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #cp-sock.ro-phone-sockets .sock-window{width:min(calc(var(--ro-sock-w)*5 + 34px),calc(100vw - 16px),360px);max-height:min(390px,calc(100dvh - 18px))}
 #cp-sock.ro-phone-sockets .ro-title{padding:6px 9px}
 #cp-sock.ro-phone-sockets #cp-sock-body{min-height:0;padding:7px 9px;overflow:auto}
-#cp-sock.ro-phone-sockets .ro-sock-gear{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start;gap:7px}
-#cp-sock.ro-phone-sockets .ro-sock-visual{display:grid;justify-items:center;gap:2px}
-#cp-sock.ro-phone-sockets .ro-sock-visual>.big{width:40px;height:40px;object-fit:contain}
-#cp-sock.ro-phone-sockets :is(.ro-sock-visual,.ro-sock-tile)>.gs{display:block;margin:0;padding:0 3px;line-height:11px;font-size:9px;white-space:nowrap}
-#cp-sock.ro-phone-sockets .ro-sock-gear .bon-list{margin-block:2px;font-size:10px;line-height:1.2}
+#cp-sock.ro-phone-sockets .ro-sock-tile>.gs{display:block;margin:0;padding:0 3px;line-height:11px;font-size:9px;white-space:nowrap}
 #cp-sock.ro-phone-sockets .sock-row{gap:var(--ro-bag-gap,3px);margin:6px 0 4px}
 #cp-sock.ro-phone-sockets .ro-sock-tile{box-sizing:border-box;position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:1px;width:var(--ro-sock-w);height:var(--ro-sock-h);min-width:0;padding:1px;border-radius:6px;transform:none}
 #cp-sock.ro-phone-sockets .ro-sock-tile>img{grid-row:1;width:100%;height:100%;min-height:0;max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto;border-radius:2px}
@@ -365,3 +361,9 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #cp-sock.ro-phone-sockets .sock-cards>.empty-note{grid-column:1/-1}
 #cp-sock.ro-phone-sockets .btn-row.pad{padding:4px 8px 6px}
 #cp-sock.ro-phone-sockets #cp-sock-done{display:inline-flex;min-height:25px;padding:2px 7px}
+
+#cp-sock.ro-phone-sockets.ro-sock-attached{background:transparent}
+#cp-sock.ro-phone-sockets.ro-sock-attached .sock-window{position:fixed;inset:auto;left:var(--ro-sock-left,6px);top:var(--ro-sock-top,6px);max-width:var(--ro-sock-room,calc(100vw - 12px));box-sizing:border-box}
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover.ro-sock-docked .ro-cp-sub{left:var(--ro-sock-gear-left);top:var(--ro-sock-gear-top)}
+
+#cp-sock.ro-phone-sockets.ro-sock-attached #cp-sock-body{padding-inline:5px}
