@@ -438,9 +438,8 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
  --ro-combat-left:max(10px,env(safe-area-inset-left,0px));
  --ro-combat-right:max(10px,env(safe-area-inset-right,0px));
  --ro-combat-bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 62px);
- --ro-combat-dock:var(--ro-combat-bottom);
+ --ro-combat-dock:max(var(--ro-combat-bottom),calc(var(--ro-plaza-kb,0px) + 8px));
 }
-#ro-battle-chat:has(#lobby-chat.typing) {--ro-combat-dock:max(var(--ro-combat-bottom),calc(var(--ro-plaza-kb,0px) + 8px))}
 #ro-battle-chat>#chat-toggle {top:auto;left:var(--ro-combat-left);bottom:var(--ro-combat-dock);width:36px;height:36px}
 html.touch.ro-phone-plaza #lobby-ui>#ro-chat-preview {
  left:var(--ro-plaza-left);right:var(--ro-plaza-right);bottom:calc(var(--ro-plaza-chat-bottom) + 48px);
@@ -454,14 +453,14 @@ html.touch.ro-phone-plaza #lobby-ui>#ro-chat-preview {
 }
 #ro-chat-preview[hidden],#ro-chat-preview:empty,#ro-battle-chat>#lobby-chat.collapsed {display:none}
 #ro-chat-preview>div {
- display:flex;align-items:center;gap:4px;max-width:100%;min-width:0;height:17px;
+ display:flex;align-items:center;gap:0;max-width:100%;min-width:0;height:17px;
  color:#fff;white-space:nowrap;line-height:1.1;font-size:clamp(11px,2.9vw,13px);
  text-shadow:0 1px 2px #111c30,1px 0 #111c30,-1px 0 #111c30,0 -1px #111c30;
 }
 #ro-chat-preview .ro-preview-copy {overflow:hidden;min-width:0;text-overflow:ellipsis}
-#ro-chat-preview .ro-preview-items {display:flex;gap:3px;min-width:0}
+#ro-chat-preview .ro-preview-items {display:flex;gap:3px;min-width:0;margin-inline-start:4px}
 #ro-chat-preview .ro-preview-items .chat-item {pointer-events:auto;text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ro-chat-preview .ro-preview-tag {flex:none}
+#ro-chat-preview .ro-preview-tag {flex:none;margin:0 2px 0 0;padding:0}
 #ro-chat-preview .ro-preview-tag:empty {display:none}
 #ro-chat-preview .chat-line.system .ro-preview-tag {color:#ffe294}
 html #ro-battle-chat>#lobby-chat {
@@ -470,7 +469,7 @@ html #ro-battle-chat>#lobby-chat {
  gap:4px;overflow:auto;overscroll-behavior:contain;
 }
 html #ro-battle-chat #chat-log,html #ro-battle-chat #lobby-chat.typing #chat-log {
- min-height:0;max-height:min(22dvh,140px);flex:1 1 auto;overscroll-behavior:contain;
+ min-height:0;max-height:clamp(0px,calc(100dvh - var(--ro-combat-dock) - 115px),min(22dvh,140px));flex:1 1 auto;overscroll-behavior:contain;
 }
 #ro-battle-chat #chat-form,#ro-battle-chat #chat-tabs {flex:none}
 #ro-battle-chat #chat-smaller,#ro-battle-chat #chat-bigger {display:none}
@@ -614,3 +613,7 @@ html.touch #boss-bar .boss-more{color:#fff;text-shadow:0 1px 2px #142134;text-al
 @media(max-width:720px),(max-height:500px){
  html.touch #boss-bar{width:min(132px,39vw);right:var(--col-r)}
 }
+
+/* Keep touch chat above the IME without iOS auto-zoom or focus-driven dock jumps. */
+html.touch #lobby-chat #chat-input{font-size:max(16px,var(--fs-md))}
+html.touch.ro-phone-plaza #lobby-ui>#lobby-chat{zoom:1}
