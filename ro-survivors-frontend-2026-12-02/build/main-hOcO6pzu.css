@@ -367,3 +367,20 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover.ro-sock-docked .ro-cp-sub{left:var(--ro-sock-gear-left);top:var(--ro-sock-gear-top)}
 
 #cp-sock.ro-phone-sockets.ro-sock-attached #cp-sock-body{padding-inline:5px}
+
+/* When socketing, reserve two rows and a stable place for each card. */
+#cp-sock.ro-phone-sockets .sock-cards{box-sizing:border-box;height:calc(var(--ro-sock-h)*2 + var(--ro-bag-gap,3px));max-height:calc(var(--ro-sock-h)*2 + var(--ro-bag-gap,3px));grid-auto-rows:var(--ro-sock-h);overflow-y:auto;scrollbar-width:none}
+#cp-sock.ro-phone-sockets .sock-cards::-webkit-scrollbar{display:none}
+#cp-sock.ro-phone-sockets .ro-sock-placeholder{cursor:default;pointer-events:none}
+#cp-sock.ro-phone-sockets .sock-hint{min-height:24px;max-height:24px;flex-wrap:nowrap;overflow:hidden}
+#cp-sock.ro-phone-sockets .sock-hint>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cp-sock.ro-phone-sockets .sock-hint>.ro-btn{flex:none;white-space:nowrap}
+#cp-sock.ro-phone-sockets .box-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cp-sock.ro-phone-sockets .sock-row{flex-wrap:nowrap;overflow:auto;scrollbar-width:none}
+#cp-sock.ro-phone-sockets .sock-row>.sock{flex:none}
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover.ro-sock-stack .ro-cp-sub:has(#cp-sock){left:max(6px,calc((100vw - 416px)/2));top:max(6px,calc((100dvh - 560px)/2));width:min(416px,calc(100vw - 12px));height:min(560px,calc(100dvh - 12px))}
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-sock-stack #cp-ro-bag-foot{display:none}
+#cp-sock.ro-phone-sockets.ro-sock-embedded:not(.hidden){display:block;position:static;flex:0 0 auto;background:transparent;min-height:0}
+#cp-sock.ro-phone-sockets.ro-sock-embedded .sock-window{width:100%;max-height:none;border:0;border-top:1px solid #bac9e5;border-radius:0;box-shadow:none}
+#cp-sock.ro-phone-sockets.ro-sock-embedded .ro-title{padding:4px 9px;background:#dce7f8;color:#284879}
+#cp-sock.ro-phone-sockets.ro-sock-embedded .sock-cards{grid-template-columns:repeat(5,var(--ro-sock-w));justify-content:center}
