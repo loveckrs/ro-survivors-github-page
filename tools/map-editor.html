@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RO Survivors｜地圖編輯器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111827;color:#e5e7eb;font:15px system-ui,sans-serif}header,main{max-width:1280px;margin:auto;padding:16px 22px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #334155;gap:12px}h1{font-size:21px;margin:0}small,p{color:#bac7d9}main{display:grid;grid-template-columns:minmax(320px,1.6fr) minmax(300px,1fr);gap:16px}.box{background:#1b2638;border:1px solid #3a4a62;border-radius:12px;padding:14px;min-width:0}.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}label{display:grid;gap:4px;margin:8px 0}.line label{display:flex;align-items:center}select,input,textarea,button{font:inherit;background:#111827;color:#e5e7eb;border:1px solid #526782;border-radius:7px;padding:7px}input:not([type=checkbox]),textarea,select{min-width:0}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button.primary{background:#285bb3;border-color:#84aafb}canvas{width:100%;height:auto;display:block;background:#0e1624;margin-top:10px;border-radius:8px;cursor:crosshair}.fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}textarea{min-height:100px;resize:vertical}#status{white-space:pre-wrap;color:#b9e7cc;min-height:1.2em}#status.error{color:#ffb4b4}pre{white-space:pre-wrap;color:#ccdaea;font:inherit}h2{font-size:17px;margin-top:0}#npc{width:100%}#dialog-preview{padding:10px;background:#101827;border-radius:8px;white-space:pre-wrap}#dialog-preview b{display:block}#waves{max-height:340px;overflow:auto} [hidden]{display:none!important}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+</style>
+<header><h1>RO Survivors｜地圖編輯器</h1><small>本機工具 · 不直接改資料庫</small></header>
+<main>
+<section class="box">
+<div class="line"><label>地圖 <select id="maps"></select></label><label><input id="collision" type="checkbox" checked> 顯示可走區</label></div>
+<canvas id="map" width="640" height="640" aria-label="地圖預覽，主城可點選放置 NPC"></canvas>
+<p id="coords"></p><p id="status" role="status"></p>
+</section>
+<section class="box">
+<div id="edit-pane">
+<h2>噴泉廣場 NPC</h2>
+<div class="line"><button id="add" type="button">新增對話 NPC</button><button id="reload" type="button">重新讀取</button><button id="save" type="button" class="primary" disabled>存到遊戲</button></div>
+<label>NPC <select id="npc"></select></label>
+<label id="sprite-row">圖像 <select id="sprite"></select></label>
+<div class="fields"><label>X<input id="x" type="number" min="-2048" max="2048" step="1"></label><label>Y<input id="y" type="number" min="-2048" max="2048" step="1"></label><label>朝向<select id="dir"></select></label></div>
+<label>名稱 <input id="name" maxlength="50" placeholder="留空沿用遊戲文字"></label>
+<label>互動提示 <input id="prompt" maxlength="80" placeholder="例如：與嚮導交談"></label>
+<label><span id="dialogue-label">開場對話</span><textarea id="dialogue" maxlength="1500"></textarea></label>
+<p id="dialog-preview" hidden><b></b><span></span></p>
+<div class="line"><button id="undo-npc" type="button">還原此 NPC</button></div>
+<p>點小地圖的可走位置移動目前選中的 NPC。原生 NPC 的商店、任務等功能會保留；自訂 NPC 只負責對話。</p>
+</div>
+<div id="inspect-pane" hidden>
+<h2>地圖與怪物資料</h2>
+<p>這裡可預覽地形、可走區，並對照伺服器已登錄的怪物波次。第一版不寫入地形、出怪或獎勵。</p>
+<label>副本 <select id="stages"></select></label>
+<pre id="waves"></pre>
+</div>
+</section>
+</main>
+<script type="module" src="/editor.mjs"></script>
+</html>
