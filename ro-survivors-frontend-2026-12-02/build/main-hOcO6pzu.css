@@ -321,7 +321,7 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-effect{min-width:76px
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-trade-name-slots{display:inline-flex;align-items:center;column-gap:2px;flex:none;color:var(--ro-blue-3);font-size:11px;line-height:1.28;font-weight:800;white-space:nowrap;letter-spacing:0}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list>li.bon-card:not(.bon-jewel){grid-column:1 / -1;border:0;background:none;padding:0 3px;color:#79439b;gap:4px;align-items:center}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-bag-detail-stats .bon-list>li.bon-card:not(.bon-jewel){border:1px solid var(--ro-line);background:#f7faff}
-#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-cp-sub{display:flex;box-sizing:border-box;width:min(304px,calc(100vw - 16px));height:auto;min-height:min(324px,calc(100dvh - 16px));max-height:calc(100dvh - 16px);grid-template:none}
+#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-cp-sub{display:flex;box-sizing:border-box;width:min(304px,calc(100vw - 16px));height:min(var(--ro-gear-full-height),calc(100dvh - 16px));min-height:0;max-height:calc(100dvh - 16px);grid-template:none}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .ro-cp-head{display:none}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover :is(#cp-ro-bag-body,#cp-ro-equip-body){box-sizing:border-box;flex:1 1 auto;min-height:0;padding:7px 7px 6px;overflow:auto;scrollbar-width:none}
 #charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover .browse-detail{box-sizing:border-box;min-width:0;padding:0;margin:0;border:0;background:none;box-shadow:none}
@@ -393,7 +393,7 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #cp-sock.ro-phone-sockets .box-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cp-sock.ro-phone-sockets .sock-row{flex-wrap:nowrap;overflow:auto;scrollbar-width:none}
 #cp-sock.ro-phone-sockets .sock-row>.sock{flex:none}
-#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover.ro-sock-stack .ro-cp-sub:has(#cp-sock){--ro-sock-stack-w:min(304px,calc(100vw - 16px));--ro-sock-stack-h:min(calc(var(--ro-sock-gear-panel-h,324px) + var(--ro-sock-section-h,calc(var(--ro-sock-stack-row,var(--ro-bag-row,44px))*3 + 128px))),calc(100dvh - 16px));left:clamp(8px,var(--ro-card-left,8px),max(8px,calc(100vw - 8px - var(--ro-sock-stack-w))));top:clamp(8px,var(--ro-card-top,8px),max(8px,calc(100dvh - 8px - var(--ro-sock-stack-h))));width:var(--ro-sock-stack-w);height:var(--ro-sock-stack-h)}
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover.ro-sock-stack .ro-cp-sub:has(#cp-sock){--ro-sock-stack-w:min(304px,calc(100vw - 16px));--ro-sock-stack-h:min(calc(var(--ro-sock-gear-panel-h,var(--ro-gear-full-height)) + var(--ro-sock-section-h,calc(var(--ro-sock-stack-row,var(--ro-bag-row,44px))*3 + 128px))),calc(100dvh - 16px));left:clamp(8px,var(--ro-card-left,8px),max(8px,calc(100vw - 8px - var(--ro-sock-stack-w))));top:clamp(8px,var(--ro-card-top,8px),max(8px,calc(100dvh - 8px - var(--ro-sock-stack-h))));width:var(--ro-sock-stack-w);height:var(--ro-sock-stack-h)}
 #charpanel.ro-char-sheet #cp-ro-bag-shade.ro-sock-stack #cp-ro-bag-foot{visibility:hidden;pointer-events:none}
 #charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover.ro-sock-stack #cp-ro-bag-body{flex:0 0 var(--ro-sock-gear-body-h,286px)}
 #cp-sock.ro-phone-sockets.ro-sock-embedded:not(.hidden){display:block;position:static;flex:1 1 auto;background:transparent;min-height:0;overflow:hidden}
@@ -526,3 +526,12 @@ html.touch #charpanel.ro-char-sheet.ro-cp-bag-nav>.panel-window {
 html.touch #charpanel.ro-char-sheet.ro-cp-bag-nav .panel-body>.tab {
  padding-inline:var(--ro-cp-left) var(--ro-cp-right);
 }
+
+/* Keep gear detail windows the same size across items; card previews are separate. */
+:root{--ro-gear-full-height:550px}
+:is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-gear-quick-visual{align-self:end}
+:is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-gear-quick-visual>.big{width:46px;height:46px;padding:3px}
+:is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-bag-detail-copy:has(>.ro-gear-job-row){display:flex;flex-direction:column;min-height:46px}
+:is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-bag-detail-copy>.ro-gear-job-row{order:1;margin-top:auto}
+:is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-bag-detail-stats.ro-gear-stat-sections{row-gap:2px}
+:is(#charpanel.ro-char-sheet :is(#cp-ro-bag-shade,#cp-ro-equip-shade).ro-unified-gear.ro-gear-popover,dialog#ro-trade-full-quick.ro-trade-quick) .ro-bag-detail-stats.ro-gear-stat-sections .ro-gear-stat-section .bon-list{row-gap:0}

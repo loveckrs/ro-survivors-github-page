@@ -2745,8 +2745,8 @@ function roTradeQuickOpen(trade,tile,title,markup,action,run,cardBook=false){
     const availableHeight=Math.max(1,h-2*pad);
     dialog.style.maxHeight=(fullGear?availableHeight:Math.min(344,availableHeight))+"px";
     if(fullGear){
-      dialog.style.height="auto";
-      dialog.style.minHeight=Math.min(324,availableHeight)+"px";
+      dialog.style.height="min(var(--ro-gear-full-height), "+availableHeight+"px)";
+      dialog.style.minHeight="0";
     }
     const r=tile.getBoundingClientRect(),box=dialog.getBoundingClientRect(),width=box.width,height=box.height;
     const clamp=(value,start,end)=>Math.max(start,Math.min(end,value));
