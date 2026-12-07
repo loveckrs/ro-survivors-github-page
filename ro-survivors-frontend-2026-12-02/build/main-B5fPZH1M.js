@@ -2737,6 +2737,14 @@ function roPlayBattleEmote(player,id){
  frame=requestAnimationFrame(tick);
  return true;
 }
+function roCombatRunSlotClearance(bottom,base,buttons,slots){
+ const visible=buttons.filter(r=>r.width>0&&r.height>0);
+ if(!slots.width||!slots.height||!visible.length)return 0;
+ const left=Math.min(...visible.map(r=>r.left)),right=Math.max(...visible.map(r=>r.right));
+ const rowBottom=bottom-base,rowTop=rowBottom-Math.max(...visible.map(r=>r.height)),gap=6;
+ if(slots.right<=left||slots.left>=right+gap||slots.top>=rowBottom+gap||slots.bottom<=rowTop-gap)return 0;
+ return Math.ceil(bottom-slots.top+gap);
+}
 function roStartBattleChat(game,role,party,stage){
  if(!Uc()||!Zc())return;
  const home=document.getElementById("lobby-ui"),dock=document.createElement("div"),ids=["chat-toggle","lobby-chat"];
@@ -2745,15 +2753,21 @@ function roStartBattleChat(game,role,party,stage){
  for(const [node] of old)dock.append(node);
  const bar=document.getElementById("skillbar"),items=document.getElementById("runitems");
  const place=()=>{
-  const skills=bar.getBoundingClientRect(),slots=items.getBoundingClientRect();
-  if(skills.height)dock.style.setProperty("--ro-combat-bottom",Math.ceil(Math.max(12,innerHeight-skills.top)+8)+"px");
+  const skills=bar.getBoundingClientRect(),slots=items.getBoundingClientRect(),bottom=dock.getBoundingClientRect().bottom;
+  const base=skills.height?Math.ceil(Math.max(12,bottom-skills.top)+8):74;
+  if(skills.height)dock.style.setProperty("--ro-combat-bottom",base+"px");
+  else dock.style.removeProperty("--ro-combat-bottom");
+  const buttons=[...dock.querySelectorAll("#chat-toggle,#chat-emote.ro-emote-dock")].map(button=>button.getBoundingClientRect());
+  const clear=document.documentElement.classList.contains("touch")?roCombatRunSlotClearance(bottom,base,buttons,slots):0;
+  if(clear)dock.style.setProperty("--ro-combat-run-clear",clear+"px");
+  else dock.style.removeProperty("--ro-combat-run-clear");
   const top=Math.min(skills.height?skills.top:innerHeight,slots.height?slots.top:innerHeight);
   if(top<innerHeight)dock.style.setProperty("--ro-combat-preview-bottom",Math.ceil(innerHeight-top+8)+"px");
   else dock.style.removeProperty("--ro-combat-preview-bottom");
   dock.classList.toggle("ro-chat-above-items",!!slots.height&&(!skills.height||slots.top<skills.top));
  };
  const observer=new ResizeObserver(place);
- observer.observe(bar);observer.observe(items);window.addEventListener("resize",place);place();
+ observer.observe(bar);observer.observe(items);window.addEventListener("resize",place);window.visualViewport?.addEventListener("resize",place);
  const open=e=>{
   if(e.key!=="Enter"||e.defaultPrevented||e.repeat||chat.typing||e.target?.closest?.("input,textarea,button,[contenteditable=true]")||document.querySelector(".overlay:not(.hidden),dialog[open]"))return;
   e.preventDefault();chat.setCollapsed(false);chat.focus();
@@ -2761,10 +2775,11 @@ function roStartBattleChat(game,role,party,stage){
  const chat=roBattleChat=new mG({battle:true,job:()=>game.classDef.id,send:(ch,text,links)=>ch==="party"?!!Ot?.link.say(text,links):!!mu?.send({t:"chat",ch,text,links}),whisper:(to,text,links)=>!!mu?.send({t:"whisper",to,text,links}),emote:id=>!!Ot?.link.say("/e"+id)||roPlayBattleEmote(game.player,id),command:()=>false,onFocus:()=>game.releaseKeys(),pick:(_id,name)=>chat.whisperTo(name),setLang:(ch,on)=>mu?.send({t:"chatLang",ch,on})});
  chat.toggle.classList.remove("touch-only");
  chat.setParty(party);
+ place();
  for(const msg of Od.filter(m=>m.ch!=="party"||party).slice(-2))chat.previewMessage(msg);
  window.addEventListener("keydown",open);
  roBattleChatDock=()=>{
-  window.removeEventListener("keydown",open);window.removeEventListener("resize",place);observer.disconnect();for(const stop of roBattleEmoteEffects.values())stop();chat.destroy();chat.toggle.classList.add("touch-only");
+  window.removeEventListener("keydown",open);window.removeEventListener("resize",place);window.visualViewport?.removeEventListener("resize",place);observer.disconnect();for(const stop of roBattleEmoteEffects.values())stop();chat.destroy();chat.toggle.classList.add("touch-only");
   for(const [node,next] of old.reverse())home.insertBefore(node,next?.parentNode===home?next:null);
   dock.remove();roBattleChat=null;roBattleChatDock=null;
  };
