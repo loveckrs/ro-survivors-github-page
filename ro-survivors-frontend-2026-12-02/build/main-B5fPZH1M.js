@@ -1480,8 +1480,16 @@ function EG(a,e,t){const s=hl(a),n=DA(a,s);try{ds.setItem(BA(a.id),JSON.stringif
       if(details.open)details.close();
       if(!panel.classList.contains("hidden")&&entry.offsetParent)entry.focus();
     },on);
+    details.addEventListener("click",event=>{
+      if(event.target!==details)return;
+      const box=details.getBoundingClientRect();
+      if(event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom)return;
+      const previous=[...list.querySelectorAll("[data-pet]")].find(node=>node.dataset.pet===selected);
+      details.close();
+      roPreviewNeighbor(event,list,".pet-cell[data-pet]",previous);
+    },on);
     details.addEventListener("close",()=>{
-      if(picker.open){
+      if(picker.open&&!details.open){
         ([...list.querySelectorAll("[data-pet]")].find(node=>node.dataset.pet===selected)??picker.querySelector("button"))?.focus();
       }
     },on);
@@ -1852,14 +1860,15 @@ function roCharBind(close,switchTab) {
     cp.roStatsAlignment=observer;
   }
   let returnFocus=null;
-  const dismiss=key=>{
+  const dismiss=(key,restore=true)=>{
+    const target=returnFocus;returnFocus=null;
     Se("cp-ro-"+key+"-shade").roGearSocketPeek?.roTradeDismiss?.(false);
     Se("cp-ro-"+key+"-shade").classList.add("hidden");
     win.inert=false;
-    if(returnFocus?.isConnected)returnFocus.focus();
-    else if(key==="equip")cp.querySelector(".equip-slot.sel")?.focus();
-    else if(key==="bag")cp.querySelector(".tab:not(.hidden) .item-cell.sel")?.focus();
-    returnFocus=null;
+    if(!restore)return;
+    if(target?.isConnected)target.focus({preventScroll:true});
+    else if(key==="equip")cp.querySelector(".equip-slot.sel")?.focus({preventScroll:true});
+    else if(key==="bag")cp.querySelector(".tab:not(.hidden) .item-cell.sel")?.focus({preventScroll:true});
   };
   const hideAll=()=>{roCharHideStatPreview();Se("cp-ro-kafra-menu").open=false;for(const key of ["equip","stats","bag"]){const shade=Se("cp-ro-"+key+"-shade");shade.roGearSocketPeek?.roTradeDismiss?.(false);shade.classList.add("hidden");}win.inert=false;returnFocus=null;};
   const open=(key,label,focus)=>{
@@ -1881,7 +1890,15 @@ function roCharBind(close,switchTab) {
   Se("cp-ro-close").setAttribute("aria-label",d("Cerrar"));
   for(const key of ["equip","stats","bag"]){
     const shade=Se("cp-ro-"+key+"-shade"),button=Se("cp-ro-"+key+"-close");
-    shade.onclick=event=>{if(event.target===shade)dismiss(key);};
+    shade.onclick=event=>{
+      if(event.target!==shade)return;
+      if(key==="stats"){dismiss(key);return}
+      const previous=returnFocus;
+      const root=key==="bag"?Se("cp-inventory"):Se("cp-tab-equip");
+      const selector=key==="bag"?".item-cell:is([data-uid],[data-ore])":".equip-slot[data-slot]";
+      dismiss(key,false);
+      if(!roPreviewNeighbor(event,root,selector,previous)&&previous?.isConnected)previous.focus({preventScroll:true});
+    };
     button.onclick=()=>dismiss(key);
     button.setAttribute("aria-label",d("Cerrar"));
   }
@@ -2436,6 +2453,20 @@ function roTradeCardBookPeek(id,job,meta=""){
  if(!card)return "";
  return `<div class="ro-card-quick"><div class="ro-card-quick-visual"><img class="ro-card-quick-art" src="${Ca(id)}" alt=""><span class="gs">GS <b>${Wl(id,job)}</b></span></div><div class="ro-card-quick-copy"><strong class="ro-card-quick-name">${Tc(jt(id))}</strong><span class="muted">${d("Se encaja en")}: ${a$(card.compound)}</span><div class="ro-card-quick-effect">${R7(card.bonuses)}</div>${meta}</div></div>`;
 }
+function roPreviewNeighbor(event,root,selector,previous){
+ if(!root||!selector)return false;
+ const hit=document.elementFromPoint(event.clientX,event.clientY)?.closest(selector);
+ if(!hit||hit===previous||!root.contains(hit)||hit.disabled||hit.getAttribute("aria-disabled")==="true"||typeof hit.onclick!=="function")return false;
+ hit.click();
+ return true;
+}
+function roPreviewGroup(tile){
+ if(tile.matches("[data-ro-trade-card]"))return [tile.closest(".ro-bag-detail-content"),"[data-ro-trade-card]"];
+ if(tile.matches(".sock-card[data-id]"))return [tile.closest(".sock-cards"),".sock-card[data-id]"];
+ if(tile.closest("#cp-cards"))return [tile.closest("#cp-cards"),".item-cell[data-card]"];
+ if(tile.closest("#trade"))return [tile.closest("#trade"),".item-cell[data-side][data-uid]"];
+ return [null,null];
+}
 function roTradeQuickOpen(trade,tile,title,markup,action,run,cardBook=false){
   trade.roTradeDismiss?.(false);
   if(!markup)return;
@@ -2523,7 +2554,12 @@ function roTradeQuickOpen(trade,tile,title,markup,action,run,cardBook=false){
   dialog.addEventListener("click",e=>{
     if(e.target!==dialog)return;
     const r=dialog.getBoundingClientRect();
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){
+      const [root,selector]=roPreviewGroup(tile);
+      if(!root){dismiss();return}
+      dismiss(false);
+      if(!roPreviewNeighbor(e,root,selector,tile)&&tile.isConnected)tile.focus({preventScroll:true});
+    }
   });
   dialog.addEventListener("cancel",e=>{e.preventDefault();dismiss()});
   dialog.addEventListener("close",()=>dismiss());
