@@ -2039,7 +2039,6 @@ function roSocketEmbed(overlay,shade,embed){
  if(!shade||overlay.classList.contains("ro-sock-embedded")===embed)return;
  if(embed){
   overlay.roSocketHome??=overlay.parentNode;
-  shade.style.setProperty("--ro-sock-stack-tile",overlay.style.getPropertyValue("--ro-sock-w")||"var(--ro-bag-tile-width)");
   shade.querySelector(".ro-cp-sub").append(overlay);
   overlay.classList.add("ro-sock-embedded");
   shade.classList.add("ro-sock-stack");
@@ -2129,7 +2128,7 @@ function roCharPhonePanel(a,e){roCharMount();roBindPhoneSocketDock();const roBag
 },A=(I=!0)=>{var $t;const P=h(Y),X=P&&Ae[P.itemId];if(!P||!X)return ve("cp-sock");const Z=Se("cp-sock-body"),ae=I?Z.scrollTop:0,pe=I?(($t=Z.querySelector(".sock-cards"))==null?void 0:$t.scrollTop)??0:0,de=LE(X.slot),le=Object.entries(t.cards).map(([Ce,wt])=>({id:Number(Ce),n:wt})).filter(({id:Ce,n:wt})=>{var ha;return wt>0&&((ha=Zt[Ce])==null?void 0:ha.compound)===de}).map(Ce=>({...Ce,s:Wl(Ce.id,t.job)})).sort((Ce,wt)=>wt.s-Ce.s),Ge=P.cards[G],Pe=P.cards.map((Ce,wt)=>`<button type="button" class="sock item-cell ro-sock-tile${wt===G?" sel":""}${Ce?" filled":""}" data-i="${wt}" aria-pressed="${wt===G}" aria-label="${Tc(d("Hueco {n}",{n:wt+1})+(Ce?" · "+jt(Ce):" · "+d("vacío")))}"><span class="ro-sock-index">${wt+1}</span>${Ce?`<img src="${Ca(Ce)}" alt="">${y(Wl(Ce,t.job))}`:`<span class="sock-empty" aria-hidden="true">◇</span>`}</button>`).join("");
  const stock=new Map(le.map(card=>[card.id,card]));
  for(const card of le)if(!roSocketOrder.includes(card.id))roSocketOrder.push(card.id);
- const cards=Array.from({length:Math.max(10,roSocketOrder.length)},(_,index)=>{
+ const cards=Array.from({length:Math.max(8,roSocketOrder.length)},(_,index)=>{
   const card=stock.get(roSocketOrder[index]);
   if(!card)return '<span class="item-cell ro-sock-tile ro-sock-placeholder" aria-hidden="true"></span>';
   const {id,n,s}=card,name=Tc(jt(id));

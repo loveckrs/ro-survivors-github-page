@@ -343,7 +343,7 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 
 /* Phone socket picker uses the same grid cells as the backpack. */
 #cp-sock.ro-phone-sockets{--ro-sock-w:var(--ro-bag-tile-width,44px);--ro-sock-h:var(--ro-bag-row,44px)}
-#cp-sock.ro-phone-sockets .sock-window{width:min(calc(var(--ro-sock-w)*5 + 34px),calc(100vw - 16px),360px);max-height:min(390px,calc(100dvh - 18px))}
+#cp-sock.ro-phone-sockets .sock-window{width:min(calc(var(--ro-sock-w)*4 + 25px),calc(100vw - 16px),360px);max-height:min(390px,calc(100dvh - 18px))}
 #cp-sock.ro-phone-sockets .ro-title{padding:6px 9px}
 #cp-sock.ro-phone-sockets #cp-sock-body{min-height:0;padding:7px 9px;overflow:auto}
 #cp-sock.ro-phone-sockets .ro-sock-tile>.gs{display:block;margin:0;padding:0 3px;line-height:11px;font-size:9px;white-space:nowrap}
@@ -378,15 +378,18 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #cp-sock.ro-phone-sockets .box-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cp-sock.ro-phone-sockets .sock-row{flex-wrap:nowrap;overflow:auto;scrollbar-width:none}
 #cp-sock.ro-phone-sockets .sock-row>.sock{flex:none}
-#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover.ro-sock-stack .ro-cp-sub:has(#cp-sock){--ro-sock-stack-w:min(calc(100vw - 16px),max(256px,calc(var(--ro-sock-stack-tile,var(--ro-bag-tile-width))*5 + var(--ro-bag-gap,3px)*4 + 14px)));--ro-sock-stack-h:min(444px,calc(100dvh - 16px));left:clamp(8px,var(--ro-card-left,8px),max(8px,calc(100vw - 8px - var(--ro-sock-stack-w))));top:clamp(8px,var(--ro-card-top,8px),max(8px,calc(100dvh - 8px - var(--ro-sock-stack-h))));width:var(--ro-sock-stack-w);height:var(--ro-sock-stack-h)}
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover.ro-sock-stack .ro-cp-sub:has(#cp-sock){--ro-sock-stack-w:min(256px,calc(100vw - 16px));--ro-sock-stack-h:min(444px,calc(100dvh - 16px));left:clamp(8px,var(--ro-card-left,8px),max(8px,calc(100vw - 8px - var(--ro-sock-stack-w))));top:clamp(8px,var(--ro-card-top,8px),max(8px,calc(100dvh - 8px - var(--ro-sock-stack-h))));width:var(--ro-sock-stack-w);height:var(--ro-sock-stack-h)}
 #charpanel.ro-char-sheet #cp-ro-bag-shade.ro-sock-stack #cp-ro-bag-foot{display:none}
 #cp-sock.ro-phone-sockets.ro-sock-embedded:not(.hidden){display:block;position:static;flex:0 0 auto;background:transparent;min-height:0}
 #cp-sock.ro-phone-sockets.ro-sock-embedded .sock-window{width:100%;max-height:none;border:0;border-top:1px solid #bac9e5;border-radius:0;box-shadow:none}
 #cp-sock.ro-phone-sockets.ro-sock-embedded .ro-title{padding:4px 9px;background:#dce7f8;color:#284879}
-#cp-sock.ro-phone-sockets.ro-sock-embedded .sock-cards{grid-template-columns:repeat(5,var(--ro-sock-w));justify-content:center}
+#cp-sock.ro-phone-sockets.ro-sock-embedded .sock-cards{grid-template-columns:repeat(4,minmax(0,var(--ro-sock-w)));justify-content:center}
 
 #cp-sock.ro-phone-sockets.ro-sock-embedded #cp-sock-body{padding:5px}
 #cp-sock.ro-phone-sockets.ro-sock-embedded .sock-row{margin:2px 0 3px}
 #cp-sock.ro-phone-sockets.ro-sock-embedded .sock-hint{margin:0 0 3px;min-height:21px;max-height:21px}
 #cp-sock.ro-phone-sockets.ro-sock-embedded .box-title{margin:2px 0 4px}
 #cp-sock.ro-phone-sockets.ro-sock-embedded .btn-row.pad{padding:3px 6px 4px}
+
+#cp-sock.ro-phone-sockets.ro-sock-embedded .sock-cards>.ro-sock-tile{width:100%}
+#cp-sock.ro-phone-sockets.ro-sock-embedded .sock-row>.sock{width:min(var(--ro-sock-w),calc((100% - 3*var(--ro-bag-gap,3px))/4))}
