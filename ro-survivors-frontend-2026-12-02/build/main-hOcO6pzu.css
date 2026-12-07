@@ -614,6 +614,15 @@ html.touch #boss-bar .boss-more{color:#fff;text-shadow:0 1px 2px #142134;text-al
  html.touch #boss-bar{width:min(132px,39vw);right:var(--col-r)}
 }
 
+/* Wide touch layouts share a centered dock below the run timer. */
+@media(min-width:721px){
+ html.touch #boss-bar{
+  left:50%;right:auto;transform:translateX(-50%);width:min(320px,34vw);text-align:center
+ }
+ html.touch #boss-bar .boss-name{justify-content:center}
+ html.touch #boss-bar .boss-more{text-align:center}
+}
+
 /* Keep touch chat above the IME without iOS auto-zoom or focus-driven dock jumps. */
 html.touch #lobby-chat #chat-input{font-size:max(16px,var(--fs-md))}
 html.touch.ro-phone-plaza #lobby-ui>#lobby-chat{zoom:1}
