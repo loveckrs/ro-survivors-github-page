@@ -404,3 +404,9 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #cp-sock.ro-phone-sockets #cp-sock-body>.sock-cards{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y}
 
 #cp-sock.ro-phone-sockets.ro-sock-embedded #cp-sock-body>.sock-cards{flex:0 0 auto}
+
+/* 手機背包装備詳情：只替原有操作加圖示。 */
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty) .btn-row.ro-bag-icon-actions{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty) .btn-row.ro-bag-icon-actions>.ro-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;width:100%;min-height:36px;margin:0;padding:3px 1px;border-radius:6px;font-size:10px;line-height:1.1;white-space:nowrap}
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty) .btn-row.ro-bag-icon-actions>.ro-btn>svg{display:block;flex:none;width:15px;height:15px;pointer-events:none}
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover #cp-ro-bag-foot:not(:empty) .btn-row.ro-bag-icon-actions>.ro-btn>span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
