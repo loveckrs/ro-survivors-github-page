@@ -378,7 +378,7 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #cp-sock.ro-phone-sockets .box-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cp-sock.ro-phone-sockets .sock-row{flex-wrap:nowrap;overflow:auto;scrollbar-width:none}
 #cp-sock.ro-phone-sockets .sock-row>.sock{flex:none}
-#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover.ro-sock-stack .ro-cp-sub:has(#cp-sock){--ro-sock-stack-w:min(256px,calc(100vw - 16px));--ro-sock-stack-h:min(calc(var(--ro-sock-gear-panel-h,324px) + var(--ro-sock-stack-row,var(--ro-bag-row,44px))*3 + 108px),calc(100dvh - 16px));left:clamp(8px,var(--ro-card-left,8px),max(8px,calc(100vw - 8px - var(--ro-sock-stack-w))));top:clamp(8px,var(--ro-card-top,8px),max(8px,calc(100dvh - 8px - var(--ro-sock-stack-h))));width:var(--ro-sock-stack-w);height:var(--ro-sock-stack-h)}
+#charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover.ro-sock-stack .ro-cp-sub:has(#cp-sock){--ro-sock-stack-w:min(256px,calc(100vw - 16px));--ro-sock-stack-h:min(calc(var(--ro-sock-gear-panel-h,324px) + var(--ro-sock-section-h,calc(var(--ro-sock-stack-row,var(--ro-bag-row,44px))*3 + 128px))),calc(100dvh - 16px));left:clamp(8px,var(--ro-card-left,8px),max(8px,calc(100vw - 8px - var(--ro-sock-stack-w))));top:clamp(8px,var(--ro-card-top,8px),max(8px,calc(100dvh - 8px - var(--ro-sock-stack-h))));width:var(--ro-sock-stack-w);height:var(--ro-sock-stack-h)}
 #charpanel.ro-char-sheet #cp-ro-bag-shade.ro-sock-stack #cp-ro-bag-foot{visibility:hidden;pointer-events:none}
 #charpanel.ro-char-sheet #cp-ro-bag-shade.ro-unified-gear.ro-gear-popover.ro-sock-stack #cp-ro-bag-body{flex:0 0 var(--ro-sock-gear-body-h,286px)}
 #cp-sock.ro-phone-sockets.ro-sock-embedded:not(.hidden){display:block;position:static;flex:1 1 auto;background:transparent;min-height:0;overflow:hidden}
@@ -403,3 +403,5 @@ dialog.ro-trade-quick.ro-trade-compact-card .ro-card-quick-copy>.ro-card-quick-n
 #cp-sock.ro-phone-sockets #cp-sock-body>:is(.sock-row,.sock-hint,.box-title){flex:none}
 #cp-sock.ro-phone-sockets #cp-sock-body>.sock-row{overflow:hidden}
 #cp-sock.ro-phone-sockets #cp-sock-body>.sock-cards{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y}
+
+#cp-sock.ro-phone-sockets.ro-sock-embedded #cp-sock-body>.sock-cards{flex:0 0 auto}

@@ -2052,6 +2052,17 @@ function roSocketEmbed(overlay,shade,embed){
   shade.classList.remove("ro-sock-stack");
  }
 }
+function roPhoneSocketSectionHeight(overlay){
+ const panel=overlay.querySelector(".sock-window"),body=Se("cp-sock-body"),cards=body.querySelector(".sock-cards");
+ const value=(s,key)=>parseFloat(s[key])||0;
+ const padding=el=>{const s=getComputedStyle(el);return ["paddingTop","paddingBottom","borderTopWidth","borderBottomWidth"].reduce((n,k)=>n+value(s,k),0)};
+ const margin=el=>{const s=getComputedStyle(el);return value(s,"marginTop")+value(s,"marginBottom")};
+ const height=el=>el.getBoundingClientRect().height+margin(el);
+ const title=panel.querySelector(":scope > .ro-title"),footer=panel.querySelector(":scope > .btn-row.pad");
+ const rows=parseFloat(getComputedStyle(cards).maxHeight)||cards.getBoundingClientRect().height;
+ const fixed=[...body.children].filter(el=>el!==cards).reduce((n,el)=>n+height(el),0);
+ return Math.ceil(padding(panel)+height(title)+height(footer)+padding(body)+margin(body)+fixed+rows+margin(cards))+2;
+}
 function roPlacePhoneSocketDock(overlay){
  const shade=Se("cp-ro-bag-shade"),panel=overlay.querySelector(".sock-window");
  shade?.classList.remove("ro-sock-docked");
@@ -2066,9 +2077,19 @@ function roPlacePhoneSocketDock(overlay){
   if(overlay.classList.contains("ro-sock-attached"))overlay.classList.remove("ro-sock-attached");
   return;
  }
- const stacked=innerWidth<=540&&innerHeight>innerWidth&&innerHeight>=500;
+ const available=window.visualViewport?.height??innerHeight,fitKey=innerWidth+":"+Math.round(available);
+ let stacked=innerWidth<=540&&innerHeight>innerWidth&&innerHeight>=500&&overlay.roSocketRejected!==fitKey;
  roSocketEmbed(overlay,shade,stacked);
- if(stacked){if(overlay.classList.contains("ro-sock-attached"))overlay.classList.remove("ro-sock-attached");return}
+ if(stacked){
+  if(overlay.classList.contains("ro-sock-attached"))overlay.classList.remove("ro-sock-attached");
+  const section=roPhoneSocketSectionHeight(overlay),gearHeight=parseFloat(shade.style.getPropertyValue("--ro-sock-gear-panel-h"))||324;
+  if(section+gearHeight<=available-16){
+   shade.style.setProperty("--ro-sock-section-h",section+"px");
+   return;
+  }
+  overlay.roSocketRejected=fitKey;
+  roSocketEmbed(overlay,shade,false);
+ }
  const gear=shade.querySelector(".ro-cp-sub"),g=gear?.getBoundingClientRect();
  if(!g?.width){if(overlay.classList.contains("ro-sock-attached"))overlay.classList.remove("ro-sock-attached");return}
  const v=window.visualViewport,l=(v?.offsetLeft??0)+6,t=(v?.offsetTop??0)+6;
@@ -2128,7 +2149,7 @@ function roCharPhonePanel(a,e){roCharMount();roBindPhoneSocketDock();const roBag
  for(const [key,value] of [["--ro-sock-w",size?.width],["--ro-sock-h",size?.height]]){
   if(value>0)overlay.style.setProperty(key,value+"px");else overlay.style.removeProperty(key);
  }
- Y=I;G=Math.max(0,P.cards.indexOf(null));roSocketOrder=[];A(!1);gt("cp-sock");roPlacePhoneSocketDock(overlay);
+ Y=I;G=Math.max(0,P.cards.indexOf(null));roSocketOrder=[];overlay.roSocketRejected="";A(!1);gt("cp-sock");roPlacePhoneSocketDock(overlay);
 },A=(I=!0)=>{var $t;const P=h(Y),X=P&&Ae[P.itemId];if(!P||!X)return ve("cp-sock");const Z=Se("cp-sock-body"),pe=I?(($t=Z.querySelector(".sock-cards"))==null?void 0:$t.scrollTop)??0:0,de=LE(X.slot),le=Object.entries(t.cards).map(([Ce,wt])=>({id:Number(Ce),n:wt})).filter(({id:Ce,n:wt})=>{var ha;return wt>0&&((ha=Zt[Ce])==null?void 0:ha.compound)===de}).map(Ce=>({...Ce,s:Wl(Ce.id,t.job)})).sort((Ce,wt)=>wt.s-Ce.s),Ge=P.cards[G],Pe=P.cards.map((Ce,wt)=>`<button type="button" class="sock item-cell ro-sock-tile${wt===G?" sel":""}${Ce?" filled":""}" data-i="${wt}" aria-pressed="${wt===G}" aria-label="${Tc(d("Hueco {n}",{n:wt+1})+(Ce?" · "+jt(Ce):" · "+d("vacío")))}"><span class="ro-sock-index">${wt+1}</span>${Ce?`<img src="${Ca(Ce)}" alt="">${y(Wl(Ce,t.job))}`:`<span class="sock-empty" aria-hidden="true">◇</span>`}</button>`).join("");
  const stock=new Map(le.map(card=>[card.id,card]));
  for(const card of le)if(!roSocketOrder.includes(card.id))roSocketOrder.push(card.id);
