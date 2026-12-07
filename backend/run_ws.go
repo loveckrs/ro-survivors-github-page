@@ -107,7 +107,11 @@ func(h *runHub)serve(w http.ResponseWriter,r *http.Request){
  c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(map[string]any{"t":"mail"})!=nil{return}
  case v,ok:=<-p.send:if !ok{return};c.SetWriteDeadline(time.Now().Add(5*time.Second));if c.WriteJSON(v)!=nil{return};case <-tick.C:if c.WriteControl(websocket.PingMessage,nil,time.Now().Add(5*time.Second))!=nil{return}}}}()
  c.SetReadDeadline(time.Now().Add(60*time.Second));c.SetPongHandler(func(string)error{return c.SetReadDeadline(time.Now().Add(60*time.Second))})
- for{var m struct{T,Text string;D json.RawMessage};if c.ReadJSON(&m)!=nil{return};state,allowed:=policy.allowed(c);if !allowed{return};var arenaFinish *arenaGroupFinish;var presence []uint64;h.mu.Lock()
+ for{var m struct{T,Text string;D json.RawMessage;Links any};if c.ReadJSON(&m)!=nil{return};state,allowed:=policy.allowed(c);if !allowed{return};var chatLinks []*lobbyChatLink
+ if m.T=="chat"&&!state.Muted&&len(m.Text)>0&&len(m.Text)<=500 {
+  chatLinks=lobbyChatResolve(r.Context(),h.db,p.id,lobbyChatRefs(m.Text,m.Links))
+ }
+ var arenaFinish *arenaGroupFinish;var presence []uint64;h.mu.Lock()
  if room.peers[p.id]!=p {h.mu.Unlock();return}
  if m.T=="checkpoint"{
   if len(p.writer)==0||!room.endedAt.IsZero()||time.Since(p.checkpoint)<4*time.Second||len(m.D)>durableSnapshotLimit{h.mu.Unlock();continue}
@@ -152,6 +156,6 @@ func(h *runHub)serve(w http.ResponseWriter,r *http.Request){
   case "over":if d.Win!=nil{if e:=room.dropProof.finish(h.db,room.dropPlan,room.key,p.id,now);e!=nil{log.Printf("group drop witness: %v",e)}}
   }
  }
- if d.K=="win" {ids:=make([]uint64,0,len(room.peers));for id:=range room.peers{ids=append(ids,id)};awardFriendAffinity(h.db,room.key,ids)};for _,q:=range room.peers{if q!=p{runSend(q,map[string]any{"t":"run","from":p.id,"d":m.D})}}}}}else if m.T=="chat"&&len(m.Text)>0&&len(m.Text)<=500{for _,q:=range room.peers{runSend(q,map[string]any{"t":"chat","ch":"party","name":p.name,"text":m.Text})}}
+ if d.K=="win" {ids:=make([]uint64,0,len(room.peers));for id:=range room.peers{ids=append(ids,id)};awardFriendAffinity(h.db,room.key,ids)};for _,q:=range room.peers{if q!=p{runSend(q,map[string]any{"t":"run","from":p.id,"d":m.D})}}}}}else if m.T=="chat"&&len(m.Text)>0&&len(m.Text)<=500{msg:=map[string]any{"t":"chat","ch":"party","id":p.id,"name":p.name,"text":m.Text};if len(chatLinks)>0{msg["links"]=chatLinks};for _,q:=range room.peers{runSend(q,msg)}}
  h.mu.Unlock();h.announcePresence(presence);if arenaFinish!=nil {persistGroupArena(h.db,arenaFinish)}}
 }

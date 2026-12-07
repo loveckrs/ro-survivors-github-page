@@ -26,6 +26,7 @@ type lobbyPeer struct {
  lastHop time.Time
  runGroup string
  lobbyClosed bool
+ chatOnly bool
 }
 func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
  mux.HandleFunc("GET /ws-run",runs.serve)
@@ -70,11 +71,11 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   c.SetReadLimit(16384);c.SetReadDeadline(time.Now().Add(10*time.Second))
   var hello struct {
    T string `json:"t"`;Token string `json:"token"`;Name string `json:"name"`;Look json.RawMessage `json:"look"`
-   X float64 `json:"x"`;Y float64 `json:"y"`;F float64 `json:"f"`;Key string `json:"key"`;ChatLang []string `json:"chl"`;Run bool `json:"run"`;Char string `json:"char"`
+   X float64 `json:"x"`;Y float64 `json:"y"`;F float64 `json:"f"`;Key string `json:"key"`;ChatLang []string `json:"chl"`;BattleChat bool `json:"battleChat"`;BattleChannel int `json:"battleChannel"`;Run bool `json:"run"`;Char string `json:"char"`
   }
   if c.ReadJSON(&hello)!=nil||hello.T!="hello"||hello.Token==""||hello.Run{return}
   h:=sha256.Sum256([]byte(hello.Token))
-  p:=&lobbyPeer{conn:c,send:make(chan any,64),langChat:map[string]bool{}}
+  p:=&lobbyPeer{conn:c,send:make(chan any,64),langChat:map[string]bool{},chatOnly:hello.BattleChat}
   if len(hello.Key)<=64 {p.key=hello.Key}
   for _,ch:=range hello.ChatLang{if localeLobbyChat(ch){p.langChat[ch]=true}}
   if db.QueryRowContext(r.Context(),"SELECT a.id,a.name FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()",h[:]).Scan(&p.id,&p.name)!=nil{return}
@@ -183,7 +184,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   }
   partyErr:=func(q *lobbyPeer,why,name string){enqueue(q,map[string]any{"t":"partyErr","why":why,"name":name})}
   partyJoin:=func(q,l *lobbyPeer)string{
-   if q==nil||l==nil||q==l||q.room.world!=l.room.world{return "gone"}
+   if q==nil||l==nil||q==l||q.chatOnly||l.chatOnly||q.room.world!=l.room.world{return "gone"}
    if parties[q]!=nil||parties[l]!=nil&&parties[l]!=l{return "busy"}
    n:=0;for _,v:=range parties{if v==l{n++}}
    if n>=4{return "full"}
@@ -197,6 +198,12 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
   // Do not allow a different tab or session to take over an existing connection.
   if old!=nil&&(p.key==""||p.key!=old.key){mu.Unlock();return}
   ch:=firstLobbyChannel(rooms,world)
+  if p.chatOnly {
+   // Battle chat listens to the original plaza channel without occupying a map slot.
+   ch=1
+   if hello.BattleChannel>=1&&hello.BattleChannel<=lobbyChannelCount {ch=hello.BattleChannel}
+   if old!=nil&&old.room.world==world {ch=old.room.channel}
+  }
   if ch==0{
    mu.Unlock()
    c.WriteControl(websocket.CloseMessage,websocket.FormatCloseMessage(lobbyFullClose,"lobby full"),time.Now().Add(time.Second))
@@ -211,7 +218,10 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    replacePartyPeer(former,p)
   }
   active[p.id]=p
-  enterChannel(p,lobbyRoom{world,ch})
+  if p.chatOnly {
+   p.room=lobbyRoom{world,ch}
+   enqueue(p,map[string]any{"t":"welcome","id":p.id,"channel":ch})
+  }else{enterChannel(p,lobbyRoom{world,ch})}
   if saved.Key!=""&&p.key!=""&&parties[p]==nil {
    mapped:=map[uint64]*lobbyPeer{};safe:=true
    for _,m:=range saved.Members{
@@ -270,6 +280,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    var m map[string]any;if c.ReadJSON(&m)!=nil{return}
    t,_:=m["t"].(string)
    state,allowed:=policy.allowed(c);if !allowed{return}
+   if p.chatOnly&&t!="chat"&&t!="whisper"&&t!="chatLang"{continue}
    if state.Muted&&(t=="chat"||t=="whisper"||t=="tradeChat") {
     mu.Lock()
     if active[p.id]==p {enqueue(p,publicChatMuted(state))}
@@ -340,7 +351,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
    case "partyInviteFar":
     name,_:=m["name"].(string);q:=findLobbyPlayer(active,p.id,name)
     switch {
-    case q==nil:
+    case q==nil||q.chatOnly:
      partyErr(p,"gone",name)
     case parties[q]!=nil||parties[p]!=nil&&parties[p]!=p||time.Now().Before(farInvites[q.id].expires)||invites[q]!=nil:
      partyErr(p,"busy",q.name)
@@ -410,7 +421,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
     if parties[p]==p&&ok&&stage!=""&&len(stage)<=128&&checks[p]==nil {
      ck:=&readyCheck{trip:trip,ready:map[*lobbyPeer]bool{p:true},members:map[*lobbyPeer]bool{},expires:time.Now().Add(30*time.Second)}
      blocked:=false
-     for q,l:=range parties {if l==p {if active[q.id]!=q||runs.presence(q.runGroup).live[q.id]{partyErr(p,"busy",q.name);blocked=true;break};ck.members[q]=true}}
+     for q,l:=range parties {if l==p {if active[q.id]!=q||q.chatOnly||runs.presence(q.runGroup).live[q.id]{partyErr(p,"busy",q.name);blocked=true;break};ck.members[q]=true}}
      if blocked{mu.Unlock();continue}
      if len(ck.members)>1 {checks[p]=ck;for q:=range ck.members {enqueue(q,map[string]any{"t":"partyCheck","trip":trip,"ready":[]uint64{p.id}})}
       time.AfterFunc(30*time.Second,func(){mu.Lock();defer mu.Unlock();if checks[p]==ck {endCheck(p,"timeout","")}})
@@ -508,7 +519,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
     s,ok:=m["text"].(string);ch,_:=m["ch"].(string)
     if !ok||len(s)>500||len(strings.TrimSpace(s))==0||
        (ch!="local"&&ch!="general"&&ch!="trade"&&ch!="party"&&!localeLobbyChat(ch))||
-       (ch=="party"&&parties[p]==nil){mu.Unlock();continue}
+       (ch=="party"&&(p.chatOnly||parties[p]==nil)){mu.Unlock();continue}
     out["text"]=s;out["ch"]=ch;out["c"]=p.room.channel
     if len(chatLinks)>0 {out["links"]=chatLinks}
    }
@@ -519,7 +530,7 @@ func multiplayerRoutes(mux *http.ServeMux,db *sql.DB,runs *runHub) {
     for _,q:=range active{
      if q.room.world!=p.room.world{continue}
      switch{
-     case ch=="party"&&parties[q]!=parties[p]:continue
+     case ch=="party"&&(q.chatOnly||parties[q]!=parties[p]):continue
      case ch=="local"&&q.room!=p.room:continue
      case localeLobbyChat(ch)&&q!=p&&!q.langChat[ch]:continue
      }
