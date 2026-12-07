@@ -415,13 +415,12 @@ html.touch.ro-phone-plaza #lobby-ui>#ro-chat-preview {
  left:var(--ro-plaza-left);right:var(--ro-plaza-right);bottom:calc(var(--ro-plaza-chat-bottom) + 48px);
 }
 #ro-battle-chat>#ro-chat-preview {
- left:calc(var(--ro-combat-left) + 42px);right:var(--ro-combat-right);bottom:max(var(--ro-combat-dock),var(--ro-combat-preview-bottom,0px));
+ left:var(--ro-combat-left);right:var(--ro-combat-right);bottom:max(calc(var(--ro-combat-dock) + 44px),var(--ro-combat-preview-bottom,0px));
 }
 /* Shared collapsed chat, independent of the dock. */
 #ro-chat-preview {
  position:absolute;display:grid;gap:1px;max-width:460px;justify-items:start;pointer-events:none;
 }
-#ro-battle-chat.ro-chat-above-items>#ro-chat-preview {left:var(--ro-combat-left)}
 #ro-chat-preview[hidden],#ro-chat-preview:empty,#ro-battle-chat>#lobby-chat.collapsed {display:none}
 #ro-chat-preview>div {
  display:flex;align-items:center;gap:4px;max-width:100%;min-width:0;height:17px;
@@ -443,4 +442,27 @@ html #ro-battle-chat #chat-log,html #ro-battle-chat #lobby-chat.typing #chat-log
  min-height:0;max-height:min(22dvh,140px);flex:1 1 auto;overscroll-behavior:contain;
 }
 #ro-battle-chat #chat-form,#ro-battle-chat #chat-tabs {flex:none}
-#ro-battle-chat #chat-emote,#ro-battle-chat #chat-smaller,#ro-battle-chat #chat-bigger {display:none}
+#ro-battle-chat #chat-smaller,#ro-battle-chat #chat-bigger {display:none}
+#lobby-ui>#chat-emote.ro-emote-dock,#lobby-ui>#emote-panel.ro-emote-dock {
+ --ro-emote-left:var(--ro-plaza-left);
+ --ro-emote-right:var(--ro-plaza-right);
+ --ro-emote-bottom:var(--ro-plaza-chat-bottom);
+ --ro-emote-size:40px;
+}
+#ro-battle-chat>#chat-emote.ro-emote-dock,#ro-battle-chat>#emote-panel.ro-emote-dock {
+ --ro-emote-left:var(--ro-combat-left);
+ --ro-emote-right:var(--ro-combat-right);
+ --ro-emote-bottom:var(--ro-combat-dock);
+ --ro-emote-size:36px;
+}
+#chat-emote.ro-emote-dock {
+ position:absolute;left:calc(var(--ro-emote-left) + var(--ro-emote-size) + 6px);
+ bottom:var(--ro-emote-bottom);width:var(--ro-emote-size);height:var(--ro-emote-size);
+ pointer-events:auto;z-index:2;
+}
+#emote-panel.ro-emote-dock {
+ position:absolute;left:var(--ro-emote-left);right:var(--ro-emote-right);
+ bottom:calc(var(--ro-emote-bottom) + var(--ro-emote-size) + 8px);
+ box-sizing:border-box;max-width:380px;pointer-events:auto;z-index:3;
+ overscroll-behavior:contain;
+}
