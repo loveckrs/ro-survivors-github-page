@@ -1,3 +1,4 @@
+import {monsterNameZh} from '/monster-names.mjs';
 import {PLAZA,BUILT_INS,emptyLayout,gridWalkable,mapFrame,readLayout,CELL} from '/plaza-layout.mjs';
 const $=id=>document.getElementById(id);
 const original=new Map(BUILT_INS.map(([id,label,x,y,dir])=>[id,{id,label,x,y,dir}]));
@@ -89,7 +90,18 @@ function at(e){
 }
 function showWaves(){
  const stage=index.monsters.stages[$('stages').value];
- $('waves').textContent=stage?.waves?.map(w=>w.from+'～'+w.to+' 秒｜每秒 '+w.perSecond+' 隻\n'+w.pool.join('、')).join('\n\n')??'此副本沒有登錄普通波次。';
+ const waves=$('waves');waves.replaceChildren();
+ if(!stage?.waves?.length){waves.textContent='此副本沒有登錄普通波次。';return;}
+ for(const [i,w] of stage.waves.entries()){
+  if(i)waves.append('\n\n');
+  waves.append(w.from+'～'+w.to+' 秒｜每秒 '+w.perSecond+' 隻\n');
+  for(const [j,id] of w.pool.entries()){
+   if(j)waves.append('、');
+   const name=document.createElement('span');
+   name.textContent=monsterNameZh[id]??'未命名魔物（'+id+'）';name.title=String(id);
+   waves.append(name);
+  }
+ }
 }
 canvas.onpointermove=e=>{if(!frame)return;const {x,y}=at(e);$('coords').textContent='地圖代號：'+$('maps').value+' ｜ X '+x+'，Y '+y+(mask?(gridWalkable(map,mask,x,y)?' · 可走':' · 不可走'):'');};
 canvas.onclick=e=>{

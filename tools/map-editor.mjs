@@ -64,6 +64,7 @@ export async function startEditor(root=repo,port=48735,backupRoot=join(tmpdir(),
    const fixed={
     '/':[join(root,'tools','map-editor.html'),'text/html; charset=utf-8'],
     '/editor.mjs':[join(root,'tools','map-editor-ui.mjs'),'text/javascript; charset=utf-8'],
+    '/monster-names.mjs':[join(root,'tools','map-editor-monster-names.mjs'),'text/javascript; charset=utf-8'],
     '/plaza-layout.mjs':[join(web,'build','plaza-layout.mjs'),'text/javascript; charset=utf-8']
    };
    if(Object.hasOwn(fixed,pathname)){const [file,type]=fixed[pathname];return send(res,200,await readFile(file),type);}
